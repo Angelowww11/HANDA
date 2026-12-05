@@ -1,6 +1,7 @@
 import { useState, lazy, Suspense } from 'react';
 import { LayoutGrid, ClipboardList, Palette } from 'lucide-react';
 import { EventForm } from './EventForm';
+import { EventPhoto } from './EventPhoto';
 import { DesignBoard } from './DesignBoard';
 import { PageHeading, Badge } from './ui';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
@@ -77,7 +78,7 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
             </fieldset>
           </section>
           <aside className="brief-aside">
-            <img src="./images/wedding-hero.png" alt="Sample reception setting" />
+            <EventPhoto type={event.type} />
             <h2>Measure your venue</h2>
             <p>
               Enter the inside width and depth of the room. Add columns and reserved aisles under

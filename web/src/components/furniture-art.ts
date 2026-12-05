@@ -98,7 +98,7 @@ function at(g: Brush, x: number, y: number, angle: number, fn: (g: Brush) => voi
 export function paintFurniture(g: Brush, p: Placement) {
   const item = itemById(p.itemId),
     size = modelSize(p),
-    linen = finishes[p.finish ?? 'Ivory'];
+    linen = p.customColor ?? finishes[p.finish ?? 'Ivory'];
   g.save();
   g.scale(size.width / item.width, size.height / item.height);
   const w = item.width,

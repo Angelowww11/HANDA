@@ -210,11 +210,11 @@ export function compareSetups(accepted: Placement[], actual: Placement[]) {
         kind: 'Substitution',
         detail: 'Replaced with ' + itemById(q.itemId).name + '.',
       });
-    if ((p.finish ?? 'Ivory') !== (q.finish ?? 'Ivory'))
+    if ((p.customColor ?? p.finish ?? 'Ivory') !== (q.customColor ?? q.finish ?? 'Ivory'))
       differences.push({
         item: p.itemId,
         kind: 'Finish',
-        detail: (p.finish ?? 'Ivory') + ' → ' + (q.finish ?? 'Ivory'),
+        detail: (p.customColor ?? p.finish ?? 'Ivory') + ' → ' + (q.customColor ?? q.finish ?? 'Ivory'),
       });
     if (
       Math.hypot(q.x - p.x, q.y - p.y) > 0.009 ||

@@ -7,6 +7,7 @@ export type Placement = {
   x: number;
   y: number;
   rotation: number;
+  customColor?: string;
   finish?:
     | 'Ivory'
     | 'Sage'
@@ -171,6 +172,7 @@ export type EventRecord = {
     at: string;
   };
   motif: string;
+  palette?: string[];
   notes: string;
   briefConfirmed: boolean;
   inquiryDate?: string;

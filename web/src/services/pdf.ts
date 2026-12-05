@@ -79,7 +79,7 @@ export async function downloadQuote(e: EventRecord, q: Quote, title = 'Sample qu
       line(
         itemById(p.itemId).name +
           ' | ' +
-          (p.finish ?? 'Standard') +
+          (p.customColor ? 'Custom ' + p.customColor : p.finish ?? 'Standard') +
           ' | X ' +
           p.x.toFixed(2) +
           ' / Y ' +

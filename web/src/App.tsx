@@ -32,8 +32,9 @@ import { Studio } from './components/Studio';
 import { Quotes } from './components/Quotes';
 import { Agreements } from './components/Agreements';
 import { Payments } from './components/Payments';
-import { OccasionArtwork } from './components/OccasionArtwork';
+import { EventPhoto } from './components/EventPhoto';
 import { CreateEventPage } from './components/CreateEventPage';
+import { EventJourney } from './components/EventJourney';
 import { Badge, Empty, EventSelect, Modal, PageHeading } from './components/ui';
 import { localRepository } from './services/repository';
 import { clearReferencePhotos } from './services/referencePhotos';
@@ -158,6 +159,13 @@ function Workspace() {
   useEffect(() => {
     document.title = `${view === 'studio' ? 'Design studio' : view.charAt(0).toUpperCase() + view.slice(1)} · HANDA`;
     window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const transition = mainRef.current?.animate([{ opacity: 0.55 }, { opacity: 1 }], {
+        duration: 180,
+        easing: 'ease-out',
+      });
+      return () => transition?.cancel();
+    }
   }, [view]);
   function navigate(next: View, id?: string) {
     if (id) setState((s) => ({ ...s, selectedId: id }));
@@ -304,7 +312,13 @@ function Workspace() {
           </div>
           <div className="topbar-right">
             <span className="today-label">
-              Today · {new Date().toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric' })}
+              Today ·{' '}
+              {new Date().toLocaleDateString('en-PH', {
+                timeZone: 'Asia/Manila',
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
             </span>
             <button
               className="icon-button notification-button"
@@ -348,6 +362,10 @@ function Workspace() {
               <span className="context-note">Saved in this browser</span>
             </div>
           )}
+          {['studio', 'quotes', 'agreements', 'payments'].includes(activeView) &&
+            state.role === 'customer' && (
+              <EventJourney event={event} view={activeView} onNavigate={navigate} />
+            )}
           {activeView === 'overview' && (
             <Overview
               events={state.events}
@@ -359,7 +377,6 @@ function Workspace() {
           {activeView === 'events' && (
             <>
               <PageHeading
-                eyebrow="FROM THE FIRST IDEA TO THE FINAL DETAIL"
                 title="Your celebrations, together."
                 description="A place for every occasion and everything that makes it yours."
                 action={
@@ -417,8 +434,9 @@ function Workspace() {
                         onClick={() => navigate('studio', e.id)}
                         aria-label={`Open ${e.name}`}
                       >
-                        <OccasionArtwork type={e.type} />
+                        <EventPhoto type={e.type} />
                         <span>{e.type}</span>
+                        <small className="photo-placeholder-label">Illustrative photo</small>
                       </button>
                       <div className="celebration-content">
                         <Badge tone={e.agreement?.customerSigned ? 'green' : 'gold'}>

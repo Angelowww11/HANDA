@@ -10,7 +10,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { Badge, PageHeading } from './ui';
-import { OccasionArtwork } from './OccasionArtwork';
+import { EventPhoto } from './EventPhoto';
 import { dateLabel, statusLabel, quoteCurrent } from '../domain/engine';
 import type { EventRecord, View } from '../domain/types';
 type Props = {
@@ -19,7 +19,12 @@ type Props = {
   onNavigate: (v: View, id?: string) => void;
   onCreate: () => void;
 };
-export function Overview({ events, event, onNavigate, onCreate }: Props) {
+export function Overview({ events, event: selectedEvent, onNavigate, onCreate }: Props) {
+  const [featuredId, setFeaturedId] = useState(selectedEvent.id);
+  const event = events.find((item) => item.id === featuredId) ?? selectedEvent;
+  const featuredIndex = events.findIndex((item) => item.id === event.id);
+  const changeFeatured = (direction: number) =>
+    setFeaturedId(events[(featuredIndex + direction + events.length) % events.length].id);
   const [month, setMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -49,7 +54,6 @@ export function Overview({ events, event, onNavigate, onCreate }: Props) {
   return (
     <>
       <PageHeading
-        eyebrow="A celebration, thoughtfully planned"
         title="Beautiful events start here."
         description="Plan, design, quote, and manage your event with Alberto’s Banquet Hall."
         action={
@@ -61,12 +65,8 @@ export function Overview({ events, event, onNavigate, onCreate }: Props) {
       <div className="overview-grid">
         <div>
           <div className="hero">
-            <img
-              src="./images/wedding-hero.png"
-              alt="Illustrative ivory and gold wedding tablescape"
-            />
-            <div className="hero-content">
-              <span className="hero-kicker">YOUR NEXT CELEBRATION</span>
+            <EventPhoto key={event.id} type={event.type} className="hero-photo" />
+            <div className="hero-content" key={'copy-' + event.id}>
               <h2>
                 {event.name}
                 <br />
@@ -87,6 +87,20 @@ export function Overview({ events, event, onNavigate, onCreate }: Props) {
               </button>
             </div>
             <span className="image-caption">Illustrative venue imagery</span>
+            {events.length > 1 && (
+              <div className="hero-event-switcher" aria-label="Browse your celebrations">
+                <button aria-label="Previous celebration" onClick={() => changeFeatured(-1)}>
+                  <ChevronLeft size={17} />
+                </button>
+                <span aria-live="polite">
+                  {String(featuredIndex + 1).padStart(2, '0')} /{' '}
+                  {String(events.length).padStart(2, '0')}
+                </span>
+                <button aria-label="Next celebration" onClick={() => changeFeatured(1)}>
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+            )}
           </div>
           <div className="section-heading">
             <h2>Your celebrations</h2>
@@ -105,7 +119,7 @@ export function Overview({ events, event, onNavigate, onCreate }: Props) {
               <button className="event-row" key={e.id} onClick={() => onNavigate('studio', e.id)}>
                 <div className="event-name">
                   <div className={`event-thumb thumb-${i % 3}`}>
-                    <OccasionArtwork type={e.type} />
+                    <EventPhoto type={e.type} />
                   </div>
                   <div>
                     <strong>{e.name}</strong>
@@ -193,6 +207,18 @@ export function Overview({ events, event, onNavigate, onCreate }: Props) {
               : 'No celebrations on this date.'}
           </div>
           <div className="next-steps">
+            <div className="overview-progress">
+              <span>
+                {steps.filter((s) => s.done).length} of {steps.length} planning steps complete
+              </span>
+              <div className="wizard-track">
+                <span
+                  style={{
+                    transform: `scaleX(${steps.filter((s) => s.done).length / steps.length})`,
+                  }}
+                />
+              </div>
+            </div>
             <span className="eyebrow">ONE STEP AT A TIME</span>
             <h2>Up next</h2>
             {steps.map((s, i) => (

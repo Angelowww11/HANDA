@@ -234,7 +234,7 @@ export const SETUP_FEE = 4000;
 export const hasFabric = (id: string) =>
   ['round-set', 'long-set', 'drape', 'screen', 'cake', 'buffet'].includes(id);
 export function itemMaterials(p: Placement): [string, number][] {
-  const finish = p.finish ?? 'Ivory';
+  const finish = p.customColor ? `Custom ${p.customColor}` : p.finish ?? 'Ivory';
   switch (p.itemId) {
     case 'round-set':
       return [

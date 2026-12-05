@@ -101,7 +101,7 @@ export function Modal({
       ancestor = ancestor.parentElement;
     }
     const first = panel?.querySelector<HTMLElement>('input,button,select,textarea');
-    first?.focus();
+    first?.focus({ preventScroll: true });
     const handle = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'Tab') {
@@ -128,7 +128,7 @@ export function Modal({
       document.removeEventListener('keydown', handle);
       document.body.style.overflow = overflow;
       for (const node of background) node.inert = false;
-      previous?.focus();
+      previous?.focus({ preventScroll: true });
     };
   }, [onClose]);
   return (

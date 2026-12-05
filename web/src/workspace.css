@@ -159,11 +159,18 @@
   min-width: 35px;
   text-align: center;
 }
+.room-canvas-frame {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  contain: inline-size;
+}
 .room-canvas {
   width: 100%;
   overflow: auto;
   position: relative;
   overscroll-behavior: contain;
+  overflow-anchor: none;
 }
 .room-canvas canvas {
   display: block;

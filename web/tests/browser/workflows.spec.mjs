@@ -141,7 +141,7 @@ test('an event moves from a measured design to an accepted quote, deposit, late 
   const canvas = page.getByRole('region', { name: 'Measured room plan' }).locator('canvas').first();
   await canvas.click({ position: { x: 135, y: 122 } });
   await canvas.click({ position: { x: 235, y: 122 } });
-  await expect(page.getByText(/Tap to measure again/)).toBeVisible();
+  await expect(page.locator('.measure-result')).toContainText('Select a new start point to measure again.');
   await open(page, 'Move');
   await open(page, 'Save layout');
   await page.reload();

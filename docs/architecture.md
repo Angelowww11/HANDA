@@ -155,6 +155,27 @@ The prototype’s role switch and hidden screens provide no real security. Befor
 
 ## Incremental delivery plan
 
+### Current prototype interactions
+
+The event brief uses six steps: occasion, style, venue, inspiration, contact, and review. Each step validates its fields before continuing.
+Customers can return to visited steps. The review action validates every step again. The preview uses the current draft and local reference pictures.
+
+`EventRecord.palette` stores up to six validated hex colors. `Placement.customColor` overrides the named fabric finish.
+The canvas, material list, comparison report, and PDF use that saved color. Existing records remain compatible because both fields are optional.
+
+The `placements` array stores layers from back to front. Layer actions change this order and enter the existing undo history.
+The layer list lets customers select covered items. Layer order does not remove physical overlap warnings.
+
+The canvas measures a separate, non-scrolling frame. Canvas scrollbars cannot change that measurement.
+The measurement tool accepts two points or a drag. Its result remains outside the canvas scroll area. Room coordinates always use meters.
+
+The interface uses short step, photo, and progress transitions. Reduced-motion preferences remove spatial animation.
+Event photo placeholders are local assets. Their source and generation prompt are in `web/public/images/README.md`.
+
+These interactions use the existing repository and event records. Future server adapters must preserve palette colors, layer order, and versioned design snapshots.
+
+### Production implementation
+
 1. Owner validates catalog content, venue measurements, pricing/inclusion rules, amendment cutoff and role responsibilities. Decide whether a secretary role is needed in addition to the pilot’s customer/owner roles.
 2. Provision development Auth, PostgreSQL and private Storage. Introduce migrations, RLS, seeded test identities, asynchronous services and server commands. Test cross-account denial and concurrent edits.
 3. Replace local quote/agreement mutations with atomic server actions. Retain all versions, hashes and verifiable confirmations. Add availability/stock and verified payment evidence.

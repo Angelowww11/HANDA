@@ -31,6 +31,7 @@ import { CatalogKiosk } from './CatalogKiosk';
 import { CustomerOption } from './CustomerOption';
 import { eventLines } from '../domain/engine';
 import { Modal } from './ui';
+import { ColorInput } from './ColorPaletteEditor';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
 
 type Props = {
@@ -162,10 +163,18 @@ export default function FloorPlanner({
       setFuture(future.slice(1));
     }
   }
-  function add(id: string, n: number, finish: Placement['finish'], rotation = 0) {
+  function add(
+    id: string,
+    n: number,
+    finish: Placement['finish'],
+    rotation = 0,
+    customColor?: string,
+  ) {
     if (locked) return 'This agreement is confirmed. Request an addition in Agreements.';
     try {
-      const next = addToPlan(event, placements, Array(n).fill(id), finish, rotation);
+      const next = addToPlan(event, placements, Array(n).fill(id), finish, rotation).map((p, i) =>
+        i >= placements.length && customColor ? { ...p, customColor } : p,
+      );
       commit(next);
       setSelected(next[next.length - 1].id);
       setKiosk(null);
@@ -174,6 +183,22 @@ export default function FloorPlanner({
     } catch (e) {
       return (e as Error).message;
     }
+  }
+  function arrange(id: string, direction: 'front' | 'back' | 'forward' | 'backward') {
+    const index = placements.findIndex((p) => p.id === id);
+    if (index < 0) return;
+    const next = [...placements];
+    const [item] = next.splice(index, 1);
+    const to =
+      direction === 'front'
+        ? next.length
+        : direction === 'back'
+          ? 0
+          : Math.max(0, Math.min(next.length, index + (direction === 'forward' ? 1 : -1)));
+    if (to === index) return;
+    next.splice(to, 0, item);
+    commit(next);
+    notify('Layer order updated. Room overlap checks still apply.');
   }
   function save(review = false) {
     if (issues.length) {
@@ -216,7 +241,14 @@ export default function FloorPlanner({
           : p,
       );
       recordGuide(guide, 'Previewed');
-      setPreview({ title: guide.title, items: guide.items, finish: guide.finish, guide, plan, base: placements });
+      setPreview({
+        title: guide.title,
+        items: guide.items,
+        finish: guide.finish,
+        guide,
+        plan,
+        base: placements,
+      });
     } catch (e) {
       notify((e as Error).message);
     }
@@ -225,11 +257,15 @@ export default function FloorPlanner({
     const missing = idea.items.filter((id) => !placements.some((p) => p.itemId === id));
     try {
       const plan = addToPlan(event, placements, missing).map((p) =>
-        idea.items.includes(p.itemId) && hasFabric(p.itemId)
-          ? { ...p, finish: idea.finish }
-          : p,
+        idea.items.includes(p.itemId) && hasFabric(p.itemId) ? { ...p, finish: idea.finish } : p,
       );
-      setPreview({ title: idea.title, items: idea.items, finish: idea.finish, plan, base: placements });
+      setPreview({
+        title: idea.title,
+        items: idea.items,
+        finish: idea.finish,
+        plan,
+        base: placements,
+      });
     } catch (e) {
       notify((e as Error).message);
     }
@@ -261,7 +297,6 @@ export default function FloorPlanner({
             aria-expanded={advanced}
             onClick={() => {
               setAdvanced(!advanced);
-              setTool('move');
             }}
           >
             <SlidersHorizontal size={16} />
@@ -285,6 +320,20 @@ export default function FloorPlanner({
                 <Grid2X2 size={15} />
                 Floor plan
               </span>
+              <div className="tool-modes">
+                {(
+                  [
+                    { v: 'move', name: 'Move', Icon: MousePointer2 },
+                    { v: 'pan', name: 'Pan', Icon: Hand },
+                    { v: 'measure', name: 'Measure', Icon: Ruler },
+                  ] as const
+                ).map(({ v, name, Icon }) => (
+                  <button key={v} aria-pressed={tool === v} onClick={() => setTool(v)}>
+                    <Icon size={14} />
+                    {name}
+                  </button>
+                ))}
+              </div>
               <div className="toolbar-group">
                 <button
                   className="icon-button"
@@ -337,20 +386,6 @@ export default function FloorPlanner({
             </div>
             {advanced && (
               <div className="precision-panel">
-                <div className="tool-modes">
-                  {(
-                    [
-                      { v: 'move', name: 'Move', Icon: MousePointer2 },
-                      { v: 'pan', name: 'Pan', Icon: Hand },
-                      { v: 'measure', name: 'Measure', Icon: Ruler },
-                    ] as const
-                  ).map(({ v, name, Icon }) => (
-                    <button key={v} aria-pressed={tool === v} onClick={() => setTool(v)}>
-                      <Icon size={14} />
-                      {name}
-                    </button>
-                  ))}
-                </div>
                 <label>
                   Grid spacing
                   <select value={grid} onChange={(e) => setGrid(Number(e.target.value))}>
@@ -392,10 +427,17 @@ export default function FloorPlanner({
               selected={selected}
               onSelect={setSelected}
               onChange={change}
+              onArrange={arrange}
               onDuplicate={(id) => {
                 const placement = placements.find((p) => p.id === id);
                 if (!placement) return;
-                const message = add(placement.itemId, 1, placement.finish, placement.rotation);
+                const message = add(
+                  placement.itemId,
+                  1,
+                  placement.finish,
+                  placement.rotation,
+                  placement.customColor,
+                );
                 if (message) notify(message);
               }}
               onRemove={(id) => {
@@ -495,7 +537,13 @@ export default function FloorPlanner({
                   <button
                     className="button small secondary"
                     onClick={() => {
-                      const msg = add(current.itemId, 1, current.finish, current.rotation);
+                      const msg = add(
+                        current.itemId,
+                        1,
+                        current.finish,
+                        current.rotation,
+                        current.customColor,
+                      );
                       if (msg) notify(msg);
                     }}
                   >
@@ -513,20 +561,82 @@ export default function FloorPlanner({
                     Remove
                   </button>
                 </div>
+                <div className="layer-controls" aria-label="Selected item layer order">
+                  <button
+                    className="button small secondary"
+                    disabled={placements.at(-1)?.id === current.id}
+                    onClick={() => arrange(current.id, 'front')}
+                  >
+                    Bring to front
+                  </button>
+                  <button
+                    className="button small secondary"
+                    disabled={placements[0]?.id === current.id}
+                    onClick={() => arrange(current.id, 'back')}
+                  >
+                    Send to back
+                  </button>
+                  <button
+                    className="button small secondary"
+                    disabled={placements.at(-1)?.id === current.id}
+                    onClick={() => arrange(current.id, 'forward')}
+                  >
+                    Move forward
+                  </button>
+                  <button
+                    className="button small secondary"
+                    disabled={placements[0]?.id === current.id}
+                    onClick={() => arrange(current.id, 'backward')}
+                  >
+                    Move backward
+                  </button>
+                </div>
                 {hasFabric(current.itemId) && (
-                  <label className="finish-field">
-                    Fabric finish
-                    <select
-                      value={current.finish ?? 'Ivory'}
-                      onChange={(e) =>
-                        change(current.id, { finish: e.target.value as Placement['finish'] })
-                      }
-                    >
-                      {Object.keys(finishes).map((f) => (
-                        <option key={f}>{f}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="fabric-color-tools">
+                    <label className="finish-field">
+                      Fabric finish
+                      <select
+                        value={current.customColor ? 'Custom' : (current.finish ?? 'Ivory')}
+                        onChange={(e) =>
+                          change(current.id, {
+                            finish: e.target.value as Placement['finish'],
+                            customColor: undefined,
+                          })
+                        }
+                      >
+                        {current.customColor && (
+                          <option value="Custom">Custom {current.customColor}</option>
+                        )}
+                        {Object.keys(finishes).map((f) => (
+                          <option key={f}>{f}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="custom-fabric">
+                      <span>Custom fabric color</span>
+                      <ColorInput
+                        label="Custom fabric color"
+                        value={current.customColor ?? finishes[current.finish ?? 'Ivory']}
+                        onChange={(color) => change(current.id, { customColor: color })}
+                      />
+                    </div>
+                    {!!event.palette?.length && (
+                      <div className="theme-fabric">
+                        <span>Your event palette</span>
+                        <div>
+                          {event.palette.map((color, i) => (
+                            <button
+                              key={i}
+                              aria-label={`Use theme color ${color}`}
+                              aria-pressed={current.customColor === color}
+                              style={{ backgroundColor: color }}
+                              onClick={() => change(current.id, { customColor: color })}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
                 {advanced && (
                   <div className="exact-position">
@@ -569,16 +679,24 @@ export default function FloorPlanner({
             </div>
           )}
           <details className="work-details">
-            <summary>Placed items ({placements.length})</summary>
+            <summary>Placed items & layers ({placements.length})</summary>
+            <p className="layer-hint">
+              Front to back. Select any item here, including items hidden under other items.
+            </p>
             <div className="placement-rows">
-              {placements.map((p, i) => (
+              {[...placements].reverse().map((p, i) => (
                 <button
                   key={p.id}
                   aria-pressed={selected === p.id}
                   onClick={() => setSelected(p.id)}
                 >
                   <span>
-                    {i + 1}. {itemById(p.itemId).name}
+                    {i === 0
+                      ? 'Front'
+                      : i === placements.length - 1
+                        ? 'Back'
+                        : `Layer ${placements.length - i}`}{' '}
+                    · {itemById(p.itemId).name}
                   </span>
                   <small>
                     {distanceText(p.x, unit)}, {distanceText(p.y, unit)} · {p.rotation}°
@@ -594,7 +712,10 @@ export default function FloorPlanner({
             <Layers size={18} />
           </div>
           <h3>Furnish the room</h3>
-          <p>Choose an item. Drag it into position. Right-click an item to rotate, copy, or change its color.</p>
+          <p>
+            Choose an item. Drag it into position. Right-click an item to rotate, copy, or change
+            its color.
+          </p>
           <div className="quick-products">
             {sideChoices.map((id) => (
               <button key={id} disabled={locked} onClick={() => setKiosk({ id })}>
@@ -612,8 +733,14 @@ export default function FloorPlanner({
             <p>Sample combinations from the catalog. Preview each idea before you add it.</p>
             {sampleIdeas.map((idea) => (
               <button key={idea.title} disabled={locked} onClick={() => inspectIdea(idea)}>
-                <span className="style-idea-dot" style={{ backgroundColor: finishes[idea.finish ?? 'Ivory'] }} />
-                <span><strong>{idea.title}</strong><small>{idea.description}</small></span>
+                <span
+                  className="style-idea-dot"
+                  style={{ backgroundColor: finishes[idea.finish ?? 'Ivory'] }}
+                />
+                <span>
+                  <strong>{idea.title}</strong>
+                  <small>{idea.description}</small>
+                </span>
                 <ArrowRight size={15} />
               </button>
             ))}

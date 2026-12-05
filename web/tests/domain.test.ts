@@ -29,6 +29,20 @@ test('invalid saved workspaces are rejected before rendering', () => {
   state.events[0].placements[0].itemId = 'missing-item';
   assert.equal(workspaceSchema.safeParse(state).success, false);
 });
+
+test('custom event palettes and fabric colors survive storage validation and reject invalid colors', () => {
+  const state = initialState();
+  state.events[0].palette = ['#789083', '#F0E6D2'];
+  state.events[0].placements[0].customColor = '#789083';
+  const saved = workspaceSchema.parse(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(saved.events[0].palette, ['#789083', '#F0E6D2']);
+  assert.equal(saved.events[0].placements[0].customColor, '#789083');
+  state.events[0].placements[0].customColor = 'invalid-color';
+  assert.equal(workspaceSchema.safeParse(state).success, false);
+  state.events[0].placements[0].customColor = '#789083';
+  state.events[0].palette = Array(7).fill('#789083');
+  assert.equal(workspaceSchema.safeParse(state).success, false);
+});
 function ready(): EventRecord {
   const e = initialState().events[0];
   e.placements = proposeAddition(e, 'round-set', 2);

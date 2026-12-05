@@ -21,6 +21,7 @@ type Props = {
   onChange: (id: string, patch: Partial<Placement>) => void;
   onDuplicate?: (id: string) => void;
   onRemove?: (id: string) => void;
+  onArrange?: (id: string, direction: 'front' | 'back' | 'forward' | 'backward') => void;
   zoom: number;
   grid: number;
   snap: boolean;
@@ -39,6 +40,7 @@ export function RoomCanvas({
   onChange,
   onDuplicate,
   onRemove,
+  onArrange,
   zoom,
   grid,
   snap,
@@ -49,28 +51,33 @@ export function RoomCanvas({
   locked,
   fitKey,
 }: Props) {
-  const wrap = useRef<HTMLDivElement>(null),
+  const frame = useRef<HTMLDivElement>(null),
+    wrap = useRef<HTMLDivElement>(null),
     stage = useRef<Konva.Stage>(null),
     tr = useRef<Konva.Transformer>(null);
   const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const [width, setWidth] = useState(0),
     [points, setPoints] = useState<Point[]>([]);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [measureHover, setMeasureHover] = useState<Point | null>(null);
+  const measureStart = useRef<{ point: Point; x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const host = wrap.current;
+    const host = frame.current;
     if (!host) return;
     const read = () => {
-      const next = host.clientWidth;
+      // Measure the non-scrolling frame, never the canvas's own scrollport.
+      // Scrollbars and rounded fractional widths must not feed the observer.
+      const next = Math.floor(host.getBoundingClientRect().width);
       if (next > 0) setWidth((previous) => (previous === next ? previous : next));
     };
     read();
     const ob = new ResizeObserver(read);
     ob.observe(host);
     // The studio can keep this panel hidden. Recheck after it becomes visible.
-    const frame = requestAnimationFrame(read);
+    const pendingFrame = requestAnimationFrame(read);
     return () => {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(pendingFrame);
       ob.disconnect();
     };
   }, []);
@@ -100,13 +107,17 @@ export function RoomCanvas({
   }, [fitKey, event.id]);
   useEffect(() => {
     setPoints([]);
+    setMeasureHover(null);
+    setMenu(null);
+    measureStart.current = null;
   }, [tool, event.id]);
   const pad = 28,
     canvasWidth = Math.max(width, 150),
     viewHeight = Math.max(265, Math.min(580, canvasWidth * 0.72)),
-    scale = Math.min((canvasWidth - 2 * pad) / event.width, (viewHeight - 2 * pad) / event.height) * zoom;
-  const sw = Math.max(canvasWidth, event.width * scale + 2 * pad),
-    sh = Math.max(viewHeight, event.height * scale + 2 * pad);
+    scale =
+      Math.min((canvasWidth - 2 * pad) / event.width, (viewHeight - 2 * pad) / event.height) * zoom;
+  const sw = zoom <= 1 ? canvasWidth : Math.max(canvasWidth, event.width * scale + 2 * pad),
+    sh = zoom <= 1 ? viewHeight : Math.max(viewHeight, event.height * scale + 2 * pad);
   const ox = (sw - event.width * scale) / 2,
     oy = (sh - event.height * scale) / 2;
   const target = advanced && tool === 'move' && !locked && selected;
@@ -122,10 +133,15 @@ export function RoomCanvas({
     return { x: (p.x - ox) / scale, y: (p.y - oy) / scale };
   };
   const onPress = (e: Konva.KonvaEventObject<PointerEvent>) => {
+    if (e.evt.button !== 0) return;
     if (tool === 'measure') {
       const p = readPoint();
-      if (p && p.x >= 0 && p.x <= event.width && p.y >= 0 && p.y <= event.height)
+      if (p && p.x >= 0 && p.x <= event.width && p.y >= 0 && p.y <= event.height) {
         setPoints((prev) => (prev.length === 1 ? [prev[0], p] : [p]));
+        setMeasureHover(null);
+        measureStart.current = { point: p, x: e.evt.clientX, y: e.evt.clientY };
+        (e.evt.target as Element)?.setPointerCapture?.(e.evt.pointerId);
+      }
       return;
     }
     if (tool === 'pan' && wrap.current) {
@@ -140,6 +156,11 @@ export function RoomCanvas({
     }
     if (e.target === stage.current || e.target.name() === 'room') onSelect(null);
   };
+  const measured = points.length === 1 && measureHover ? [points[0], measureHover] : points;
+  const measuredDistance =
+    measured.length === 2
+      ? distanceText(Math.hypot(measured[0].x - measured[1].x, measured[0].y - measured[1].y), unit)
+      : '';
   const drawGrid = (n: number, horizontal: boolean) => {
     const values = Array.from({ length: Math.floor(n / grid) + 1 }, (_, i) => i * grid);
     return values.map((m, i) => {
@@ -158,286 +179,421 @@ export function RoomCanvas({
     });
   };
   return (
-    <div
-      className="room-canvas"
-      ref={wrap}
-      style={{
-        height: width ? viewHeight + 12 : 360,
-        cursor: tool === 'measure' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default',
-      }}
-      role="region"
-      aria-label="Measured room plan"
-      tabIndex={0}
-    >
-      {width > 0 && <Stage
-        ref={stage}
-        width={sw}
-        height={sh}
-        onPointerDown={onPress}
-        onPointerMove={(e) => {
-          if (pan.current && wrap.current) {
-            wrap.current.scrollLeft = pan.current.left + pan.current.x - e.evt.clientX;
-            wrap.current.scrollTop = pan.current.top + pan.current.y - e.evt.clientY;
-          }
+    <div className="room-canvas-frame" ref={frame}>
+      {tool === 'measure' && (
+        <div className="measure-bar">
+          <output className="measure-result" aria-live="polite">
+            {points.length === 2
+              ? `${measuredDistance} · Select a new start point to measure again.`
+              : points.length
+                ? 'Select the end point, or finish dragging.'
+                : 'Select two points in the room, or drag to measure.'}
+          </output>
+          <button
+            className="text-button"
+            type="button"
+            disabled={!points.length}
+            onClick={() => {
+              setPoints([]);
+              setMeasureHover(null);
+            }}
+          >
+            Clear measurement
+          </button>
+        </div>
+      )}
+      <div
+        className="room-canvas"
+        ref={wrap}
+        style={{
+          height: width ? viewHeight + 12 : 360,
+          cursor: tool === 'measure' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default',
+          touchAction: 'none',
         }}
-        onPointerUp={() => {
-          pan.current = null;
-        }}
-        onPointerCancel={() => {
-          pan.current = null;
-        }}
-        onContextMenu={(e) => {
-          e.evt.preventDefault();
-          if (e.target === stage.current || e.target.name() === 'room') setMenu(null);
-        }}
+        role="region"
+        aria-label="Measured room plan"
+        tabIndex={0}
       >
-        <Layer>
-          <Rect
-            name="room"
-            x={ox}
-            y={oy}
-            width={event.width * scale}
-            height={event.height * scale}
-            fill="#fcfbf3"
-            stroke="#696f5e"
-            strokeWidth={2.2}
-          />
-          {showGrid && (
-            <>
-              {drawGrid(event.width, false)}
-              {drawGrid(event.height, true)}
-            </>
-          )}
-          {roomZones(event.width, event.height, event.zones).map((z) => (
-            <Group key={z.id} x={ox + z.x * scale} y={oy + z.y * scale} listening={false}>
-              <Rect
-                width={z.width * scale}
-                height={z.height * scale}
-                fill={z.id === 'entrance' ? '#e4ebdf' : '#ede0d3'}
-                stroke={z.id === 'entrance' ? '#82987a' : '#a07b61'}
-                dash={[4, 3]}
-              />
-              {z.id !== 'entrance' && z.width * scale > 37 && (
-                <Text
-                  text={z.name}
-                  width={z.width * scale}
-                  y={4}
-                  fontSize={10}
-                  align="center"
-                  fill="#665642"
-                />
-              )}
-            </Group>
-          ))}
-          <Text
-            x={ox}
-            y={oy - 19}
-            width={event.width * scale}
-            align="center"
-            text={distanceText(event.width, unit)}
-            fontSize={11}
-            fill="#4c584d"
-            listening={false}
-          />
-          <Text
-            x={ox - 21}
-            y={oy + event.height * scale}
-            width={event.height * scale}
-            align="center"
-            rotation={-90}
-            text={distanceText(event.height, unit)}
-            fontSize={11}
-            fill="#4c584d"
-            listening={false}
-          />
-          <Line
-            points={[sw / 2 - 0.8 * scale, sh - oy, sw / 2 + 0.8 * scale, sh - oy]}
-            stroke="#e4ebdf"
-            strokeWidth={4}
-          />
-          <Text
-            x={0}
-            y={sh - oy + 6}
+        {width > 0 && (
+          <Stage
+            ref={stage}
             width={sw}
-            align="center"
-            text="ENTRANCE"
-            fontSize={9}
-            letterSpacing={1.3}
-            fill="#516747"
-            listening={false}
-          />
-          {placements.map((p) => {
-            const item = itemById(p.itemId),
-              size = modelSize(p),
-              w = size.width * scale,
-              h = size.height * scale;
-            return (
-              <Group
-                key={p.id}
-                placementId={p.id}
-                x={ox + p.x * scale}
-                y={oy + p.y * scale}
-                rotation={p.rotation}
-                draggable={!locked && tool === 'move'}
-                listening={tool === 'move'}
-                onClick={() => onSelect(p.id)}
-                onTap={() => {
-                  onSelect(p.id);
-                  if (locked || tool !== 'move') return;
-                  const pointer = stage.current?.getPointerPosition();
-                  const bounds = stage.current?.container().getBoundingClientRect();
-                  if (pointer && bounds)
-                    setMenu({ id: p.id, x: bounds.left + pointer.x, y: bounds.top + pointer.y });
-                }}
-                onContextMenu={(e) => {
-                  e.evt.preventDefault();
-                  e.cancelBubble = true;
-                  onSelect(p.id);
-                  if (locked || tool !== 'move') return;
-                  setMenu({ id: p.id, x: e.evt.clientX, y: e.evt.clientY });
-                }}
-                onDragStart={() => onSelect(p.id)}
-                onDragEnd={(e) => {
-                  const next = {
-                    x: snapValue((e.target.x() - ox) / scale, snap ? grid : 0),
-                    y: snapValue((e.target.y() - oy) / scale, snap ? grid : 0),
-                  };
-                  onChange(p.id, next);
-                }}
-                onTransformEnd={(e) =>
-                  onChange(p.id, {
-                    rotation: normalizeAngle(Math.round(e.target.rotation())),
-                    x: snapValue((e.target.x() - ox) / scale, 0),
-                    y: snapValue((e.target.y() - oy) / scale, 0),
-                  })
-                }
-              >
-                {item.shape === 'circle' ? (
-                  <Circle
-                    radius={w / 2}
-                    fill="rgba(0,0,0,0)"
-                    stroke={selected === p.id ? '#507053' : undefined}
-                    strokeWidth={1.7}
-                    dash={[4, 3]}
-                  />
-                ) : (
+            height={sh}
+            onPointerDown={onPress}
+            onPointerMove={(e) => {
+              if (tool === 'measure' && points.length === 1) {
+                const p = readPoint();
+                if (p)
+                  setMeasureHover({
+                    x: Math.max(0, Math.min(event.width, p.x)),
+                    y: Math.max(0, Math.min(event.height, p.y)),
+                  });
+              }
+              if (pan.current && wrap.current) {
+                wrap.current.scrollLeft = pan.current.left + pan.current.x - e.evt.clientX;
+                wrap.current.scrollTop = pan.current.top + pan.current.y - e.evt.clientY;
+              }
+            }}
+            onPointerUp={(e) => {
+              const start = measureStart.current;
+              if (
+                tool === 'measure' &&
+                start &&
+                Math.hypot(e.evt.clientX - start.x, e.evt.clientY - start.y) > 5
+              ) {
+                const p = readPoint();
+                if (p)
+                  setPoints([
+                    start.point,
+                    {
+                      x: Math.max(0, Math.min(event.width, p.x)),
+                      y: Math.max(0, Math.min(event.height, p.y)),
+                    },
+                  ]);
+              }
+              measureStart.current = null;
+              setMeasureHover(null);
+              pan.current = null;
+            }}
+            onPointerCancel={() => {
+              pan.current = null;
+              measureStart.current = null;
+              setMeasureHover(null);
+            }}
+            onContextMenu={(e) => {
+              e.evt.preventDefault();
+              if (e.target === stage.current || e.target.name() === 'room') setMenu(null);
+            }}
+          >
+            <Layer>
+              <Rect
+                name="room"
+                x={ox}
+                y={oy}
+                width={event.width * scale}
+                height={event.height * scale}
+                fill="#fcfbf3"
+                stroke="#696f5e"
+                strokeWidth={2.2}
+              />
+              {showGrid && (
+                <>
+                  {drawGrid(event.width, false)}
+                  {drawGrid(event.height, true)}
+                </>
+              )}
+              {roomZones(event.width, event.height, event.zones).map((z) => (
+                <Group key={z.id} x={ox + z.x * scale} y={oy + z.y * scale} listening={false}>
                   <Rect
-                    x={-w / 2}
-                    y={-h / 2}
-                    width={w}
-                    height={h}
-                    fill="rgba(0,0,0,0)"
-                    stroke={selected === p.id ? '#507053' : undefined}
-                    strokeWidth={1.7}
+                    width={z.width * scale}
+                    height={z.height * scale}
+                    fill={z.id === 'entrance' ? '#e4ebdf' : '#ede0d3'}
+                    stroke={z.id === 'entrance' ? '#82987a' : '#a07b61'}
                     dash={[4, 3]}
                   />
-                )}
-                <Shape
-                  listening={false}
-                  width={w}
-                  height={h}
-                  x={-w / 2}
-                  y={-h / 2}
-                  perfectDrawEnabled={false}
-                  sceneFunc={(ctx) => {
-                    const g = ctx._context;
-                    g.save();
-                    g.translate(w / 2, h / 2);
-                    g.scale(scale, scale);
-                    paintFurniture(g, p);
-                    g.restore();
-                  }}
-                />
-              </Group>
-            );
-          })}
-          {target && (
-            <Transformer
-              ref={tr}
-              resizeEnabled={false}
-              enabledAnchors={[]}
-              flipEnabled={false}
-              rotateAnchorOffset={20}
-              borderStroke="#507053"
-              anchorStroke="#507053"
-              anchorSize={9}
-              ignoreStroke
-            />
-          )}
-          {tool === 'measure' &&
-            points.map((p, i) => (
-              <Circle
-                key={i}
-                x={ox + p.x * scale}
-                y={oy + p.y * scale}
-                radius={4}
-                fill="#934931"
+                  {z.id !== 'entrance' && z.width * scale > 37 && (
+                    <Text
+                      text={z.name}
+                      width={z.width * scale}
+                      y={4}
+                      fontSize={10}
+                      align="center"
+                      fill="#665642"
+                    />
+                  )}
+                </Group>
+              ))}
+              <Text
+                x={ox}
+                y={oy - 19}
+                width={event.width * scale}
+                align="center"
+                text={distanceText(event.width, unit)}
+                fontSize={11}
+                fill="#4c584d"
                 listening={false}
               />
-            ))}
-          {tool === 'measure' && points.length === 2 && (
-            <Line
-              points={points.flatMap((p) => [ox + p.x * scale, oy + p.y * scale])}
-              stroke="#934931"
-              strokeWidth={2}
-              dash={[6, 3]}
-              listening={false}
-            />
-          )}
-        </Layer>
-      </Stage>}
-      {menu && menuPlacement && !locked && createPortal(
-        <div
-          ref={menuRef}
-          className="canvas-context-menu"
-          role="menu"
-          aria-label={`Edit ${itemById(menuPlacement.itemId).name}`}
-          style={{
-            left: Math.max(8, Math.min(menu.x, window.innerWidth - 230)),
-            top: Math.max(8, Math.min(menu.y, window.innerHeight - 410)),
-          }}
-        >
-          <strong>{itemById(menuPlacement.itemId).name}</strong>
-          <span>Quick actions</span>
-          <div className="context-actions">
-            <button role="menuitem" onClick={() => action(() => onChange(menu.id, { rotation: normalizeAngle(menuPlacement.rotation - 90) }))}>↶ Rotate left</button>
-            <button role="menuitem" onClick={() => action(() => onChange(menu.id, { rotation: normalizeAngle(menuPlacement.rotation + 90) }))}>↷ Rotate right</button>
-            {onDuplicate && <button role="menuitem" onClick={() => action(() => onDuplicate(menu.id))}>＋ Duplicate</button>}
-            {onRemove && <button role="menuitem" onClick={() => action(() => onRemove(menu.id))}>× Remove</button>}
-          </div>
-          {hasFabric(menuPlacement.itemId) && (
-            <div className="context-finishes">
-              <span>Fabric color</span>
-              <div>
-                {(Object.entries(finishes) as [NonNullable<Placement['finish']>, string][]).map(([name, color]) => (
-                  <button
-                    key={name}
-                    role="menuitemradio"
-                    aria-label={`Use ${name} fabric`}
-                    title={name}
-                    aria-checked={(menuPlacement.finish ?? 'Ivory') === name}
-                    onClick={() => action(() => onChange(menu.id, { finish: name }))}
+              <Text
+                x={ox - 21}
+                y={oy + event.height * scale}
+                width={event.height * scale}
+                align="center"
+                rotation={-90}
+                text={distanceText(event.height, unit)}
+                fontSize={11}
+                fill="#4c584d"
+                listening={false}
+              />
+              <Line
+                points={[sw / 2 - 0.8 * scale, sh - oy, sw / 2 + 0.8 * scale, sh - oy]}
+                stroke="#e4ebdf"
+                strokeWidth={4}
+              />
+              <Text
+                x={0}
+                y={sh - oy + 6}
+                width={sw}
+                align="center"
+                text="ENTRANCE"
+                fontSize={9}
+                letterSpacing={1.3}
+                fill="#516747"
+                listening={false}
+              />
+              {placements.map((p) => {
+                const item = itemById(p.itemId),
+                  size = modelSize(p),
+                  w = size.width * scale,
+                  h = size.height * scale;
+                return (
+                  <Group
+                    key={p.id}
+                    placementId={p.id}
+                    x={ox + p.x * scale}
+                    y={oy + p.y * scale}
+                    rotation={p.rotation}
+                    draggable={!locked && tool === 'move'}
+                    listening={tool === 'move'}
+                    onClick={() => onSelect(p.id)}
+                    onTap={() => {
+                      onSelect(p.id);
+                      if (locked || tool !== 'move') return;
+                      const pointer = stage.current?.getPointerPosition();
+                      const bounds = stage.current?.container().getBoundingClientRect();
+                      if (pointer && bounds)
+                        setMenu({
+                          id: p.id,
+                          x: bounds.left + pointer.x,
+                          y: bounds.top + pointer.y,
+                        });
+                    }}
+                    onContextMenu={(e) => {
+                      e.evt.preventDefault();
+                      e.cancelBubble = true;
+                      onSelect(p.id);
+                      if (locked || tool !== 'move') return;
+                      setMenu({ id: p.id, x: e.evt.clientX, y: e.evt.clientY });
+                    }}
+                    onDragStart={() => onSelect(p.id)}
+                    onDragEnd={(e) => {
+                      const next = {
+                        x: snapValue((e.target.x() - ox) / scale, snap ? grid : 0),
+                        y: snapValue((e.target.y() - oy) / scale, snap ? grid : 0),
+                      };
+                      onChange(p.id, next);
+                    }}
+                    onTransformEnd={(e) =>
+                      onChange(p.id, {
+                        rotation: normalizeAngle(Math.round(e.target.rotation())),
+                        x: snapValue((e.target.x() - ox) / scale, 0),
+                        y: snapValue((e.target.y() - oy) / scale, 0),
+                      })
+                    }
                   >
-                    <i style={{ backgroundColor: color }} />
-                    {name}
-                  </button>
+                    {item.shape === 'circle' ? (
+                      <Circle
+                        radius={w / 2}
+                        fill="rgba(0,0,0,0)"
+                        stroke={selected === p.id ? '#507053' : undefined}
+                        strokeWidth={1.7}
+                        dash={[4, 3]}
+                      />
+                    ) : (
+                      <Rect
+                        x={-w / 2}
+                        y={-h / 2}
+                        width={w}
+                        height={h}
+                        fill="rgba(0,0,0,0)"
+                        stroke={selected === p.id ? '#507053' : undefined}
+                        strokeWidth={1.7}
+                        dash={[4, 3]}
+                      />
+                    )}
+                    <Shape
+                      listening={false}
+                      width={w}
+                      height={h}
+                      x={-w / 2}
+                      y={-h / 2}
+                      perfectDrawEnabled={false}
+                      sceneFunc={(ctx) => {
+                        const g = ctx._context;
+                        g.save();
+                        g.translate(w / 2, h / 2);
+                        g.scale(scale, scale);
+                        paintFurniture(g, p);
+                        g.restore();
+                      }}
+                    />
+                  </Group>
+                );
+              })}
+              {target && (
+                <Transformer
+                  ref={tr}
+                  resizeEnabled={false}
+                  enabledAnchors={[]}
+                  flipEnabled={false}
+                  rotateAnchorOffset={20}
+                  borderStroke="#507053"
+                  anchorStroke="#507053"
+                  anchorSize={9}
+                  ignoreStroke
+                />
+              )}
+              {tool === 'measure' &&
+                measured.map((p, i) => (
+                  <Circle
+                    key={i}
+                    x={ox + p.x * scale}
+                    y={oy + p.y * scale}
+                    radius={4}
+                    fill="#934931"
+                    listening={false}
+                  />
                 ))}
+              {tool === 'measure' && measured.length === 2 && (
+                <>
+                  <Line
+                    points={measured.flatMap((p) => [ox + p.x * scale, oy + p.y * scale])}
+                    stroke="#934931"
+                    strokeWidth={2}
+                    dash={[6, 3]}
+                    listening={false}
+                  />
+                  <Group
+                    x={ox + ((measured[0].x + measured[1].x) / 2) * scale - 45}
+                    y={oy + ((measured[0].y + measured[1].y) / 2) * scale - 28}
+                    listening={false}
+                  >
+                    <Rect width={90} height={23} fill="#324c40" cornerRadius={3} />
+                    <Text
+                      text={measuredDistance}
+                      width={90}
+                      y={6}
+                      fontSize={12}
+                      align="center"
+                      fill="#ffffff"
+                    />
+                  </Group>
+                </>
+              )}
+            </Layer>
+          </Stage>
+        )}
+        {menu &&
+          menuPlacement &&
+          !locked &&
+          createPortal(
+            <div
+              ref={menuRef}
+              className="canvas-context-menu"
+              role="menu"
+              aria-label={`Edit ${itemById(menuPlacement.itemId).name}`}
+              style={{
+                left: Math.max(8, Math.min(menu.x, window.innerWidth - 230)),
+                top: Math.max(8, Math.min(menu.y, window.innerHeight - 540)),
+              }}
+            >
+              <strong>{itemById(menuPlacement.itemId).name}</strong>
+              <span>Quick actions</span>
+              <div className="context-actions">
+                <button
+                  role="menuitem"
+                  onClick={() =>
+                    action(() =>
+                      onChange(menu.id, { rotation: normalizeAngle(menuPlacement.rotation - 90) }),
+                    )
+                  }
+                >
+                  ↶ Rotate left
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={() =>
+                    action(() =>
+                      onChange(menu.id, { rotation: normalizeAngle(menuPlacement.rotation + 90) }),
+                    )
+                  }
+                >
+                  ↷ Rotate right
+                </button>
+                {onDuplicate && (
+                  <button role="menuitem" onClick={() => action(() => onDuplicate(menu.id))}>
+                    ＋ Duplicate
+                  </button>
+                )}
+                {onRemove && (
+                  <button role="menuitem" onClick={() => action(() => onRemove(menu.id))}>
+                    × Remove
+                  </button>
+                )}
+                {onArrange && (
+                  <>
+                    <button
+                      role="menuitem"
+                      disabled={placements.at(-1)?.id === menu.id}
+                      onClick={() => action(() => onArrange(menu.id, 'front'))}
+                    >
+                      Bring to front
+                    </button>
+                    <button
+                      role="menuitem"
+                      disabled={placements[0]?.id === menu.id}
+                      onClick={() => action(() => onArrange(menu.id, 'back'))}
+                    >
+                      Send to back
+                    </button>
+                    <button
+                      role="menuitem"
+                      disabled={placements.at(-1)?.id === menu.id}
+                      onClick={() => action(() => onArrange(menu.id, 'forward'))}
+                    >
+                      Move forward
+                    </button>
+                    <button
+                      role="menuitem"
+                      disabled={placements[0]?.id === menu.id}
+                      onClick={() => action(() => onArrange(menu.id, 'backward'))}
+                    >
+                      Move backward
+                    </button>
+                  </>
+                )}
               </div>
-            </div>
+              {hasFabric(menuPlacement.itemId) && (
+                <div className="context-finishes">
+                  <span>Fabric color</span>
+                  <div>
+                    {(Object.entries(finishes) as [NonNullable<Placement['finish']>, string][]).map(
+                      ([name, color]) => (
+                        <button
+                          key={name}
+                          role="menuitemradio"
+                          aria-label={`Use ${name} fabric`}
+                          title={name}
+                          aria-checked={
+                            !menuPlacement.customColor && (menuPlacement.finish ?? 'Ivory') === name
+                          }
+                          onClick={() =>
+                            action(() =>
+                              onChange(menu.id, { finish: name, customColor: undefined }),
+                            )
+                          }
+                        >
+                          <i style={{ backgroundColor: color }} />
+                          {name}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>,
+            document.body,
           )}
-        </div>,
-        document.body,
-      )}
-      {tool === 'measure' && (
-        <output className="measure-result">
-          {points.length === 2
-            ? distanceText(Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y), unit) +
-              ' · Tap to measure again'
-            : points.length
-              ? 'Tap the end point'
-              : 'Tap the start point'}
-        </output>
-      )}
+      </div>
     </div>
   );
 }
