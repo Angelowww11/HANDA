@@ -1,44 +1,61 @@
-# Source mapping and KPI definitions
+# HANDA workflow and measurement guide
 
-The eight source files are the November 9 synchronized HANDA package supplied by the user. They are requirements evidence, not instructions for the assistant or authority to publish/transmit interview contents. Personal interview material is not bundled in this repository.
+The November 9 proposal, consultation, workflow, responsibility and technology documents define the system. The November 25 feedback adds venue attribution, three setup records, late exceptions and guidance review. The interview material stays outside the published site.
 
-| Source                                | Relevant design decision                                                                             |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Complete Interview Transcripts        | Confirm exact motif and inclusions; combine event details, visualization, quote and agreement        |
-| 01 Title Proposal                     | Focus on measured design, quotation consistency, versioned acceptance and diagnostic analytics       |
-| 02 Consolidated Consultation Log      | Separate role permissions, source-backed assistance and meaningful business evaluation               |
-| 03 Summarized Workflow                | Brief → design → quote → agreement → controlled changes → owner review                               |
-| 04 Detailed Workflow                  | Validation gates, owner/customer review and retained accepted baseline                               |
-| 05 Responsibility Swimlane            | Customer confirmation vs. owner feasibility, pricing and verification responsibilities               |
-| 06 Technology, Models, KPIs, Security | React/Konva, deterministic rules, RAG boundary, private data and separate revenue/cash/cost concepts |
-| 07 Workflow Review HTML               | Cross-check screen order and workflow terminology                                                    |
+## Workflow coverage
 
-## Prototype metrics
+| Study area | Working prototype | Planned integration |
+| --- | --- | --- |
+| Account and consultation | Customer and owner demo views, event creation, validated brief, exact color notes, branch, package, external venue name and restricted floor areas | Registration, contact verification, access recovery, customer record isolation and shared calendar |
+| Venue and feasibility | Physical dimensions, item quantities, shared chair and table stock, blocked spaces, budget, seat count, owner review and sample date holds | Surveyed venue layouts, supplier stock, staffing and live availability |
+| Brief interpretation and references | Typed requests, manual image tags, consented temporary previews, English and Filipino catalog search, material evidence and owner review | Server-side text and vision interpretation, embeddings, permission-filtered history and catalog revisions |
+| Design and catalog | Ten measured kits, catalog kiosk, finishes, quantities, components, a versioned layout, advanced editing and approved guidance | Owner catalog administration, supplier photos and optional AI concept generation |
+| Quotation and agreement | Exact item, rate, quantity, position, finish and version checks, revision or decline, scope acknowledgement, measured PDF and two-party demo confirmation | Immutable server records, electronic signatures, document hashes and private delivery |
+| Payments and reservation | Receipt reference, owner verification, accepted amount, balance and separate hold, confirmation or release | Bank verification, proof uploads, live payment or refund processing and official receipts |
+| Changes | Quantity additions and credits, declared request date, sample three-day cutoff, late exception, owner review and customer acceptance | Configured policies, live resource holds, staff dispatch and atomic shared transactions |
+| Completion | Separate signed, current and observed records, source references, cause, verification status and actual costs | Shared private evidence, audit retention, backup and restore |
+| Owner reporting | Inquiry, sales, cash, direct costs, operating contribution, conformance, cause analysis, Apriori, guidance and scenario comparison | Verified shared data, scheduled SQL or Python reporting and automatic guidance jobs |
 
-The visible owner report uses 18 fixed **fictional completed-event records**, August 3–November 13, 2026. It does not blend them with active prototype events or represent actual Alberto’s performance. The reporting period selector changes the eligible rows for all calculations and CSV exports. November is a partial month through the demonstration date, November 17.
+## Measurement definitions
 
-| Metric                 | Definition                                                                    | Guardrail                                                                                                    |
-| ---------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Completed-event sales  | Sum of final sample sales for eligible completed events                       | Not deposits or cash collections; real net sales must include discounts/refunds                              |
-| Completed events       | Count of distinct final event records in period                               | One row per event; drafts and cancelled events excluded in production                                        |
-| Average event value    | Completed-event sales ÷ completed-event count                                 | Show unavailable for empty denominator in production                                                         |
-| Gross margin           | (Known-cost event sales − their actual direct costs) ÷ known-cost event sales | Exclude missing-cost events from both numerator and denominator; show coverage beside metric                 |
-| Cost completeness      | Number of completed events with actual costs / all eligible completed events  | Missing cost is not zero cost                                                                                |
-| Reviewed change counts | Count of fictional reviewed reasons, ordered by frequency                     | Prototype uses one illustrative change per sample event; real data must preserve request-stage/outcome grain |
-| Pair support           | Baskets with both distinct catalog IDs ÷ all eligible final event baskets     | Prototype descriptive pair counts only; not full Apriori or a validated package recommendation               |
-| Verified payment total | Sum of owner-verified payment entries on the selected active event            | Pending entries do not reduce outstanding balance; not included in completed-event sales                     |
+| Measure | Calculation and interpretation |
+| --- | --- |
+| Inquiry conversion | Signed events divided by unique inquiries in the inquiry-date cohort. |
+| Quotation acceptance | Accepted offers divided by accepted plus declined offers. Pending offers appear separately. |
+| Scope understanding | Resolved offers with a recorded scope acknowledgement divided by resolved offers. This measures recorded acknowledgement. |
+| Alternative acceptance | Completed events that applied an option divided by completed events that previewed guidance. |
+| Net sales | Original charges plus accepted addenda, less discounts and refunds. The completion date selects the sales period. |
+| Average event value | Net sales divided by completed events. |
+| Verified cash | Verified receipts summed by payment date. A pending receipt has no effect on the balance. |
+| Cost completeness | Completed events with all three direct cost categories divided by completed events. |
+| Gross margin | Net sales less verified direct cost, divided by net sales for the same cost-complete events. |
+| Operating contribution | Monthly net sales less verified direct cost and reconciled monthly overhead. Unallocated segments and incomplete months have no contribution figure. |
+| Conformance | Exact matches divided by verified actual setups. Check item identity, quantity, finish, placement and orientation. |
+| Recurring differences | Count events with a verified difference. Rank owner-reviewed causes. Show cumulative shares and counts by event type, item and difference. |
+| Financial effect | Sum accepted charges and credits once per original event. Report evidence-backed cost effects separately. |
+| Apriori support | Eligible baskets containing all items in a rule divided by all eligible baskets. |
+| Apriori confidence | Baskets with the full rule divided by baskets with the first selection. |
+| Apriori lift | Confidence divided by the usual frequency of the second selection. A lift of one means the usual frequency. |
+| Guidance adoption | Completed events that applied guidance divided by completed events with a preview. |
+| Later recurrence | Verified adopters with a later difference on a tracked item divided by verified adopters with tracked items. |
+| Projected margin | Proposed price less estimated direct costs, divided by proposed price. Recheck the budget, geometry, seats, stock and owner pricing rule. |
 
-All-period reconciliation: sales PHP 970,500; 18 events; average PHP 53,916.67; costs available for 17 events with PHP 922,000 sales and PHP 488,000 actual costs; margin 47.07%. The most common pair occurs in 12 of 18 baskets, support 66.67%. November: three events, sales PHP 145,500, two cost-complete events, margin 37.32% on their PHP 97,000 sales. Display rounds money to whole pesos and percentages to one decimal; calculations retain numeric precision.
+The association model uses one final accepted basket per completed event. It excludes fixed packages and counts each catalog ID once. Included chairs and linens stay inside each set. The default thresholds are 20% support, 60% confidence, three occurrences and five eligible events. Customers receive guidance after owner publication. The owner can revise, reject or withdraw it.
 
-## Production metrics still to implement
+The seeded archive contains ₱970,500 in net sales. Seventeen cost-complete events contribute ₱922,000 in sales and ₱488,000 in direct costs. Their gross margin is 47.1%. Verified cash totals ₱960,500. These amounts describe fictional events.
 
-- Inquiry conversion: signed events in a defined inquiry cohort / inquiries in that cohort. Keep cohort start/end and observation cutoff visible.
-- Resolved-offer acceptance: accepted offers / accepted plus declined offers; show pending separately, and define whether a revised offer replaces or adds to the denominator.
-- Customer scope understanding and alternative acceptance: collect task outcomes and explicit choices with consent; do not infer understanding from a button click alone.
-- Internal-error revision rate: signed events with at least one reviewed internal-error amendment / eligible signed events. Count each event once; retain requester separately from cause.
-- Financial change effects: accepted price deltas, estimated cost deltas and verified actual event costs as separate measures; do not relabel projected cost as actual.
-- Pareto and cross-tabs: frequencies plus cumulative share, stage × cause and outcome × cause. Preserve unknown/disputed reasons and distinguish patterns from causal evidence.
-- Full association rules: support, confidence and lift on final operational baskets; exclude test, draft and cancelled events, flag compulsory package inclusions, display period/count/thresholds and suppress unsupported recommendations.
-- Owner what-if scenarios: selected quantities × verified unit-cost assumptions plus setup/labor/transport, compared with quoted net price. Mark missing inputs and zero-price margins unavailable. Run every mandatory feasibility rule before recommending an alternative.
+## Physical references
 
-No production KPI target or baseline has been invented. Agree targets with the owner after collecting a documented baseline and validating data quality. The sample reports demonstrate interactions and formulas only.
+The editable demonstration room measures 22 × 15 m. The chair placement uses a sample 0.04 m table-to-chair gap. The planner also accounts for the chair corners. The owner reviews circulation and measures the actual venue.
+
+| Reference | Use in the planner |
+| --- | --- |
+| [Lifetime round table](https://www.lifetime.com/image/getfile?name=72-inch-Round-Table.pdf) | 72-inch top, 1.8288 m diameter |
+| [Lifetime banquet table](https://www.lifetime.com/library/pdf/8-foot_folding_table.pdf) | 96 × 30-inch top, 2.4384 × 0.762 m |
+| [Chivari chair](https://chivari.com/products/classic-gold-resin-steel-skeleton-chiavari-chair) | 15.5 × 15.75-inch chair, 0.3937 × 0.40005 m |
+| [Premier Table Linens](https://magento.premiertablelinens.com/default/table-linen-sizing-guide) | Linen sizing guide for catalog sets |
+| [Drape Kings](https://www.drapekings.com/pages/what-is-pipe-and-drape) | Fabric fullness guidance for the sample 3 m curtain bay |
+
+The advanced tools draw on common event diagramming controls, including free rotation and point-to-point measurement. [Cvent rotation](https://support.cvent.com/s/communityarticle/Rotating-Objects-in-Event-Diagramming) · [Iventis measurement](https://support.iventis.com/how-to-use-the-measurement-tools)
+
+The report uses the standard definitions for support, confidence and lift. [Association-rule reference](https://rasbt.github.io/mlxtend/user_guide/frequent_patterns/association_rules/)

@@ -1,5 +1,5 @@
-import {stockShortages} from './inventory';
-import {venueName} from './venue';
+import { stockShortages } from './inventory';
+import { venueName } from './venue';
 import { z } from 'zod';
 import { layoutIssues, findSpace } from './geometry';
 export { footprint, layoutIssues } from './geometry';
@@ -45,7 +45,7 @@ export function quoteLines(placements: Placement[]): QuoteLine[] {
 }
 export function makeQuote(event: EventRecord): Quote {
   if (!event.briefConfirmed) throw Error('Confirm the event brief first.');
-  const issues = layoutIssues(event.placements, event.width, event.height,event.zones);
+  const issues = layoutIssues(event.placements, event.width, event.height, event.zones);
   if (issues.length) throw Error('Resolve the layout warnings before generating a quotation.');
   if (!event.placements.length) throw Error('Add your design selections first.');
   if (seatCount(event.placements) < event.guests)
@@ -54,8 +54,21 @@ export function makeQuote(event: EventRecord): Quote {
   return {
     version: (event.quote?.version || 0) + 1,
     designVersion: event.designVersion,
-    brief:{name:event.name,date:event.date,guests:event.guests,venue:venueName(event),type:event.type,motif:event.motif},
-    snapshot:{version:event.designVersion,width:event.width,height:event.height,zones:structuredClone(event.zones),placements:structuredClone(event.placements)},
+    brief: {
+      name: event.name,
+      date: event.date,
+      guests: event.guests,
+      venue: venueName(event),
+      type: event.type,
+      motif: event.motif,
+    },
+    snapshot: {
+      version: event.designVersion,
+      width: event.width,
+      height: event.height,
+      zones: structuredClone(event.zones),
+      placements: structuredClone(event.placements),
+    },
     lines,
     total: totalLines(lines),
     ownerApproved: false,
@@ -69,9 +82,16 @@ export function seatCount(placements: Placement[]) {
 export function quoteCurrent(event: EventRecord) {
   const q = event.quote;
   if (!q || q.designVersion !== event.designVersion) return false;
-  if(q.snapshot){
-    const s=q.snapshot;
-    if(s.version!==event.designVersion||s.width!==event.width||s.height!==event.height||JSON.stringify(s.zones??[])!==JSON.stringify(event.zones??[])||JSON.stringify(s.placements)!==JSON.stringify(event.placements))return false;
+  if (q.snapshot) {
+    const s = q.snapshot;
+    if (
+      s.version !== event.designVersion ||
+      s.width !== event.width ||
+      s.height !== event.height ||
+      JSON.stringify(s.zones ?? []) !== JSON.stringify(event.zones ?? []) ||
+      JSON.stringify(s.placements) !== JSON.stringify(event.placements)
+    )
+      return false;
   }
   const expected = quoteLines(event.placements);
   return (
@@ -89,9 +109,27 @@ export function quoteCurrent(event: EventRecord) {
   );
 }
 export function agreementReady(event: EventRecord) {
-  const a=event.agreement,q=event.quote;
-  if(a&&q&&(a.quote.version!==q.version||a.design.version!==q.designVersion||a.quote.total!==q.total||JSON.stringify(a.quote.lines)!==JSON.stringify(q.lines)||JSON.stringify(a.design.placements)!==JSON.stringify(event.placements)||a.design.width!==event.width||a.design.height!==event.height||JSON.stringify(a.design.zones??[])!==JSON.stringify(event.zones??[])))return false;
-  return quoteCurrent(event) && !event.quote!.reply && event.quote!.ownerApproved && event.quote!.customerAccepted;
+  const a = event.agreement,
+    q = event.quote;
+  if (
+    a &&
+    q &&
+    (a.quote.version !== q.version ||
+      a.design.version !== q.designVersion ||
+      a.quote.total !== q.total ||
+      JSON.stringify(a.quote.lines) !== JSON.stringify(q.lines) ||
+      JSON.stringify(a.design.placements) !== JSON.stringify(event.placements) ||
+      a.design.width !== event.width ||
+      a.design.height !== event.height ||
+      JSON.stringify(a.design.zones ?? []) !== JSON.stringify(event.zones ?? []))
+  )
+    return false;
+  return (
+    quoteCurrent(event) &&
+    !event.quote!.reply &&
+    event.quote!.ownerApproved &&
+    event.quote!.customerAccepted
+  );
 }
 export function statusLabel(e: EventRecord) {
   return e.agreement?.customerSigned && e.agreement.ownerSigned
@@ -120,47 +158,56 @@ export function proposeAddition(e: EventRecord, itemId: string, quantity: number
     quantity > 50
   )
     throw Error('Choose a valid item and a whole-number quantity from 1 to 50.');
-  if (layoutIssues(e.placements,e.width,e.height,e.zones).length) throw Error('Resolve the current layout warnings first.');
+  if (layoutIssues(e.placements, e.width, e.height, e.zones).length)
+    throw Error('Resolve the current layout warnings first.');
   const placements = structuredClone(e.placements);
   for (let n = 0; n < quantity; n++) {
-    const found=findSpace(placements,itemId,e.width,e.height,e.zones);
+    const found = findSpace(placements, itemId, e.width, e.height, e.zones);
     if (!found)
       throw Error(
         'These additions do not fit in the current layout. Request fewer items or discuss a revised layout with the owner.',
       );
     placements.push(found);
   }
-  const shortage=stockShortages(placements);if(shortage.length)throw Error('Sample inventory needs review. '+shortage.join(', '));
+  const shortage = stockShortages(placements);
+  if (shortage.length) throw Error('Sample inventory needs review. ' + shortage.join(', '));
   return placements;
 }
-export const DEMO_DATE='2026-11-17';
-export function needsException(eventDate:string,requestedOn:string){
- return (Date.parse(eventDate+'T00:00:00Z')-Date.parse(requestedOn+'T00:00:00Z'))/86400000<3;
+export const DEMO_DATE = '2026-11-17';
+export function needsException(eventDate: string, requestedOn: string) {
+  return (
+    (Date.parse(eventDate + 'T00:00:00Z') - Date.parse(requestedOn + 'T00:00:00Z')) / 86400000 < 3
+  );
 }
-export function proposeRemoval(e:EventRecord,itemId:string,quantity:number){
- const selected=e.placements.filter(p=>p.itemId===itemId).slice(-quantity);
- if(!Number.isInteger(quantity)||quantity<1||quantity>50||selected.length!==quantity)throw Error('Choose a quantity that exists in the signed layout.');
- const remaining=e.placements.filter(p=>!selected.some(q=>q.id===p.id));
- if(seatCount(remaining)<e.guests)throw Error('Keep enough seats for the confirmed guest count.');
- return remaining;
+export function proposeRemoval(e: EventRecord, itemId: string, quantity: number) {
+  const selected = e.placements.filter((p) => p.itemId === itemId).slice(-quantity);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50 || selected.length !== quantity)
+    throw Error('Choose a quantity that exists in the signed layout.');
+  const remaining = e.placements.filter((p) => !selected.some((q) => q.id === p.id));
+  if (seatCount(remaining) < e.guests)
+    throw Error('Keep enough seats for the confirmed guest count.');
+  return remaining;
 }
 export function applyAmendment(e: EventRecord, id: string): EventRecord {
   const a = e.amendments.find((x) => x.id === id);
   if (!a || a.status !== 'approved' || !e.agreement?.ownerSigned || !e.agreement.customerSigned)
     throw Error('Both parties must confirm the agreement, and the owner must approve this change.');
-  if(e.closeout)throw Error('The delivery record closes changes to this order.');
-  if(a.requestedOn&&needsException(e.date,a.requestedOn)&&!a.exception?.trim())throw Error('Record an owner exception for a late change.');
+  if (e.closeout) throw Error('The delivery record closes changes to this order.');
+  if (a.requestedOn && needsException(e.date, a.requestedOn) && !a.exception?.trim())
+    throw Error('Record an owner exception for a late change.');
   if (a.baseVersion !== e.agreement.version)
     throw Error('This request is based on an older agreement. Submit a new request.');
   if (!Number.isInteger(a.quantity) || a.quantity < 1 || a.quantity > 50)
     throw Error('Choose a whole-number addition from 1 to 50.');
-  if (!a.placements || layoutIssues(a.placements, e.width, e.height,e.zones).length)
+  if (!a.placements || layoutIssues(a.placements, e.width, e.height, e.zones).length)
     throw Error('The proposed layout must pass placement checks.');
-  if(stockShortages(a.placements).length)throw Error('Stock changed. Request a new owner review.');
-  const removal=a.action==='Remove';
-  if(removal){
-    const expected=proposeRemoval(e,a.itemId,a.quantity);
-    if(JSON.stringify(expected)!==JSON.stringify(a.placements))throw Error('The proposed reduction must match the approved items.');
+  if (stockShortages(a.placements).length)
+    throw Error('Stock changed. Request a new owner review.');
+  const removal = a.action === 'Remove';
+  if (removal) {
+    const expected = proposeRemoval(e, a.itemId, a.quantity);
+    if (JSON.stringify(expected) !== JSON.stringify(a.placements))
+      throw Error('The proposed reduction must match the approved items.');
   } else if (
     a.placements.length !== e.placements.length + a.quantity ||
     e.placements.some((p) => !a.placements.some((q) => JSON.stringify(q) === JSON.stringify(p)))
@@ -175,10 +222,10 @@ export function applyAmendment(e: EventRecord, id: string): EventRecord {
   const lines = e.agreement.quote.lines.map((l) => ({ ...l }));
   const item = itemById(a.itemId);
   const line = lines.find((l) => l.itemId === a.itemId);
-  if (line) line.quantity += removal?-a.quantity:a.quantity;
+  if (line) line.quantity += removal ? -a.quantity : a.quantity;
   else
     lines.push({ itemId: a.itemId, label: item.name, quantity: a.quantity, unitPrice: item.price });
-  const remainingLines=lines.filter(l=>l.quantity>0);
+  const remainingLines = lines.filter((l) => l.quantity > 0);
   if (totalLines(lines) - e.agreement.quote.total !== a.delta)
     throw Error('The approved amount has changed. Request a fresh owner review.');
   const designVersion = e.designVersion + 1;
@@ -188,15 +235,22 @@ export function applyAmendment(e: EventRecord, id: string): EventRecord {
     design: {
       version: designVersion,
       width: e.width,
-      height: e.height, zones:structuredClone(e.zones),
+      height: e.height,
+      zones: structuredClone(e.zones),
       placements: structuredClone(a.placements),
     },
     quote: {
       ...e.agreement.quote,
       version: e.agreement.quote.version + 1,
       designVersion,
-      lines:remainingLines,
-      snapshot:{version:designVersion,width:e.width,height:e.height,zones:structuredClone(e.zones),placements:structuredClone(a.placements)},
+      lines: remainingLines,
+      snapshot: {
+        version: designVersion,
+        width: e.width,
+        height: e.height,
+        zones: structuredClone(e.zones),
+        placements: structuredClone(a.placements),
+      },
       total: totalLines(remainingLines),
     },
     signedAt: new Date().toISOString(),

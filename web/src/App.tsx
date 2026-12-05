@@ -259,7 +259,7 @@ function Workspace() {
               const role = state.role === 'customer' ? 'owner' : 'customer';
               setState((s) => ({ ...s, role }));
               setMobileOpen(false);
-              navigate(role==='owner'?'analytics':'overview');
+              navigate(role === 'owner' ? 'analytics' : 'overview');
               notify(`Switched to the ${role} demo workspace.`);
             }}
           >
@@ -442,7 +442,8 @@ function Workspace() {
           )}
           {activeView === 'studio' && (
             <Studio
-              guidance={(state.guidance??[]).filter(g=>!g.state||g.state==='Published')}
+              owner={state.role === 'owner'}
+              guidance={(state.guidance ?? []).filter((g) => !g.state || g.state === 'Published')}
               key={event.id}
               event={event}
               onUpdate={update}
@@ -452,7 +453,7 @@ function Workspace() {
           )}
           {activeView === 'quotes' && (
             <Quotes
-              key={event.id+'-'+(event.quote?.version??0)+'-'+state.role}
+              key={event.id + '-' + (event.quote?.version ?? 0) + '-' + state.role}
               event={event}
               role={state.role}
               onUpdate={update}
@@ -472,6 +473,7 @@ function Workspace() {
           )}
           {activeView === 'payments' && (
             <Payments
+              events={state.events}
               key={event.id}
               event={event}
               role={state.role}
@@ -482,14 +484,30 @@ function Workspace() {
           )}
           {activeView === 'analytics' && (
             <Suspense fallback={<div className="empty">Preparing your insights…</div>}>
-              <Analytics state={state} onNavigate={navigate} onGuidance={g=>{setState(s=>({...s,guidance:[...(s.guidance??[]).filter(x=>x.id!==g.id),g],guidanceHistory:[...(s.guidanceHistory??[]),...(s.guidance??[]).filter(x=>x.id===g.id)]}));notify('Guidance decision saved.')}} />
+              <Analytics
+                state={state}
+                onNavigate={navigate}
+                onGuidance={(g) => {
+                  setState((s) => ({
+                    ...s,
+                    guidance: [...(s.guidance ?? []).filter((x) => x.id !== g.id), g],
+                    guidanceHistory: [
+                      ...(s.guidanceHistory ?? []),
+                      ...(s.guidance ?? []).filter((x) => x.id === g.id),
+                    ],
+                  }));
+                  notify('Guidance decision saved.');
+                }}
+              />
             </Suspense>
           )}
           <footer className="workspace-footer">
             <span>
               HANDA <i>for</i> Alberto’s Banquet Hall
             </span>
-            <button className="text-button" onClick={()=>setModal('features')}>Prototype features and integrations</button>
+            <button className="text-button" onClick={() => setModal('features')}>
+              Prototype features and integrations
+            </button>
           </footer>
         </main>
       </div>
@@ -502,7 +520,11 @@ function Workspace() {
           </button>
         </div>
       )}
-      {modal==='features'&&<Modal title="Prototype features" wide onClose={closeModal}><WorkflowGuide/></Modal>}
+      {modal === 'features' && (
+        <Modal title="Prototype features" wide onClose={closeModal}>
+          <WorkflowGuide />
+        </Modal>
+      )}
       {modal === 'new' && (
         <Modal title="A new celebration" wide onClose={closeModal}>
           <p className="modal-intro">Tell us a little about the occasion you’re imagining.</p>

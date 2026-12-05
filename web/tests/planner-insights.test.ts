@@ -1,72 +1,278 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {apriori} from '../src/domain/associations';
-import {roundTop,chairSize,banquetTop,itemMaterials,materialList} from '../src/domain/catalog';
-import {footprint,layoutIssues,snapValue} from '../src/domain/geometry';
-import {addToPlan,planChecks} from '../src/domain/planning';
-import {createEvent,initialState} from '../src/domain/seed';
-import {makeQuote,quoteCurrent,applyAmendment,needsException,proposeRemoval} from '../src/domain/engine';
-import {retrieveRequest} from '../src/services/assistant';
-import {compareSetups,ledgerFor,operationalReport,sampleInquiries,sampleLedger,inPeriod,initialFilters,matches,sum} from '../src/domain/reporting';
-import {workspaceSchema} from '../src/domain/storage-schema';
-import type {Amendment,Guidance,Placement} from '../src/domain/types';
-const place=(id:string,x=5,y=5,rotation=0):Placement=>({id,itemId:id,x,y,rotation});
-test('manufacturer dimensions, included chairs and linen quantities use the same material catalog',()=>{
- assert.equal(roundTop,72*.0254);assert.equal(chairSize.width,15.5*.0254);assert.equal(banquetTop.depth,30*.0254);
- const round=place('round-set'),long=place('long-set');const materials=materialList([round,round,long]);
- assert.equal(materials.filter(([k])=>/chair/i.test(k)).reduce((n,[,q])=>n+q,0),28);
- assert.ok(itemMaterials({...round,finish:'Sage'}).some(([k,n])=>k.includes('Sage')&&n===1));
- assert.ok(itemMaterials(place('drape')).some(([k,n])=>/panel/i.test(k)&&n===4));
+import { currentReservation, reservationConflict } from '../src/domain/reservations';
+import { stockShortages } from '../src/domain/inventory';
+import { suggestedFinish } from '../src/domain/requests';
+import { operatingPeriods } from '../src/domain/reporting';
+import { apriori } from '../src/domain/associations';
+import {
+  roundTop,
+  chairSize,
+  banquetTop,
+  itemMaterials,
+  materialList,
+} from '../src/domain/catalog';
+import { footprint, layoutIssues, snapValue } from '../src/domain/geometry';
+import { addToPlan, planChecks } from '../src/domain/planning';
+import { createEvent, initialState } from '../src/domain/seed';
+import {
+  makeQuote,
+  quoteCurrent,
+  applyAmendment,
+  needsException,
+  proposeRemoval,
+} from '../src/domain/engine';
+import { retrieveRequest } from '../src/services/assistant';
+import {
+  compareSetups,
+  ledgerFor,
+  operationalReport,
+  sampleInquiries,
+  sampleLedger,
+  inPeriod,
+  initialFilters,
+  matches,
+  sum,
+} from '../src/domain/reporting';
+import { workspaceSchema } from '../src/domain/storage-schema';
+import type { Amendment, Guidance, Placement } from '../src/domain/types';
+test('reservations keep the exact venue and date across branches, independent of receipts', () => {
+  const e = createEvent({
+    id: 'hall',
+    venue: 'External venue',
+    externalVenue: 'Garden',
+    branch: 'Main branch',
+    date: '2027-01-03',
+  });
+  e.reservation = {
+    date: e.date,
+    venue: 'Garden',
+    branch: 'Main branch',
+    note: 'Crew confirmed',
+    status: 'Held',
+    at: '2026-11-10',
+  };
+  const other = createEvent({
+    id: 'other',
+    venue: 'External venue',
+    externalVenue: 'Garden',
+    branch: 'Second branch',
+    date: e.date,
+  });
+  assert.equal(reservationConflict(other, [e, other]), true);
+  assert.equal(currentReservation({ ...e, date: '2027-01-04' }), undefined);
+  assert.equal(reservationConflict({ ...other, externalVenue: 'Hall B' }, [e]), false);
+  assert.equal(
+    reservationConflict(other, [{ ...e, reservation: { ...e.reservation, status: 'Released' } }]),
+    false,
+  );
 });
-test('circle rotation preserves its footprint, arbitrary rectangle angles and protected zones are checked',()=>{
- const round=place('round-set');assert.deepEqual(footprint(round),footprint({...round,rotation:73}));
- const a=place('long-set',5,5,27);assert.ok(footprint(a).height>footprint({...a,rotation:0}).height);
- assert.ok(layoutIssues([a],22,15,[{id:'stage-wire',name:'Cable area',x:4.8,y:4.8,width:.4,height:.4}]).length);
- assert.ok(layoutIssues([a,{...a,id:'other',x:5.1}],22,15).length);assert.equal(snapValue(2.37,.25),2.25);
+test('shared chair stock includes chairs in dining sets and checks individual chairs', () => {
+  const p = (itemId: string, id: number) => ({
+    id: id.toString(),
+    itemId,
+    x: 0,
+    y: 0,
+    rotation: 0,
+  });
+  const sets = Array.from({ length: 32 }, (_, i) => p('round-set', i));
+  assert.deepEqual(stockShortages(sets), []);
+  assert.match(stockShortages([...sets, p('chair', 40)])[0], /321 needed, 320 available/);
 });
-test('batch placement is atomic; a duplicate keeps its finish and rotation and can pass all checks',()=>{
- const e=initialState().events[0];const next=addToPlan(e,e.placements,['round-set','round-set'],'Sage',25);
- assert.equal(next.length,e.placements.length+2);assert.equal(next.at(-1)!.rotation,25);assert.equal(next.at(-1)!.finish,'Sage');assert.ok(planChecks(e,next).every(c=>c.pass));
- const empty=createEvent({width:6,height:6});assert.throws(()=>addToPlan(empty,[],Array(8).fill('stage')));assert.equal(empty.placements.length,0);
+test('room colors stay editable and ambiguous requests leave the finish open', () => {
+  assert.equal(suggestedFinish('round tables with SAGE fabric'), 'Sage');
+  assert.equal(suggestedFinish('ivory drapes and blush linen'), undefined);
 });
-test('Apriori joins triples, handles both directions and deduplicates basket IDs and repeated items',()=>{
- const data=[['a','b','c','a'],['a','b','c'],['a','b'],['a'],['c']].map((items,i)=>({id:String(i),items}));
- const result=apriori([...data,data[0],{id:'fixed',items:['a','b'],fixed:true}],.2,.4,2);
- assert.equal(result.population,5);assert.equal(result.excluded,1);const ab=result.rules.find(r=>r.from.join()==='a'&&r.to.join()==='b')!;
- assert.equal(ab.count,3);assert.equal(ab.support,3/5);assert.equal(ab.confidence,3/4);assert.equal(ab.lift,1.25);
- assert.ok(result.rules.some(r=>r.from.join()==='a,b'&&r.to.join()==='c'));assert.ok(result.rules.some(r=>r.from.join()==='b'&&r.to.join()==='a'));
- assert.equal(apriori(data,1,.4,2).rules.length,0);assert.equal(apriori([],0,0,1).population,0);
+test('monthly operating contribution requires full cost coverage and unfiltered overhead', () => {
+  const months = operatingPeriods(sampleLedger, initialFilters);
+  assert.equal(months[0].value, 275000 - (24000 + 27200 + 30400 + 33600 + 24000) - 42000);
+  assert.equal(months.at(-1)?.value, null);
+  assert.deepEqual(operatingPeriods(sampleLedger, { ...initialFilters, type: 'Wedding' }), []);
 });
-test('report coverage reconciles signed sales, costs, receipt dates, segments and final baskets',()=>{
- const stats=operationalReport(sampleLedger);assert.equal(stats.sales,970500);assert.equal(stats.coveredSales,922000);assert.equal(stats.cost,488000);
- assert.equal(stats.known.length,17);assert.equal(stats.verified.length,15);
- assert.equal(sum(sampleLedger.map(r=>r.baselineSales+r.addenda-r.discount-r.refund)),stats.sales);
- assert.ok(sampleLedger.every(r=>r.cost===null||Object.values(r.breakdown!).reduce((a,b)=>a+b,0)===r.cost));
- assert.ok(sampleLedger.some(r=>r.receipts.some(p=>!p.verified)));
- assert.equal(sampleInquiries.filter(r=>r.signed).length,18);assert.equal(sampleInquiries.filter(r=>r.offer==='Declined').length,4);
- assert.equal(operationalReport([]).margin,null);assert.ok(sampleLedger.filter(r=>matches(r,{...initialFilters,type:'Corporate'})&&inPeriod(r.date,'2026-08')).every(r=>r.type==='Corporate'));
+const place = (id: string, x = 5, y = 5, rotation = 0): Placement => ({
+  id,
+  itemId: id,
+  x,
+  y,
+  rotation,
 });
-test('a versioned quote stores physical selections and detects a finish-only mismatch',()=>{
- const e=initialState().events[0];e.placements=addToPlan(e,e.placements,['round-set','round-set']);e.quote=makeQuote(e);
- assert.equal(quoteCurrent(e),true);e.placements[0].finish='Blush';assert.equal(quoteCurrent(e),false);assert.equal(e.quote.snapshot!.placements[0].finish,undefined);
+test('manufacturer dimensions, included chairs and linen quantities use the same material catalog', () => {
+  assert.equal(roundTop, 72 * 0.0254);
+  assert.equal(chairSize.width, 15.5 * 0.0254);
+  assert.equal(banquetTop.depth, 30 * 0.0254);
+  const round = place('round-set'),
+    long = place('long-set');
+  const materials = materialList([round, round, long]);
+  assert.equal(
+    materials.filter(([k]) => /chair/i.test(k)).reduce((n, [, q]) => n + q, 0),
+    28,
+  );
+  assert.ok(
+    itemMaterials({ ...round, finish: 'Sage' }).some(([k, n]) => k.includes('Sage') && n === 1),
+  );
+  assert.ok(itemMaterials(place('drape')).some(([k, n]) => /panel/i.test(k) && n === 4));
 });
-test('late credits retain the baseline, require an owner exception and apply once',()=>{
- const e=initialState().events[0];e.placements=addToPlan(e,e.placements,['round-set','round-set','cake']);e.quote={...makeQuote(e),ownerApproved:true,customerAccepted:true};
- e.agreement={version:1,ownerSigned:true,customerSigned:true,design:e.quote.snapshot!,quote:e.quote};e.baseline=structuredClone(e.agreement);
- const change:Amendment={id:'credit',action:'Remove',requestedOn:e.date,itemId:'cake',quantity:1,placements:proposeRemoval(e,'cake',1),delta:-1200,reason:'Remove dessert display',initiator:'customer',reviewedReason:'Customer preference',createdAt:e.date,status:'approved',baseVersion:1};
- e.amendments=[change];assert.equal(needsException('2026-12-12','2026-12-09'),false);assert.equal(needsException(e.date,e.date),true);
- assert.throws(()=>applyAmendment(e,'credit'),/exception/);change.exception='Staff and inventory checked';const after=applyAmendment(e,'credit');
- assert.equal(after.agreement!.quote.total,e.quote.total-1200);assert.deepEqual(after.baseline,e.baseline);assert.equal(after.agreement!.quote.lines.some(l=>l.itemId==='cake'),false);assert.throws(()=>applyAmendment(after,'credit'));
- after.closeout={date:after.date,status:'Verified',actual:after.placements,evidence:'Sample checklist',cause:'Setup as ordered',costs:{materials:2000,labor:900,transport:500}};
- const report=ledgerFor([after]).at(-1)!;assert.equal(report.addenda,-1200);assert.equal(report.cost,3400);assert.equal(compareSetups(report.order,report.delivery.actual).length,0);
- assert.equal(workspaceSchema.safeParse({...initialState(),events:[after]}).success,true);
+test('circle rotation preserves its footprint, arbitrary rectangle angles and protected zones are checked', () => {
+  const round = place('round-set');
+  assert.deepEqual(footprint(round), footprint({ ...round, rotation: 73 }));
+  const a = place('long-set', 5, 5, 27);
+  assert.ok(footprint(a).height > footprint({ ...a, rotation: 0 }).height);
+  assert.ok(
+    layoutIssues([a], 22, 15, [
+      { id: 'stage-wire', name: 'Cable area', x: 4.8, y: 4.8, width: 0.4, height: 0.4 },
+    ]).length,
+  );
+  assert.ok(layoutIssues([a, { ...a, id: 'other', x: 5.1 }], 22, 15).length);
+  assert.equal(snapValue(2.37, 0.25), 2.25);
 });
-test('a finish or position difference remains visible even when quantities match',()=>{
- const p=place('round-set');const changed=compareSetups([p],[{...p,rotation:360,finish:'Sage',x:5.2}]);
- assert.deepEqual(changed.map(r=>r.kind),['Finish','Position']);assert.deepEqual(compareSetups([p],[{...p,rotation:360}]),[]);
+test('batch placement is atomic; a duplicate keeps its finish and rotation and can pass all checks', () => {
+  const e = initialState().events[0];
+  const next = addToPlan(e, e.placements, ['round-set', 'round-set'], 'Sage', 25);
+  assert.equal(next.length, e.placements.length + 2);
+  assert.equal(next.at(-1)!.rotation, 25);
+  assert.equal(next.at(-1)!.finish, 'Sage');
+  assert.ok(planChecks(e, next).every((c) => c.pass));
+  const empty = createEvent({ width: 6, height: 6 });
+  assert.throws(() => addToPlan(empty, [], Array(8).fill('stage')));
+  assert.equal(empty.placements.length, 0);
 });
-test('manual retrieval supports Filipino terms and includes only published catalog guidance',()=>{
- const guide:Guidance={id:'public',title:'Curtain finishes',items:['drape'],count:3,population:8,period:'August',publishedAt:'2026-11-01'};
- const r=retrieveRequest('kurtina',[guide,{...guide,id:'withdrawn',state:'Withdrawn'}]);
- assert.ok(r.items.some(i=>i.id==='drape'));assert.deepEqual(r.approved.map(g=>g.id),['public']);assert.ok(r.guides.some(g=>g.id==='DRAPE-01'));
+test('Apriori joins triples, handles both directions and deduplicates basket IDs and repeated items', () => {
+  const data = [['a', 'b', 'c', 'a'], ['a', 'b', 'c'], ['a', 'b'], ['a'], ['c']].map(
+    (items, i) => ({ id: String(i), items }),
+  );
+  const result = apriori(
+    [...data, data[0], { id: 'fixed', items: ['a', 'b'], fixed: true }],
+    0.2,
+    0.4,
+    2,
+  );
+  assert.equal(result.population, 5);
+  assert.equal(result.excluded, 1);
+  const ab = result.rules.find((r) => r.from.join() === 'a' && r.to.join() === 'b')!;
+  assert.equal(ab.count, 3);
+  assert.equal(ab.support, 3 / 5);
+  assert.equal(ab.confidence, 3 / 4);
+  assert.equal(ab.lift, 1.25);
+  assert.ok(result.rules.some((r) => r.from.join() === 'a,b' && r.to.join() === 'c'));
+  assert.ok(result.rules.some((r) => r.from.join() === 'b' && r.to.join() === 'a'));
+  assert.equal(apriori(data, 1, 0.4, 2).rules.length, 0);
+  assert.equal(apriori([], 0, 0, 1).population, 0);
+});
+test('report coverage reconciles signed sales, costs, receipt dates, segments and final baskets', () => {
+  const stats = operationalReport(sampleLedger);
+  assert.equal(stats.sales, 970500);
+  assert.equal(stats.coveredSales, 922000);
+  assert.equal(stats.cost, 488000);
+  assert.equal(stats.known.length, 17);
+  assert.equal(stats.verified.length, 15);
+  assert.equal(
+    sum(sampleLedger.map((r) => r.baselineSales + r.addenda - r.discount - r.refund)),
+    stats.sales,
+  );
+  assert.ok(
+    sampleLedger.every(
+      (r) => r.cost === null || Object.values(r.breakdown!).reduce((a, b) => a + b, 0) === r.cost,
+    ),
+  );
+  assert.ok(sampleLedger.some((r) => r.receipts.some((p) => !p.verified)));
+  assert.equal(sampleInquiries.filter((r) => r.signed).length, 18);
+  assert.equal(sampleInquiries.filter((r) => r.offer === 'Declined').length, 4);
+  assert.equal(operationalReport([]).margin, null);
+  assert.ok(
+    sampleLedger
+      .filter(
+        (r) => matches(r, { ...initialFilters, type: 'Corporate' }) && inPeriod(r.date, '2026-08'),
+      )
+      .every((r) => r.type === 'Corporate'),
+  );
+});
+test('a versioned quote stores physical selections and detects a finish-only mismatch', () => {
+  const e = initialState().events[0];
+  e.placements = addToPlan(e, e.placements, ['round-set', 'round-set']);
+  e.quote = makeQuote(e);
+  assert.equal(quoteCurrent(e), true);
+  e.placements[0].finish = 'Blush';
+  assert.equal(quoteCurrent(e), false);
+  assert.equal(e.quote.snapshot!.placements[0].finish, undefined);
+});
+test('late credits retain the baseline, require an owner exception and apply once', () => {
+  const e = initialState().events[0];
+  e.placements = addToPlan(e, e.placements, ['round-set', 'round-set', 'cake']);
+  e.quote = { ...makeQuote(e), ownerApproved: true, customerAccepted: true };
+  e.agreement = {
+    version: 1,
+    ownerSigned: true,
+    customerSigned: true,
+    design: e.quote.snapshot!,
+    quote: e.quote,
+  };
+  e.baseline = structuredClone(e.agreement);
+  const change: Amendment = {
+    id: 'credit',
+    action: 'Remove',
+    requestedOn: e.date,
+    itemId: 'cake',
+    quantity: 1,
+    placements: proposeRemoval(e, 'cake', 1),
+    delta: -1200,
+    reason: 'Remove dessert display',
+    initiator: 'customer',
+    reviewedReason: 'Customer preference',
+    createdAt: e.date,
+    status: 'approved',
+    baseVersion: 1,
+  };
+  e.amendments = [change];
+  assert.equal(needsException('2026-12-12', '2026-12-09'), false);
+  assert.equal(needsException(e.date, e.date), true);
+  assert.throws(() => applyAmendment(e, 'credit'), /exception/);
+  change.exception = 'Staff and inventory checked';
+  const after = applyAmendment(e, 'credit');
+  assert.equal(after.agreement!.quote.total, e.quote.total - 1200);
+  assert.deepEqual(after.baseline, e.baseline);
+  assert.equal(
+    after.agreement!.quote.lines.some((l) => l.itemId === 'cake'),
+    false,
+  );
+  assert.throws(() => applyAmendment(after, 'credit'));
+  after.closeout = {
+    date: after.date,
+    status: 'Verified',
+    actual: after.placements,
+    evidence: 'Sample checklist',
+    cause: 'Setup as ordered',
+    costs: { materials: 2000, labor: 900, transport: 500 },
+  };
+  const report = ledgerFor([after]).at(-1)!;
+  assert.equal(report.addenda, -1200);
+  assert.equal(report.cost, 3400);
+  assert.equal(compareSetups(report.order, report.delivery.actual).length, 0);
+  assert.equal(workspaceSchema.safeParse({ ...initialState(), events: [after] }).success, true);
+});
+test('a finish or position difference remains visible even when quantities match', () => {
+  const p = place('round-set');
+  const changed = compareSetups([p], [{ ...p, rotation: 360, finish: 'Sage', x: 5.2 }]);
+  assert.deepEqual(
+    changed.map((r) => r.kind),
+    ['Finish', 'Position'],
+  );
+  assert.deepEqual(compareSetups([p], [{ ...p, rotation: 360 }]), []);
+});
+test('manual retrieval supports Filipino terms and includes only published catalog guidance', () => {
+  const guide: Guidance = {
+    id: 'public',
+    title: 'Curtain finishes',
+    items: ['drape'],
+    count: 3,
+    population: 8,
+    period: 'August',
+    publishedAt: '2026-11-01',
+  };
+  const r = retrieveRequest('kurtina', [guide, { ...guide, id: 'withdrawn', state: 'Withdrawn' }]);
+  assert.ok(r.items.some((i) => i.id === 'drape'));
+  assert.deepEqual(
+    r.approved.map((g) => g.id),
+    ['public'],
+  );
+  assert.ok(r.guides.some((g) => g.id === 'DRAPE-01'));
 });

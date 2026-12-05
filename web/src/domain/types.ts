@@ -1,8 +1,23 @@
 export type Role = 'customer' | 'owner';
 export type View =
   'overview' | 'events' | 'studio' | 'quotes' | 'agreements' | 'analytics' | 'payments';
-export type Placement = { id: string; itemId: string; x: number; y: number; rotation: number; finish?: 'Ivory' | 'Sage' | 'Blush' | 'Champagne'; legacyFootprint?: boolean };
-export type RoomZone = { id:string; name:string; x:number; y:number; width:number; height:number };
+export type Placement = {
+  id: string;
+  itemId: string;
+  x: number;
+  y: number;
+  rotation: number;
+  finish?: 'Ivory' | 'Sage' | 'Blush' | 'Champagne';
+  legacyFootprint?: boolean;
+};
+export type RoomZone = {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
 export type CatalogItem = {
   id: string;
   name: string;
@@ -17,16 +32,43 @@ export type CatalogItem = {
   description: string;
 };
 export type QuoteLine = { itemId: string; label: string; quantity: number; unitPrice: number };
-export type Snapshot={version:number;width:number;height:number;zones?:RoomZone[];placements:Placement[]};
-export type ReviewStatus='Verified'|'Pending'|'Disputed';
-export type Closeout={date:string;status:ReviewStatus;actual:Placement[];evidence:string;cause:string;extraCost?:number;costs?:{materials:number;labor:number;transport:number}};
-export type GuidanceLog={id:string;version:number;action:'Previewed'|'Applied'|'Dismissed';at:string;items:string[]};
+export type Snapshot = {
+  version: number;
+  width: number;
+  height: number;
+  zones?: RoomZone[];
+  placements: Placement[];
+};
+export type ReviewStatus = 'Verified' | 'Pending' | 'Disputed';
+export type Closeout = {
+  date: string;
+  status: ReviewStatus;
+  actual: Placement[];
+  evidence: string;
+  cause: string;
+  extraCost?: number;
+  costs?: { materials: number; labor: number; transport: number };
+};
+export type GuidanceLog = {
+  id: string;
+  version: number;
+  action: 'Previewed' | 'Applied' | 'Dismissed';
+  at: string;
+  items: string[];
+};
 export type Quote = {
-  snapshot?:Snapshot;
-  brief?:{name:string;date:string;guests:number;venue:string;type:string;motif:string};
-  reply?:'Revision requested'|'Declined';
-  comment?:string;
-  understood?:boolean;
+  snapshot?: Snapshot;
+  brief?: {
+    name: string;
+    date: string;
+    guests: number;
+    venue: string;
+    type: string;
+    motif: string;
+  };
+  reply?: 'Revision requested' | 'Declined';
+  comment?: string;
+  understood?: boolean;
   version: number;
   designVersion: number;
   lines: QuoteLine[];
@@ -38,7 +80,13 @@ export type Quote = {
 export type Agreement = {
   version: number;
   quote: Quote;
-  design: { version: number; width: number; height: number; zones?: RoomZone[]; placements: Placement[] };
+  design: {
+    version: number;
+    width: number;
+    height: number;
+    zones?: RoomZone[];
+    placements: Placement[];
+  };
   ownerSigned: boolean;
   customerSigned: boolean;
   signedAt?: string;
@@ -46,10 +94,10 @@ export type Agreement = {
 export type Amendment = {
   id: string;
   baseVersion: number;
-  requestedOn?:string;
-  changedPlacements?:Placement[];
-  exception?:string;
-  action?:'Add'|'Remove';
+  requestedOn?: string;
+  changedPlacements?: Placement[];
+  exception?: string;
+  action?: 'Add' | 'Remove';
   itemId: string;
   quantity: number;
   placements: Placement[];
@@ -80,15 +128,25 @@ export type EventRecord = {
   height: number;
   zones?: RoomZone[];
   branch?: string;
-  externalVenue?:string;
-  packageName?:string;
+  externalVenue?: string;
+  packageName?: string;
   designRequest?: string;
+  requestReviewed?: string;
+  referenceTags?: string;
+  reservation?: {
+    date: string;
+    venue: string;
+    branch: string;
+    status: 'Held' | 'Confirmed' | 'Released';
+    note: string;
+    at: string;
+  };
   motif: string;
   notes: string;
   briefConfirmed: boolean;
-  inquiryDate?:string;
-  closeout?:Closeout;
-  guidanceLog?:GuidanceLog[];
+  inquiryDate?: string;
+  closeout?: Closeout;
+  guidanceLog?: GuidanceLog[];
   placements: Placement[];
   designVersion: number;
   quote?: Quote;
@@ -98,5 +156,26 @@ export type EventRecord = {
   payments: Payment[];
   activity: { text: string; at: string }[];
 };
-export type Guidance = { id:string; title:string; items:string[]; count:number; population:number; period:string; publishedAt:string; version?:number; state?:'Published'|'Rejected'|'Withdrawn'; sources?:string[]; basis?:string; finish?:Placement['finish'] };
-export type AppState = { schema: 1; measuredCatalog?: boolean; guidance?:Guidance[]; guidanceHistory?:Guidance[]; events: EventRecord[]; selectedId: string; role: Role };
+export type Guidance = {
+  id: string;
+  title: string;
+  items: string[];
+  count: number;
+  population: number;
+  period: string;
+  publishedAt: string;
+  version?: number;
+  state?: 'Published' | 'Rejected' | 'Withdrawn';
+  sources?: string[];
+  basis?: string;
+  finish?: Placement['finish'];
+};
+export type AppState = {
+  schema: 1;
+  measuredCatalog?: boolean;
+  guidance?: Guidance[];
+  guidanceHistory?: Guidance[];
+  events: EventRecord[];
+  selectedId: string;
+  role: Role;
+};

@@ -1,5 +1,5 @@
 /** Future server boundary. These are contracts, not connected production adapters. */
-import type { EventRecord, Placement, Quote } from '../domain/types';
+import type { Closeout, EventRecord, Guidance, Payment, Placement, Quote } from '../domain/types';
 export type RevisionToken = { expectedRevision: number; idempotencyKey: string };
 export type SavedEvent = { event: EventRecord; revision: number };
 export interface EventGateway {
@@ -13,6 +13,10 @@ export interface EventGateway {
       | 'date'
       | 'guests'
       | 'budget'
+      | 'externalVenue'
+      | 'branch'
+      | 'packageName'
+      | 'zones'
       | 'venue'
       | 'width'
       | 'height'
@@ -31,6 +35,45 @@ export interface EventGateway {
     token: RevisionToken,
   ): Promise<SavedEvent>;
   acceptAmendment(id: string, amendmentId: string, token: RevisionToken): Promise<SavedEvent>;
+}
+export interface OperationsGateway {
+  recordPayment(
+    eventId: string,
+    entry: Pick<Payment, 'amount' | 'type' | 'reference' | 'date'>,
+    token: RevisionToken,
+  ): Promise<SavedEvent>;
+  verifyPayment(
+    eventId: string,
+    paymentId: string,
+    evidenceId: string,
+    token: RevisionToken,
+  ): Promise<SavedEvent>;
+  setReservation(
+    eventId: string,
+    reservation: NonNullable<EventRecord['reservation']>,
+    token: RevisionToken,
+  ): Promise<SavedEvent>;
+  recordDelivery(
+    eventId: string,
+    delivery: Closeout,
+    evidenceIds: string[],
+    token: RevisionToken,
+  ): Promise<SavedEvent>;
+}
+export interface GuidanceGateway {
+  listApproved(eventId: string, signal?: AbortSignal): Promise<Guidance[]>;
+  review(
+    candidateId: string,
+    decision: Pick<Guidance, 'title' | 'state' | 'finish'>,
+    token: RevisionToken,
+  ): Promise<Guidance>;
+  recordDecision(
+    eventId: string,
+    guidanceId: string,
+    version: number,
+    action: 'Previewed' | 'Applied' | 'Dismissed',
+    token: RevisionToken,
+  ): Promise<void>;
 }
 export type CatalogEvidence = {
   itemId: string;

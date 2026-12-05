@@ -1,16 +1,20 @@
 import { useState } from 'react';
 import { Check, Plus, Receipt, ArrowRight } from 'lucide-react';
+import { currentReservation, reservationConflict } from '../domain/reservations';
+import { venueName } from '../domain/venue';
 import { Badge, Empty, PageHeading } from './ui';
 import { money, dateLabel, verifiedPayments, agreementReady } from '../domain/engine';
 import type { EventRecord, Payment, Role } from '../domain/types';
 export function Payments({
   event,
+  events,
   role,
   onUpdate,
   notify,
   onAgreement,
 }: {
   event: EventRecord;
+  events: EventRecord[];
   role: Role;
   onUpdate: (e: EventRecord, m: string) => void;
   notify: (m: string) => void;
@@ -19,14 +23,17 @@ export function Payments({
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [type, setType] = useState<Payment['type']>('Reservation fee');
+  const reservation = currentReservation(event),
+    conflict = reservationConflict(event, events);
+  const [reservationNote, setReservationNote] = useState(event.reservation?.note ?? '');
   const signed = event.agreement?.ownerSigned && event.agreement.customerSigned;
-  const eligible=!!signed||!!agreementReady(event);
-  const total = signed?event.agreement!.quote.total:eligible?event.quote!.total:0;
+  const eligible = !!signed || !!agreementReady(event);
+  const total = signed ? event.agreement!.quote.total : eligible ? event.quote!.total : 0;
   const paid = verifiedPayments(event);
   const pending = event.payments.filter((p) => !p.verified).reduce((s, p) => s + p.amount, 0);
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if(!eligible)return notify('Accept the current quotation before recording a payment.');
+    if (!eligible) return notify('Accept the current quotation before recording a payment.');
     const value = Number(amount);
     if (!Number.isFinite(value) || value <= 0 || value > total - paid)
       return notify('Enter an amount greater than zero and within the outstanding balance.');
@@ -60,6 +67,66 @@ export function Payments({
         description={`A separate record of the payments for ${event.name}.`}
         action={<Badge tone="neutral">Recordkeeping demo</Badge>}
       />
+      <details className="surface delivery-editor">
+        <summary>
+          Sample reservation <span>{reservation?.status ?? 'No current hold'}</span>
+        </summary>
+        <p>
+          {dateLabel(event.date)} · {venueName(event)} · {event.branch ?? 'Main branch'}
+        </p>
+        <p>
+          {reservation?.note ??
+            'The owner records a date hold separately from the agreement and receipts.'}
+        </p>
+        {role === 'owner' && (
+          <>
+            <label>
+              Availability check or reason
+              <input
+                value={reservationNote}
+                onChange={(e) => setReservationNote(e.target.value)}
+                placeholder="Record the sample venue and crew check."
+              />
+            </label>
+            {conflict && <p role="alert">Another event holds this date at the same venue.</p>}
+            <div className="plan-actions">
+              {(['Held', 'Confirmed', 'Released'] as const).map((status) => (
+                <button
+                  key={status}
+                  className="button secondary small"
+                  disabled={
+                    !reservationNote.trim() ||
+                    status === reservation?.status ||
+                    (status === 'Released' ? !reservation : conflict || !eligible)
+                  }
+                  onClick={() =>
+                    onUpdate(
+                      {
+                        ...event,
+                        reservation: {
+                          date: event.date,
+                          venue: venueName(event),
+                          branch: event.branch ?? 'Main branch',
+                          note: reservationNote.trim(),
+                          status,
+                          at: new Date().toISOString(),
+                        },
+                      },
+                      'Sample reservation ' + status.toLowerCase() + '.',
+                    )
+                  }
+                >
+                  {status === 'Held'
+                    ? 'Hold date'
+                    : status === 'Confirmed'
+                      ? 'Confirm reservation'
+                      : 'Release date'}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </details>
       {!eligible && !event.payments.length ? (
         <Empty
           title="Confirm the details first."
@@ -77,7 +144,13 @@ export function Payments({
             <div>
               <span>Agreed amount</span>
               <strong>{money(total)}</strong>
-              <small>{signed?'Agreement V'+event.agreement!.version:eligible?'Accepted quotation V'+event.quote!.version:'Awaiting a current accepted amount'}</small>
+              <small>
+                {signed
+                  ? 'Agreement V' + event.agreement!.version
+                  : eligible
+                    ? 'Accepted quotation V' + event.quote!.version
+                    : 'Awaiting a current accepted amount'}
+              </small>
             </div>
             <div>
               <span>Verified payments</span>
@@ -178,7 +251,7 @@ export function Payments({
                     required
                   />
                 </label>
-                <button className="button primary full" disabled={!eligible||paid >= total}>
+                <button className="button primary full" disabled={!eligible || paid >= total}>
                   <Plus size={16} />
                   Record sample payment
                 </button>

@@ -1,8 +1,16 @@
 # HANDA prototype review
 
-final result: passed
+## December 5 public prototype
 
-Reviewed November 17–19, 2026. Acceptance covers the requested local prototype, not production readiness.
+The current browser suite checks the path from a measured design to delivery. It also checks owner filters, guidance, mobile navigation and catalog selection. The test runner saves screenshots from desktop and phone layouts.
+
+The domain suite covers physical dimensions, shared materials, quotation consistency, late credits, actual delivery, financial reconciliation and Apriori calculations. The hosting suite checks static assets and the application entry point.
+
+Use the latest public-preview run and its browser artifacts for the published version. [Prototype checks](https://github.com/Angelowww11/HANDA/actions/workflows/checks.yml)
+
+## November 17–19 local prototype
+
+The following record describes the original design review. The December revision extends the editor, reporting and booking workflow.
 
 ## Findings
 

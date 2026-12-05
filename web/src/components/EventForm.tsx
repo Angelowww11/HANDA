@@ -24,8 +24,20 @@ export function EventForm({
           setError(result.error.issues[0].message);
           return;
         }
-        const invalidZone=draft.zones?.some(z=>!z.name.trim()||z.x<0||z.y<0||z.width<=0||z.height<=0||z.x+z.width>draft.width||z.y+z.height>draft.height);
-        if(invalidZone){setError('Place every restricted area fully inside the room.');return}
+        const invalidZone = draft.zones?.some(
+          (z) =>
+            !z.name.trim() ||
+            z.x < 0 ||
+            z.y < 0 ||
+            z.width <= 0 ||
+            z.height <= 0 ||
+            z.x + z.width > draft.width ||
+            z.y + z.height > draft.height,
+        );
+        if (invalidZone) {
+          setError('Place every restricted area fully inside the room.');
+          return;
+        }
         onSave({ ...draft, name: result.data.name, briefConfirmed: true });
       }}
     >
@@ -88,9 +100,38 @@ export function EventForm({
             <option>External venue</option>
           </select>
         </label>
-        {draft.venue==='External venue'&&<label>External venue name<input required value={draft.externalVenue??''} placeholder="Enter the venue name" onChange={e=>set('externalVenue',e.target.value)}/></label>}
-        <label>Service package<select value={draft.packageName??'Custom'} onChange={e=>set('packageName',e.target.value)}>{['Custom','Celebration','Signature','Venue styling'].map(p=><option key={p}>{p}</option>)}</select></label>
-        <label>Responsible branch<select value={draft.branch??'Main branch'} onChange={e=>set('branch',e.target.value)}><option>Main branch</option><option>Second branch</option></select></label>
+        {draft.venue === 'External venue' && (
+          <label>
+            External venue name
+            <input
+              required
+              value={draft.externalVenue ?? ''}
+              placeholder="Enter the venue name"
+              onChange={(e) => set('externalVenue', e.target.value)}
+            />
+          </label>
+        )}
+        <label>
+          Service package
+          <select
+            value={draft.packageName ?? 'Custom'}
+            onChange={(e) => set('packageName', e.target.value)}
+          >
+            {['Custom', 'Celebration', 'Signature', 'Venue styling'].map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Responsible branch
+          <select
+            value={draft.branch ?? 'Main branch'}
+            onChange={(e) => set('branch', e.target.value)}
+          >
+            <option>Main branch</option>
+            <option>Second branch</option>
+          </select>
+        </label>
         <label>
           Exact colors / motif
           <input required value={draft.motif} onChange={(e) => set('motif', e.target.value)} />
@@ -129,13 +170,68 @@ export function EventForm({
           />
         </label>
       </div>
-      <details className="work-details zone-editor"><summary>Room restrictions · {draft.zones?.length??0} marked areas</summary><p>Measure from the left and top walls. Use metres. Furniture must stay outside these rectangles.</p>
-      {(draft.zones??[]).map((z,index)=>{
-        const change=(key:string,v:string|number)=>set('zones',draft.zones!.map(a=>a.id===z.id?{...a,[key]:v}:a));
-        return <fieldset key={z.id}><legend>Restricted area {index+1}</legend><label>Area name<input required value={z.name} onChange={e=>change('name',e.target.value)}/></label>
-        <div className="exact-position">{(['x','y','width','height'] as const).map(k=><label key={k}>{{x:'From left',y:'From top',width:'Width',height:'Depth'}[k]} (m)<input required type="number" min={k==='x'||k==='y'?0:.1} step=".1" value={z[k]} onChange={e=>change(k,Number(e.target.value))}/></label>)}</div>
-        <button type="button" className="text-button" onClick={()=>set('zones',draft.zones!.filter(a=>a.id!==z.id))}>Remove area</button></fieldset>})}
-        <button type="button" className="button small secondary" onClick={()=>set('zones',[...(draft.zones??[]),{id:crypto.randomUUID(),name:'Column',x:0,y:0,width:.5,height:.5}])}>Add restricted area</button></details>
+      <details className="work-details zone-editor">
+        <summary>Room restrictions · {draft.zones?.length ?? 0} marked areas</summary>
+        <p>
+          Measure from the left and top walls. Use metres. Furniture must stay outside these
+          rectangles.
+        </p>
+        {(draft.zones ?? []).map((z, index) => {
+          const change = (key: string, v: string | number) =>
+            set(
+              'zones',
+              draft.zones!.map((a) => (a.id === z.id ? { ...a, [key]: v } : a)),
+            );
+          return (
+            <fieldset key={z.id}>
+              <legend>Restricted area {index + 1}</legend>
+              <label>
+                Area name
+                <input required value={z.name} onChange={(e) => change('name', e.target.value)} />
+              </label>
+              <div className="exact-position">
+                {(['x', 'y', 'width', 'height'] as const).map((k) => (
+                  <label key={k}>
+                    {{ x: 'From left', y: 'From top', width: 'Width', height: 'Depth' }[k]} (m)
+                    <input
+                      required
+                      type="number"
+                      min={k === 'x' || k === 'y' ? 0 : 0.1}
+                      step=".1"
+                      value={z[k]}
+                      onChange={(e) => change(k, Number(e.target.value))}
+                    />
+                  </label>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  set(
+                    'zones',
+                    draft.zones!.filter((a) => a.id !== z.id),
+                  )
+                }
+              >
+                Remove area
+              </button>
+            </fieldset>
+          );
+        })}
+        <button
+          type="button"
+          className="button small secondary"
+          onClick={() =>
+            set('zones', [
+              ...(draft.zones ?? []),
+              { id: crypto.randomUUID(), name: 'Column', x: 0, y: 0, width: 0.5, height: 0.5 },
+            ])
+          }
+        >
+          Add restricted area
+        </button>
+      </details>
       <p className="form-note">
         Venue dimensions and rates are illustrative. The owner must verify measurements,
         availability, and terms before real use.

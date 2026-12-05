@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Check, Download, FileCheck2, Plus, ArrowRight, History } from 'lucide-react';
-import {Closeout} from './Closeout';
+import { Closeout } from './Closeout';
 import { Badge, Empty, PageHeading } from './ui';
 import {
   agreementReady,
   applyAmendment,
   dateLabel,
   money,
-  proposeAddition,proposeRemoval,needsException,DEMO_DATE,
+  proposeAddition,
+  proposeRemoval,
+  needsException,
+  DEMO_DATE,
 } from '../domain/engine';
 import { catalog, itemById } from '../domain/catalog';
 import { downloadQuote } from '../services/pdf';
@@ -32,7 +35,9 @@ export function Agreements({
   const [quantity, setQuantity] = useState(1);
   const [reason, setReason] = useState('');
   const [reviewedReason, setReviewedReason] = useState('Customer preference');
-  const [action,setAction]=useState<'Add'|'Remove'>('Add'),[requestedOn,setRequestedOn]=useState(DEMO_DATE),[exception,setException]=useState('');
+  const [action, setAction] = useState<'Add' | 'Remove'>('Add'),
+    [requestedOn, setRequestedOn] = useState(DEMO_DATE),
+    [exception, setException] = useState('');
   const agreement = event.agreement;
   const signed = !!agreement?.ownerSigned && !!agreement?.customerSigned;
   const alreadySigned = role === 'owner' ? agreement?.ownerSigned : agreement?.customerSigned;
@@ -57,7 +62,8 @@ export function Agreements({
   function request(e: React.FormEvent) {
     e.preventDefault();
     if (
-      !agreement || event.closeout ||
+      !agreement ||
+      event.closeout ||
       !signed ||
       !Number.isInteger(quantity) ||
       quantity < 1 ||
@@ -67,14 +73,19 @@ export function Agreements({
       return;
     let placements;
     try {
-      
-      placements = action==='Remove'?proposeRemoval(event,itemId,quantity):proposeAddition(event, itemId, quantity);
+      placements =
+        action === 'Remove'
+          ? proposeRemoval(event, itemId, quantity)
+          : proposeAddition(event, itemId, quantity);
     } catch (error) {
       notify((error as Error).message);
       return;
     }
     const item = itemById(itemId);
-    const changedPlacements=action==='Add'?placements.filter(p=>!event.placements.some(q=>q.id===p.id)):event.placements.filter(p=>!placements.some(q=>q.id===p.id));
+    const changedPlacements =
+      action === 'Add'
+        ? placements.filter((p) => !event.placements.some((q) => q.id === p.id))
+        : event.placements.filter((p) => !placements.some((q) => q.id === p.id));
     onUpdate(
       {
         ...event,
@@ -89,7 +100,10 @@ export function Agreements({
             initiator: role,
             reviewedReason: '',
             status: 'pending',
-            action,requestedOn,changedPlacements,delta: (action==='Remove'?-1:1)*item.price*quantity,
+            action,
+            requestedOn,
+            changedPlacements,
+            delta: (action === 'Remove' ? -1 : 1) * item.price * quantity,
             createdAt: new Date().toISOString(),
           },
           ...event.amendments,
@@ -146,7 +160,8 @@ export function Agreements({
                         design: {
                           version: event.designVersion,
                           width: event.width,
-                          height: event.height, zones:structuredClone(event.zones),
+                          height: event.height,
+                          zones: structuredClone(event.zones),
                           placements: structuredClone(event.placements),
                         },
                         ownerSigned: false,
@@ -187,7 +202,7 @@ export function Agreements({
                 </div>
                 <div>
                   <small>THE SETTING</small>
-                  <h3>{agreement.quote.brief?.venue??event.venue}</h3>
+                  <h3>{agreement.quote.brief?.venue ?? event.venue}</h3>
                   <p>
                     {event.guests} guests · {event.motif}
                   </p>
@@ -306,7 +321,9 @@ export function Agreements({
               )}
             </aside>
           </div>
-          {signed&&role==='owner'&&<Closeout key={event.id+'-'+agreement.version} event={event} onUpdate={onUpdate}/>}
+          {signed && role === 'owner' && (
+            <Closeout key={event.id + '-' + agreement.version} event={event} onUpdate={onUpdate} />
+          )}
           {signed && (
             <section className="amendments">
               <div className="section-heading">
@@ -314,14 +331,38 @@ export function Agreements({
                   <span className="eyebrow">WHEN PLANS EVOLVE</span>
                   <h2>Changes, kept in the open.</h2>
                 </div>
-                <button className="button secondary" disabled={!!event.closeout} onClick={() => setRequestOpen(!requestOpen)}>
+                <button
+                  className="button secondary"
+                  disabled={!!event.closeout}
+                  onClick={() => setRequestOpen(!requestOpen)}
+                >
                   <Plus size={16} />
                   {requestOpen ? 'Close request' : 'Request a change'}
                 </button>
               </div>
               {requestOpen && (
                 <form className="change-form surface" onSubmit={request}>
-                  <div className="form-grid"><label>Change type<select value={action} onChange={e=>setAction(e.target.value as 'Add'|'Remove')}><option value="Add">Add items</option><option value="Remove">Remove items and credit</option></select></label><label>Sample request date<input required type="date" value={requestedOn} max={event.date} onChange={e=>setRequestedOn(e.target.value)}/></label>
+                  <div className="form-grid">
+                    <label>
+                      Change type
+                      <select
+                        value={action}
+                        onChange={(e) => setAction(e.target.value as 'Add' | 'Remove')}
+                      >
+                        <option value="Add">Add items</option>
+                        <option value="Remove">Remove items and credit</option>
+                      </select>
+                    </label>
+                    <label>
+                      Sample request date
+                      <input
+                        required
+                        type="date"
+                        value={requestedOn}
+                        max={event.date}
+                        onChange={(e) => setRequestedOn(e.target.value)}
+                      />
+                    </label>
                     <label>
                       Catalog item
                       <select value={itemId} onChange={(e) => setItemId(e.target.value)}>
@@ -358,10 +399,15 @@ export function Agreements({
                   <div className="form-footer">
                     <p>
                       Estimated price change{' '}
-                      <strong>{money((action==='Remove'?-1:1)*itemById(itemId).price*(quantity||0))}</strong>
+                      <strong>
+                        {money(
+                          (action === 'Remove' ? -1 : 1) * itemById(itemId).price * (quantity || 0),
+                        )}
+                      </strong>
                       <br />
                       <small>
-                        The sample cutoff is three days before the event. Later requests require an owner exception. Accepted charges or credits adjust the outstanding balance.
+                        The sample cutoff is three days before the event. Later requests require an
+                        owner exception. Accepted charges or credits adjust the outstanding balance.
                       </small>
                     </p>
                     <button className="button primary">
@@ -394,12 +440,31 @@ export function Agreements({
                         >
                           {a.status}
                         </Badge>
-                        <strong>{a.delta>0?'+':''}{money(a.delta)}</strong>
+                        <strong>
+                          {a.delta > 0 ? '+' : ''}
+                          {money(a.delta)}
+                        </strong>
                       </div>
-                      <p>{a.action??'Add'} · {a.reason}</p><p>Unit price {money(Math.abs(a.delta)/a.quantity)} · Payment terms: apply the accepted change to the outstanding balance. {a.requestedOn&&needsException(event.date,a.requestedOn)&&'Late request. '}{a.exception}</p>
+                      <p>
+                        {a.action ?? 'Add'} · {a.reason}
+                      </p>
+                      <p>
+                        Unit price {money(Math.abs(a.delta) / a.quantity)} · Payment terms: apply
+                        the accepted change to the outstanding balance.{' '}
+                        {a.requestedOn &&
+                          needsException(event.date, a.requestedOn) &&
+                          'Late request. '}
+                        {a.exception}
+                      </p>
                       <p className="form-note">
-                        {a.action==='Remove'?'Removed placements (m)':'Added placements (m)'} · {' '}
-                        {(a.changedPlacements??a.placements.filter(p=>!event.baseline?.design.placements.some(b=>b.id===p.id)))
+                        {a.action === 'Remove' ? 'Removed placements (m)' : 'Added placements (m)'}{' '}
+                        ·{' '}
+                        {(
+                          a.changedPlacements ??
+                          a.placements.filter(
+                            (p) => !event.baseline?.design.placements.some((b) => b.id === p.id),
+                          )
+                        )
                           .map((p) => `${itemById(p.itemId).name} at ${p.x}, ${p.y}`)
                           .join('; ')}
                         . Room boundary and overlap checks passed. Owner must verify circulation and
@@ -417,7 +482,17 @@ export function Agreements({
                         </p>
                       ) : a.status === 'pending' && role === 'owner' ? (
                         <div className="change-actions">
-                          {a.requestedOn&&needsException(event.date,a.requestedOn)&&<label>Owner exception and staffing check<textarea required value={exception} onChange={e=>setException(e.target.value)} placeholder="Record how stock, staff and placement were checked."/></label>}
+                          {a.requestedOn && needsException(event.date, a.requestedOn) && (
+                            <label>
+                              Owner exception and staffing check
+                              <textarea
+                                required
+                                value={exception}
+                                onChange={(e) => setException(e.target.value)}
+                                placeholder="Record how stock, staff and placement were checked."
+                              />
+                            </label>
+                          )}
                           <label>
                             Reviewed cause
                             <select
@@ -432,14 +507,30 @@ export function Agreements({
                           </label>
                           <button
                             className="button primary"
-                            disabled={!!event.closeout||Boolean(a.requestedOn&&needsException(event.date,a.requestedOn)&&exception.trim().length<5)}
+                            disabled={
+                              !!event.closeout ||
+                              Boolean(
+                                a.requestedOn &&
+                                needsException(event.date, a.requestedOn) &&
+                                exception.trim().length < 5,
+                              )
+                            }
                             onClick={() =>
                               onUpdate(
                                 {
                                   ...event,
                                   amendments: event.amendments.map((x) =>
                                     x.id === a.id
-                                      ? { ...x, status: 'approved', reviewedReason,exception:a.requestedOn&&needsException(event.date,a.requestedOn)?exception.trim():undefined }
+                                      ? {
+                                          ...x,
+                                          status: 'approved',
+                                          reviewedReason,
+                                          exception:
+                                            a.requestedOn &&
+                                            needsException(event.date, a.requestedOn)
+                                              ? exception.trim()
+                                              : undefined,
+                                        }
                                       : x,
                                   ),
                                 },

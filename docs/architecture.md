@@ -1,23 +1,27 @@
 # HANDA implementation architecture
 
-Status: prototype implemented; production services planned. This document describes the boundary between them. The source proposal is **HANDA: An Event Design and Contract Management System Integrating Retrieval-Augmented Generation, Quotation Validation, and Diagnostic Change Analytics for Alberto’s Banquet Hall & Catering Services**, synchronized November 9, 2026.
+## Current application
 
-## Current executable architecture
+GitHub Pages serves the React and TypeScript application. The browser saves a versioned workspace locally. The application requires no AI credentials.
 
 ```mermaid
 flowchart LR
-    UI[React workspace] --> Domain[TypeScript domain rules]
-    UI --> Konva[Lazy-loaded Konva planner]
-    UI --> Reports[Lazy-loaded sample analytics]
-    Domain --> Repo[Local repository]
-    Repo --> Storage[(Browser localStorage)]
-    UI --> Demo[Scripted planning assistant]
-    UI --> PDF[On-demand pdf-lib export]
-    Catalog[Sample approved catalog] --> Domain
-    Ledger[Fixed fictional ledger] --> Reports
+ Customer[Customer workspace] --> Studio[Brief and measured studio]
+ Studio --> Catalog[Catalog, materials and retrieval]
+ Studio --> Rules[Geometry, inventory and pricing]
+ Rules --> Quote[Versioned quotation and PDF]
+ Quote --> Agreement[Signed baseline and accepted changes]
+ Agreement --> Delivery[Observed setup and evidence]
+ Quote --> Payments[Receipt verification and reservation]
+ Delivery --> Reports[Owner dashboard and Apriori]
+ Payments --> Reports
+ Reports --> Options[Owner-reviewed guidance]
+ Options --> Studio
 ```
 
-React components own transient interaction state. `domain/engine.ts` calculates geometry, seat capacity, quoted quantities, conformance and amendment effects. `repository.ts` persists the workspace under a versioned localStorage key. PDF, planner and chart engines load when needed. All assets and fonts are local. `services/contracts.ts` specifies asynchronous production interfaces; it is not a connected backend. Refactor `App.tsx` to use an asynchronous application service when replacing the synchronous local repository.
+The catalog defines full-size furniture, included materials and source references. The geometry module checks circles and rotated rectangles against other objects, room boundaries and restricted areas. The same furniture drawing appears in the catalog, editor and PDF.
+
+The local reporting module combines fictional archive records with events completed in this browser. It keeps inquiry dates, completion dates and receipt dates separate. The owner can follow a pattern back to its sample event references.
 
 ## Target architecture
 
@@ -47,18 +51,17 @@ Keep the React components and pure domain functions whether the host remains Vit
 
 ## Module responsibilities
 
-| Module     | Prototype                                                                                             | Production extension                                                                                                    |
-| ---------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Identity   | Two-role workspace switch                                                                             | Verified identities, sessions, owner membership and event-level authorization                                           |
-| Brief      | Validated manual form with exact motif text                                                           | Consented private references; text/vision extraction into editable fields; explicit customer confirmation               |
-| Catalog    | Six fictional items with sizes, seats and rates                                                       | Owner-managed catalog revisions, compatibility, price rules, stock, images and inclusion flags                          |
-| Geometry   | Fixed footprints, axis-aligned bounds, 90° rotation, overlap and one entrance approach                | Verified venue plans, obstacles, multiple circulation zones, server revalidation, inventory and setup rules             |
-| Quotation  | Quantity aggregation, exact item/rate/total/design-version matching                                   | Server-owned prices, discounts/taxes, immutable snapshots, feasibility review and no client-supplied totals             |
-| Agreements | Nonbinding two-role confirmation and original baseline                                                | Verified signatures tied to a document hash, signing evidence and full version history                                  |
-| Amendments | Additions, proposed placements, price difference, reviewed cause, both roles, stale-version rejection | Remove/substitute/move flows, configured cutoff, availability holds, cost changes and atomic acceptance                 |
-| Payments   | Sample references and owner verification                                                              | Private proof uploads, reversal reasons, external reconciliation; optional provider only if requested                   |
-| Analytics  | Fixed completed-event ledger and pair counts                                                          | Verified operational datasets, pre-sales cohorts, full Pareto/cross-tabs, Apriori, what-if costs and owner-only reports |
-| Documents  | Local sample PDF                                                                                      | Canonical server-rendered document, retained hash, version-specific PDF and private access                              |
+| Module | Current responsibility | Server implementation |
+| --- | --- | --- |
+| `catalog.ts`, `inventory.ts`, `geometry.ts`, `planning.ts` | Catalog dimensions, material counts, shared stock, rotated footprints and scenario rules | Version owner-approved stock, prices, venue restrictions and policies |
+| `RoomCanvas`, `FloorPlanner`, `CatalogKiosk` | Physical drawing, optional precision controls, selections, finishes and draft history | Save authenticated design revisions |
+| `DesignBoard`, `assistant.ts`, `requests.ts` | Evidence-backed local retrieval, manual tags, photo preview and owner review | Connect text and image providers, private evidence and permission-filtered vector search |
+| `engine.ts`, `Quotes`, `Agreements`, `pdf.ts` | Freeze quote details, validate scope, track confirmations, calculate accepted additions and credits | Persist each immutable version, hash documents and apply transactions with idempotency keys |
+| `Payments`, `reservations.ts` | Record receipt references, verify balances and manage a separate date hold | Connect payment evidence, settlement, booking locks and official receipts |
+| `Closeout`, `reporting.ts` | Compare signed, accepted and observed setups with owner evidence and actual costs | Store protected evidence and verified completion records |
+| `associations.ts`, `Analytics`, `ReportParts` | Calculate Apriori, costs and KPI counts, review guidance, record adoption and recurrence | Aggregate authorized records and schedule reviewed guidance updates |
+| `repository.ts`, `storage-schema.ts` | Validate browser records and migrate earlier saved layouts | Provide authenticated access, row policies, backups and transactional writes |
+| `services/contracts.ts` | Define asynchronous adapter interfaces | Implement event, intelligence, reporting, reservation, receipt and private-file services |
 
 ## Data model and invariants
 
@@ -84,7 +87,7 @@ Use UUID primary keys, UTC timestamps and explicit Asia/Manila business dates. S
 | `ai_jobs`                                   | purpose, consent references, model, input/output IDs, status, budget, retries, expiry                                     |
 | `audit_events`                              | actor, action, entity, old/new version, idempotency key, timestamp and correlation ID                                     |
 
-Keep superseded quotes and agreements immutable rather than editing their lines. Approval of version 3 must never authorize version 4. The prototype retains only the current quote and the first signed baseline; production retains every intermediate immutable version. A booking status must not be inferred solely from a signature or payment. Date/stock reservation needs a separate owner-controlled availability decision.
+Keep superseded quotes and agreements immutable rather than editing their lines. Approval of version 3 must never authorize version 4. The prototype retains the current quote, the first signed baseline and a snapshot for each recorded change; production retains every intermediate immutable version. A booking status must not be inferred solely from a signature or payment. Date/stock reservation needs a separate owner-controlled availability decision.
 
 ```mermaid
 stateDiagram-v2

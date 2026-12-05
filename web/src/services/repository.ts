@@ -14,13 +14,18 @@ export const localRepository: WorkspaceRepository = {
       if (raw) {
         const parsed = workspaceSchema.safeParse(JSON.parse(raw));
         if (parsed.success) {
-          const state=parsed.data;
-          if(!state.measuredCatalog) {
-            for(const e of state.events) {
-              const lists=[e.placements,e.baseline?.design.placements,e.agreement?.design.placements,...e.amendments.map(a=>a.placements)];
-              for(const list of lists) for(const p of list??[]) p.legacyFootprint=true;
+          const state = parsed.data;
+          if (!state.measuredCatalog) {
+            for (const e of state.events) {
+              const lists = [
+                e.placements,
+                e.baseline?.design.placements,
+                e.agreement?.design.placements,
+                ...e.amendments.map((a) => a.placements),
+              ];
+              for (const list of lists) for (const p of list ?? []) p.legacyFootprint = true;
             }
-            state.measuredCatalog=true;
+            state.measuredCatalog = true;
           }
           return state;
         }

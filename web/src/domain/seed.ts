@@ -10,7 +10,7 @@ export function createEvent(overrides: Partial<EventRecord> = {}): EventRecord {
   return {
     id: crypto.randomUUID(),
     name: 'A new celebration',
-    inquiryDate: new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'}),
+    inquiryDate: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }),
     type: 'Wedding',
     date: '2026-12-12',
     guests: 100,
@@ -31,10 +31,14 @@ export function createEvent(overrides: Partial<EventRecord> = {}): EventRecord {
 }
 export function initialState(): AppState {
   const first = createEvent({
-    id: 'maya-luis',inquiryDate:'2026-11-14',
+    id: 'maya-luis',
+    inquiryDate: '2026-11-14',
     name: 'Maya & Luis',
     briefConfirmed: true,
-    placements: [...structuredClone(positions), { id: 'arch-1', itemId: 'arch', x: 11, y: 1.5, rotation: 0 }],
+    placements: [
+      ...structuredClone(positions),
+      { id: 'arch-1', itemId: 'arch', x: 11, y: 1.5, rotation: 0 },
+    ],
     activity: [
       { text: 'Event brief confirmed', at: '2026-11-16T08:00:00Z' },
       { text: 'Wedding celebration created', at: '2026-11-14T08:00:00Z' },
@@ -42,13 +46,14 @@ export function initialState(): AppState {
   });
   return {
     schema: 1,
-    measuredCatalog:true,
+    measuredCatalog: true,
     role: 'customer',
     selectedId: first.id,
     events: [
       first,
       createEvent({
-        id: 'gabrielle',inquiryDate:'2026-11-12',
+        id: 'gabrielle',
+        inquiryDate: '2026-11-12',
         name: 'Gabrielle’s 18th',
         type: 'Debut',
         date: '2027-02-06',
@@ -59,7 +64,8 @@ export function initialState(): AppState {
         briefConfirmed: false,
       }),
       createEvent({
-        id: 'cruz-family',inquiryDate:'2026-11-11',
+        id: 'cruz-family',
+        inquiryDate: '2026-11-11',
         name: 'Cruz family reunion',
         type: 'Family gathering',
         date: '2027-03-21',
