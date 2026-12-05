@@ -23,7 +23,7 @@ The November 9 proposal, consultation, workflow, responsibility and technology d
 | Inquiry conversion | Signed events divided by unique inquiries in the inquiry-date cohort. |
 | Quotation acceptance | Accepted offers divided by accepted plus declined offers. Pending offers appear separately. |
 | Scope understanding | Resolved offers with a recorded scope acknowledgement divided by resolved offers. This measures recorded acknowledgement. |
-| Alternative acceptance | Completed events that applied an option divided by completed events that previewed guidance. |
+| Alternative acceptance | Applied priced options divided by all priced options presented to the inquiry cohort. Pending options appear beside the rate. |
 | Net sales | Original charges plus accepted addenda, less discounts and refunds. The completion date selects the sales period. |
 | Average event value | Net sales divided by completed events. |
 | Verified cash | Verified receipts summed by payment date. A pending receipt has no effect on the balance. |

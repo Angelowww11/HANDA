@@ -13,6 +13,31 @@ async function role(page, target) {
 async function capture(page, info, name) {
   await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
 }
+test('the owner offers a priced floor plan and the customer applies the exact discount', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await role(page, 'Owner');
+  await open(page, 'Cost scenario');
+  await page.getByLabel('Quantity', { exact: true }).fill('2');
+  await page.getByLabel('Discount (PHP)').fill('500');
+  await open(page, 'Offer this setup to the customer');
+  await expect(
+    page.getByText('The customer can review this price and layout in Design studio.'),
+  ).toBeVisible();
+  await role(page, 'Customer');
+  await open(page, 'Design studio');
+  await page.getByText('Review the owner’s design option', { exact: false }).first().click();
+  await expect(page.getByText(/proposed price includes a ₱500 discount/)).toBeVisible();
+  await open(page, 'Apply priced option');
+  await expect(page.getByText('100 / 100', { exact: true })).toBeVisible();
+  await open(page, 'Review quotation');
+  await open(page, 'Generate quotation');
+  await expect(page.getByText('Owner design option discount', { exact: true })).toBeVisible();
+  await expect(page.getByText('₱45,000', { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('₱45,000', { exact: true }).first()).toBeVisible();
+});
 test('an event moves from a measured design to an accepted quote, deposit, late addendum and delivery', async ({
   page,
 }, info) => {

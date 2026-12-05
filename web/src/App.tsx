@@ -485,6 +485,7 @@ function Workspace() {
           {activeView === 'analytics' && (
             <Suspense fallback={<div className="empty">Preparing your insights…</div>}>
               <Analytics
+                onUpdate={update}
                 state={state}
                 onNavigate={navigate}
                 onGuidance={(g) => {

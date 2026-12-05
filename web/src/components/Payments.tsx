@@ -160,7 +160,11 @@ export function Payments({
             <div>
               <span>Outstanding balance</span>
               <strong>{money(Math.max(0, total - paid))}</strong>
-              <small>{money(pending)} awaiting verification</small>
+              <small>
+                {eligible && paid > total
+                  ? money(paid - total) + ' credit for owner review'
+                  : money(pending) + ' awaiting verification'}
+              </small>
             </div>
           </div>
           <div className="document-layout">

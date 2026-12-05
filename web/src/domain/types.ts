@@ -116,7 +116,21 @@ export type Payment = {
   verified: boolean;
   date: string;
 };
+export type DesignOption = {
+  id: string;
+  baseVersion: number;
+  itemId: string;
+  quantity: number;
+  placements: Placement[];
+  price: number;
+  discount: number;
+  labor: number;
+  transport: number;
+  status: 'Offered' | 'Applied' | 'Dismissed' | 'Superseded';
+  at: string;
+};
 export type EventRecord = {
+  options?: DesignOption[];
   id: string;
   name: string;
   type: string;

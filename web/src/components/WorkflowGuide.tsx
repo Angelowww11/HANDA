@@ -37,7 +37,7 @@ const steps = [
   {
     name: 'Reports and owner guidance',
     working:
-      'Filter inquiries, completed sales, cash, costs and delivery records. Review Apriori patterns, recurring causes and cost scenarios. Publish approved options for customers. Track previews, adoption and later differences.',
+      'Filter inquiries, completed sales, cash, costs and delivery records. Review Apriori patterns, recurring causes and cost scenarios. Offer a priced setup for customer review. Publish approved options for customers. Track previews, adoption and later differences.',
     planned:
       'Shared reporting, live SQL aggregation, a shared expense ledger and automated guidance jobs require a connected database.',
   },

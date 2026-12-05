@@ -59,7 +59,7 @@ Keep the React components and pure domain functions whether the host remains Vit
 | `engine.ts`, `Quotes`, `Agreements`, `pdf.ts` | Freeze quote details, validate scope, track confirmations, calculate accepted additions and credits | Persist each immutable version, hash documents and apply transactions with idempotency keys |
 | `Payments`, `reservations.ts` | Record receipt references, verify balances and manage a separate date hold | Connect payment evidence, settlement, booking locks and official receipts |
 | `Closeout`, `reporting.ts` | Compare signed, accepted and observed setups with owner evidence and actual costs | Store protected evidence and verified completion records |
-| `associations.ts`, `Analytics`, `ReportParts` | Calculate Apriori, costs and KPI counts, review guidance, record adoption and recurrence | Aggregate authorized records and schedule reviewed guidance updates |
+| `associations.ts`, `options.ts`, `Analytics`, `ReportParts` | Calculate Apriori, costs and KPIs. Offer a priced plan and bind its discount to the accepted design revision. Track guidance and recurrence | Aggregate authorized records and schedule reviewed guidance updates |
 | `repository.ts`, `storage-schema.ts` | Validate browser records and migrate earlier saved layouts | Provide authenticated access, row policies, backups and transactional writes |
 | `services/contracts.ts` | Define asynchronous adapter interfaces | Implement event, intelligence, reporting, reservation, receipt and private-file services |
 

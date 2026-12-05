@@ -4,6 +4,7 @@ import { currentReservation, reservationConflict } from '../src/domain/reservati
 import { stockShortages } from '../src/domain/inventory';
 import { suggestedFinish } from '../src/domain/requests';
 import { operatingPeriods } from '../src/domain/reporting';
+import { offerDesign, decideOption } from '../src/domain/options';
 import { apriori } from '../src/domain/associations';
 import {
   roundTop,
@@ -88,6 +89,31 @@ test('monthly operating contribution requires full cost coverage and unfiltered 
   assert.equal(months[0].value, 275000 - (24000 + 27200 + 30400 + 33600 + 24000) - 42000);
   assert.equal(months.at(-1)?.value, null);
   assert.deepEqual(operatingPeriods(sampleLedger, { ...initialFilters, type: 'Wedding' }), []);
+});
+test('a priced alternative records a decision, freezes its discount and expires after a layout edit', () => {
+  const e = initialState().events[0],
+    proposed = addToPlan(e, e.placements, ['round-set', 'round-set']);
+  const withOption = offerDesign(e, proposed, 'round-set', 2, 500, 2400, 900),
+    option = withOption.options![0];
+  assert.equal(withOption.placements.length, e.placements.length);
+  assert.equal(option.price, 45000);
+  assert.throws(
+    () => decideOption({ ...withOption, designVersion: 2 }, option.id, true),
+    /fresh option/,
+  );
+  assert.equal(decideOption(withOption, option.id, false).placements.length, e.placements.length);
+  const applied = decideOption(withOption, option.id, true),
+    quote = makeQuote(applied);
+  assert.equal(quote.total, 45000);
+  assert.equal(quote.lines.at(-1)!.unitPrice, -500);
+  assert.equal(quoteCurrent({ ...applied, quote }), true);
+  assert.equal(
+    workspaceSchema.safeParse({ ...initialState(), events: [{ ...applied, quote }] }).success,
+    true,
+  );
+  assert.throws(() => decideOption(applied, option.id, true));
+  assert.throws(() => offerDesign(e, proposed, 'chair', 2, 500, 2400, 900));
+  assert.equal(makeQuote({ ...applied, designVersion: applied.designVersion + 1 }).total, 45500);
 });
 const place = (id: string, x = 5, y = 5, rotation = 0): Placement => ({
   id,

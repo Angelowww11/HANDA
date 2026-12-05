@@ -65,6 +65,7 @@ export type Inquiry = Segment & {
   signed: boolean;
   reason: string;
   reviewed: boolean;
+  alternatives: string[];
 };
 const tags = (i: number): Segment => ({
   branch: i % 4 === 0 ? 'Second branch' : 'Main branch',
@@ -174,6 +175,8 @@ export const sampleInquiries: Inquiry[] = Array.from({ length: 30 }, (_, i) => {
     brief: i < 27,
     offer,
     signed: i < 18,
+    alternatives:
+      i % 4 === 0 && i < 26 ? [i < 18 ? 'Applied' : i < 22 ? 'Dismissed' : 'Offered'] : [],
     reviewed: offer === 'Accepted' || (offer === 'Declined' && i % 2 === 0),
     reason:
       offer === 'Declined'
@@ -238,6 +241,7 @@ export function ledgerFor(events: EventRecord[]): Ledger[] {
       a = e.agreement;
     if (!c || !a || !e.baseline) return [];
     const b = e.baseline;
+    const discount = -(b.quote.lines.find((l) => l.itemId === 'option-discount')?.unitPrice ?? 0);
     const use = (e.guidanceLog ?? []).filter((l) => l.action === 'Applied');
     return [
       {
@@ -258,9 +262,9 @@ export function ledgerFor(events: EventRecord[]): Ledger[] {
         type: e.type,
         package: e.packageName ?? 'Custom',
         sales: a.quote.total,
-        baselineSales: b.quote.total,
+        baselineSales: b.quote.total + discount,
         addenda: a.quote.total - b.quote.total,
-        discount: 0,
+        discount,
         refund: 0,
         cost: c.costs ? c.costs.materials + c.costs.labor + c.costs.transport : null,
         breakdown: c.costs ?? null,
@@ -305,6 +309,7 @@ export function inquireFor(events: EventRecord[]): Inquiry[] {
       signed: !!(e.agreement?.ownerSigned && e.agreement?.customerSigned),
       reason: e.quote?.comment ?? '',
       reviewed: !!e.quote?.understood,
+      alternatives: (e.options ?? []).map((o) => o.status),
     })),
   ];
 }

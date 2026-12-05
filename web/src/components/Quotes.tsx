@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { planChecks } from '../domain/planning';
+import { planChecks, costScenario } from '../domain/planning';
 import { materialList } from '../domain/catalog';
 import { Check, Download, FileText, ArrowRight, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Badge, Empty, PageHeading } from './ui';
@@ -24,7 +24,21 @@ export function Quotes({
   const [review, setReview] = useState(false),
     [comment, setComment] = useState(''),
     [feasible, setFeasible] = useState(false);
-  const checks = planChecks(event, event.placements);
+  const pricedOption = event.options?.find(
+    (o) => o.status === 'Applied' && o.baseVersion + 1 === event.designVersion,
+  );
+  const checks = planChecks(
+    event,
+    event.placements,
+    pricedOption
+      ? costScenario(
+          event.placements,
+          pricedOption.price,
+          pricedOption.labor,
+          pricedOption.transport,
+        )
+      : undefined,
+  );
   const signed = event.agreement?.customerSigned && event.agreement.ownerSigned;
   function generate() {
     try {

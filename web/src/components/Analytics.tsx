@@ -137,8 +137,10 @@ export default function Analytics({
   state,
   onGuidance,
   onNavigate,
+  onUpdate,
 }: {
   state: AppState;
+  onUpdate: (e: AppState['events'][number], m: string) => void;
   onGuidance: (g: Guidance) => void;
   onNavigate: (v: View, id?: string) => void;
 }) {
@@ -206,6 +208,8 @@ export default function Analytics({
       ),
     [rows, support, confidence],
   );
+  const alternatives = leads.flatMap((l) => l.alternatives),
+    acceptedOptions = alternatives.filter((s) => s === 'Applied').length;
   const period =
     periodName(filters.period) +
     ' · ' +
@@ -879,7 +883,9 @@ export default function Analytics({
           </Panel>
         </>
       )}
-      {tab === 'Cost scenario' && <Scenario events={state.events} initial={state.selectedId} />}
+      {tab === 'Cost scenario' && (
+        <Scenario events={state.events} initial={state.selectedId} onUpdate={onUpdate} />
+      )}
       {tab === 'Inquiries' && (
         <Panel title="Briefs and design alternatives">
           <p>
@@ -887,23 +893,33 @@ export default function Analytics({
             confirmed brief. Review missing requirements before issuing an offer.
           </p>
           <p>
-            {used.length} of {offered.length} completed events with a guidance preview applied an
-            alternative. Pending and dismissed previews remain in the decision history.
+            <strong>
+              Priced alternative acceptance · {pct(ratio(acceptedOptions, alternatives.length))}.
+            </strong>{' '}
+            Customers applied {acceptedOptions} of {alternatives.length} priced options offered to
+            this inquiry group. {alternatives.filter((s) => s === 'Offered').length} options await a
+            decision.
           </p>
           <details>
-            <summary>Design decisions in this browser</summary>
+            <summary>Priced options and guidance decisions in this browser</summary>
             <GridTable
               headers={['Event', 'Option version', 'Decision', 'Date']}
               rows={state.events
                 .filter((e) => leads.some((l) => l.id === e.id))
-                .flatMap((e) =>
-                  (e.guidanceLog ?? []).map((l) => [
+                .flatMap((e) => [
+                  ...(e.options ?? []).map((o) => [
+                    e.name,
+                    'Design V' + o.baseVersion,
+                    o.status,
+                    o.at.slice(0, 10),
+                  ]),
+                  ...(e.guidanceLog ?? []).map((l) => [
                     e.name,
                     'V' + l.version,
                     l.action,
                     l.at.slice(0, 10),
                   ]),
-                )}
+                ])}
             />
           </details>
         </Panel>

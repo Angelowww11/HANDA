@@ -35,6 +35,8 @@ The sample archive includes 18 completed events and 30 inquiries. The three star
 
 ## Booking workflow
 
+The owner can offer a priced setup from **Cost scenario**. The customer can preview the layout and apply or dismiss the option. An applied discount follows the exact design into its quotation.
+
 The owner reviews the date, stock, staffing and quotation. The customer confirms the scope or requests a revision. Each party confirms the same agreement version.
 
 The payment screen accepts sample deposits after quotation acceptance. The owner verifies receipts and manages date holds separately. An accepted scope change adjusts the agreement and balance once. A delivery difference creates a review record.

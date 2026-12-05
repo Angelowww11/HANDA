@@ -27,12 +27,15 @@ import { addToPlan, planChecks } from '../domain/planning';
 import { RoomCanvas, distanceText, inUnit, type DisplayUnit, type PlanTool } from './RoomCanvas';
 import { FurniturePreview } from './FurniturePreview';
 import { CatalogKiosk } from './CatalogKiosk';
+import { CustomerOption } from './CustomerOption';
+import { eventLines } from '../domain/engine';
 import { Modal } from './ui';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
 
 type Props = {
   event: EventRecord;
   locked: boolean;
+  owner: boolean;
   guidance: Guidance[];
   catalogRequest?: { id: string; serial: number; finish?: Placement['finish'] };
   onUpdate: (e: EventRecord, message: string) => void;
@@ -76,6 +79,7 @@ function NumberEdit({
 export default function FloorPlanner({
   event,
   locked,
+  owner,
   guidance,
   catalogRequest,
   onUpdate,
@@ -129,7 +133,7 @@ export default function FloorPlanner({
   }, [dirty]);
   const issues = layoutIssues(placements, event.width, event.height, event.zones),
     seats = seatCount(placements),
-    lines = quoteLines(placements),
+    lines = eventLines(event, placements),
     total = totalLines(lines);
   function commit(next: Placement[]) {
     if (locked) return;
@@ -216,6 +220,7 @@ export default function FloorPlanner({
   const sideChoices = ['round-set', 'long-set', 'chair', 'drape'];
   return (
     <div className="drawing-workspace">
+      {!owner && !locked && <CustomerOption event={event} dirty={dirty} onUpdate={onUpdate} />}
       <div className="plan-topline">
         <div>
           <span className="eyebrow">VENUE PLAN</span>

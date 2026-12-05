@@ -92,6 +92,7 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
             <FloorPlanner
               event={event}
               locked={locked}
+              owner={owner}
               guidance={guidance}
               catalogRequest={request}
               onUpdate={onUpdate}

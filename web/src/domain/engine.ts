@@ -43,6 +43,29 @@ export function quoteLines(placements: Placement[]): QuoteLine[] {
     })),
   ];
 }
+export function eventLines(event: EventRecord, ps = event.placements): QuoteLine[] {
+  const lines = quoteLines(ps);
+  const sign = event.agreement;
+  const saved =
+    sign?.ownerSigned && sign.customerSigned && sign.design.version === event.designVersion
+      ? sign.quote.lines.find((l) => l.itemId === 'option-discount')
+      : undefined;
+  const option = event.options?.find(
+    (o) =>
+      o.status === 'Applied' &&
+      o.baseVersion + 1 === event.designVersion &&
+      JSON.stringify(o.placements) === JSON.stringify(ps),
+  );
+  const discount = saved ? -saved.unitPrice : (option?.discount ?? 0);
+  if (discount > 0)
+    lines.push({
+      itemId: 'option-discount',
+      label: 'Owner design option discount',
+      quantity: 1,
+      unitPrice: -discount,
+    });
+  return lines;
+}
 export function makeQuote(event: EventRecord): Quote {
   if (!event.briefConfirmed) throw Error('Confirm the event brief first.');
   const issues = layoutIssues(event.placements, event.width, event.height, event.zones);
@@ -50,7 +73,7 @@ export function makeQuote(event: EventRecord): Quote {
   if (!event.placements.length) throw Error('Add your design selections first.');
   if (seatCount(event.placements) < event.guests)
     throw Error('Add enough seats for your guests before quoting.');
-  const lines = quoteLines(event.placements);
+  const lines = eventLines(event);
   return {
     version: (event.quote?.version || 0) + 1,
     designVersion: event.designVersion,
@@ -93,7 +116,7 @@ export function quoteCurrent(event: EventRecord) {
     )
       return false;
   }
-  const expected = quoteLines(event.placements);
+  const expected = eventLines(event);
   return (
     q.total === totalLines(q.lines) &&
     q.lines.length === expected.length &&
@@ -145,7 +168,7 @@ export function statusLabel(e: EventRecord) {
             : 'Brief in progress';
 }
 export function acceptedTotal(e: EventRecord) {
-  return e.agreement?.quote.total ?? e.quote?.total ?? totalLines(quoteLines(e.placements));
+  return e.agreement?.quote.total ?? e.quote?.total ?? totalLines(eventLines(e));
 }
 export function verifiedPayments(e: EventRecord) {
   return e.payments.filter((p) => p.verified).reduce((sum, p) => sum + p.amount, 0);

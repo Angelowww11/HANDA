@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { ArrowRight, Download } from 'lucide-react';
-import { money, quoteLines, totalLines } from '../domain/engine';
+import { offerDesign } from '../domain/options';
+import { money, quoteLines, eventLines, totalLines } from '../domain/engine';
 import { catalog, itemById, finishes, hasFabric } from '../domain/catalog';
 import { addToPlan, costScenario, planChecks } from '../domain/planning';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
@@ -281,7 +282,16 @@ export function GuidanceEditor({
     </div>
   );
 }
-export function Scenario({ events, initial }: { events: EventRecord[]; initial: string }) {
+export function Scenario({
+  events,
+  initial,
+  onUpdate,
+}: {
+  events: EventRecord[];
+  initial: string;
+  onUpdate: (e: EventRecord, m: string) => void;
+}) {
+  const [feedback, setFeedback] = useState('');
   const [id, setId] = useState(initial),
     [item, setItem] = useState('round-set'),
     [qty, setQty] = useState(1),
@@ -289,7 +299,7 @@ export function Scenario({ events, initial }: { events: EventRecord[]; initial: 
     [labor, setLabor] = useState(2400),
     [transport, setTransport] = useState(900);
   const event = events.find((e) => e.id === id) ?? events[0],
-    base = costScenario(event.placements),
+    base = costScenario(event.placements, totalLines(eventLines(event))),
     valid =
       Number.isInteger(qty) &&
       qty >= 1 &&
@@ -376,6 +386,28 @@ export function Scenario({ events, initial }: { events: EventRecord[]; initial: 
             The proposed setup changes estimated contribution by{' '}
             {money(result.contribution - base.contribution)}.
           </p>
+          <button
+            className="button dark"
+            disabled={
+              !!event.closeout ||
+              !!(event.agreement?.customerSigned && event.agreement.ownerSigned) ||
+              !checks.every((c) => c.pass)
+            }
+            onClick={() => {
+              try {
+                onUpdate(
+                  offerDesign(event, plan, item, qty, discount, labor, transport),
+                  'Priced option ready in the customer floor plan.',
+                );
+                setFeedback('The customer can review this price and layout in Design studio.');
+              } catch (e) {
+                setFeedback((e as Error).message);
+              }
+            }}
+          >
+            Offer this setup to the customer
+          </button>
+          {feedback && <p role="status">{feedback}</p>}
           <ul className="check-results">
             {checks.map((c) => (
               <li key={c.label}>

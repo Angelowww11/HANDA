@@ -48,12 +48,16 @@ const quote = z.object({
   version: z.number().int().positive(),
   designVersion: z.number().int().positive(),
   lines: z.array(
-    z.object({
-      itemId: z.string(),
-      label: z.string(),
-      quantity: z.number().int().positive(),
-      unitPrice: positive,
-    }),
+    z
+      .object({
+        itemId: z.string(),
+        label: z.string(),
+        quantity: z.number().int().positive(),
+        unitPrice: z.number().finite(),
+      })
+      .refine((l) =>
+        l.itemId === 'option-discount' ? l.unitPrice <= 0 && l.quantity === 1 : l.unitPrice >= 0,
+      ),
   ),
   total: positive,
   ownerApproved: z.boolean(),
@@ -75,6 +79,23 @@ const agreement = z.object({
   signedAt: z.string().optional(),
 });
 const event = z.object({
+  options: z
+    .array(
+      z.object({
+        id: z.string(),
+        baseVersion: z.number().int().positive(),
+        itemId: z.string().refine((id) => catalog.some((i) => i.id === id)),
+        quantity: z.number().int().positive(),
+        placements: z.array(placement),
+        price: positive,
+        discount: positive,
+        labor: positive,
+        transport: positive,
+        status: z.enum(['Offered', 'Applied', 'Dismissed', 'Superseded']),
+        at: z.string(),
+      }),
+    )
+    .optional(),
   id: z.string(),
   name: z.string().min(1),
   type: z.string(),
