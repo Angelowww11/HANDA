@@ -13,6 +13,52 @@ async function role(page, target) {
 async function capture(page, info, name) {
   await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
 }
+test('the drawing canvas snaps a dragged table and rotates it with the on-canvas handle', async ({
+  page,
+}) => {
+  await page.goto('./#studio');
+  await open(page, 'Advanced tools');
+  const board = page.getByRole('region', { name: 'Measured room plan' }).locator('canvas').first();
+  await board.scrollIntoViewIfNeeded();
+  async function geometry() {
+    const b = await board.boundingBox();
+    const scale = Math.min((b.width - 56) / 22, (b.height - 56) / 15);
+    return {
+      scale,
+      at: (x, y) => ({
+        x: b.x + (b.width - 22 * scale) / 2 + x * scale,
+        y: b.y + (b.height - 15 * scale) / 2 + y * scale,
+      }),
+    };
+  }
+  const grid = await geometry(),
+    start = grid.at(3, 5),
+    end = grid.at(3.82, 5.38);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 14 });
+  await page.mouse.up();
+  await expect(page.getByLabel('X position (m)')).toHaveValue('4');
+  await expect(page.getByLabel('Y position (m)')).toHaveValue('5.5');
+  await board.scrollIntoViewIfNeeded();
+  const drawing = await geometry(),
+    c = drawing.at(4, 5.5);
+  const radius =
+    Math.hypot((72 * 0.0254) / 2 + 0.04 + 15.75 * 0.0254, (15.5 * 0.0254) / 2) * drawing.scale + 20;
+  await page.mouse.move(c.x, c.y - radius);
+  await page.mouse.down();
+  for (let i = 1; i <= 14; i++) {
+    const a = (Math.PI * i) / 28;
+    await page.mouse.move(c.x + Math.sin(a) * radius, c.y - Math.cos(a) * radius);
+  }
+  await page.mouse.up();
+  const rotation = Number(await page.getByLabel('Rotation (degrees)').inputValue());
+  expect(rotation).toBeGreaterThan(80);
+  expect(rotation).toBeLessThan(100);
+  await open(page, 'Save layout');
+  await page.reload();
+  await expect(page.getByText('Saved layout · V2')).toBeVisible();
+});
 test('the owner offers a priced floor plan and the customer applies the exact discount', async ({
   page,
 }) => {
