@@ -1,0 +1,41 @@
+name: Prototype checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      public_preview:
+        description: Check the published GitHub Pages preview
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:sites
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+        env:
+          HANDA_CHECK_PUBLIC: ${{ inputs.public_preview || false }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: handa-browser-checks
+          path: web/test-results/
+          retention-days: 7

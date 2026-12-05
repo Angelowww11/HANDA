@@ -26,6 +26,7 @@ import {
   Check,
   RotateCcw,
 } from 'lucide-react';
+import { WorkflowGuide } from './components/WorkflowGuide';
 import { Overview } from './components/Overview';
 import { Studio } from './components/Studio';
 import { Quotes } from './components/Quotes';
@@ -90,7 +91,7 @@ function Workspace() {
   const [view, setView] = useState<View>(() =>
     views.has(location.hash.slice(1) as View) ? (location.hash.slice(1) as View) : 'overview',
   );
-  const [modal, setModal] = useState<'new' | 'activity' | 'reset' | null>(null);
+  const [modal, setModal] = useState<'new' | 'activity' | 'reset' | 'features' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [storageError, setStorageError] = useState(false);
@@ -240,7 +241,7 @@ function Workspace() {
               onClick={() => navigate('analytics')}
             >
               <BarChart3 size={18} strokeWidth={1.5} />
-              <span>Business insights</span>
+              <span>Owner dashboard</span>
             </button>
           )}
         </nav>
@@ -258,7 +259,7 @@ function Workspace() {
               const role = state.role === 'customer' ? 'owner' : 'customer';
               setState((s) => ({ ...s, role }));
               setMobileOpen(false);
-              if (role === 'customer' && view === 'analytics') navigate('overview');
+              navigate(role==='owner'?'analytics':'overview');
               notify(`Switched to the ${role} demo workspace.`);
             }}
           >
@@ -441,7 +442,7 @@ function Workspace() {
           )}
           {activeView === 'studio' && (
             <Studio
-              guidance={state.guidance??[]}
+              guidance={(state.guidance??[]).filter(g=>!g.state||g.state==='Published')}
               key={event.id}
               event={event}
               onUpdate={update}
@@ -451,6 +452,7 @@ function Workspace() {
           )}
           {activeView === 'quotes' && (
             <Quotes
+              key={event.id+'-'+(event.quote?.version??0)+'-'+state.role}
               event={event}
               role={state.role}
               onUpdate={update}
@@ -475,19 +477,19 @@ function Workspace() {
               role={state.role}
               onUpdate={update}
               notify={notify}
-              onAgreement={() => navigate('agreements')}
+              onAgreement={() => navigate('quotes')}
             />
           )}
           {activeView === 'analytics' && (
             <Suspense fallback={<div className="empty">Preparing your insights…</div>}>
-              <Analytics />
+              <Analytics state={state} onNavigate={navigate} onGuidance={g=>{setState(s=>({...s,guidance:[...(s.guidance??[]).filter(x=>x.id!==g.id),g],guidanceHistory:[...(s.guidanceHistory??[]),...(s.guidance??[]).filter(x=>x.id===g.id)]}));notify('Guidance decision saved.')}} />
             </Suspense>
           )}
           <footer className="workspace-footer">
             <span>
               HANDA <i>for</i> Alberto’s Banquet Hall
             </span>
-            <span>Thoughtfully planned. Beautifully celebrated.</span>
+            <button className="text-button" onClick={()=>setModal('features')}>Prototype features and integrations</button>
           </footer>
         </main>
       </div>
@@ -500,6 +502,7 @@ function Workspace() {
           </button>
         </div>
       )}
+      {modal==='features'&&<Modal title="Prototype features" wide onClose={closeModal}><WorkflowGuide/></Modal>}
       {modal === 'new' && (
         <Modal title="A new celebration" wide onClose={closeModal}>
           <p className="modal-intro">Tell us a little about the occasion you’re imagining.</p>

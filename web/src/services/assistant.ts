@@ -8,7 +8,7 @@ function score(query:string[],fields:string[]){const words=new Set(terms(fields.
 export function retrieveRequest(prompt:string,guidance:Guidance[]=[]){
  const query=terms(prompt);
  const guides=materialGuides.filter(g=>score(query,g.tags)>0);
- const approved=guidance.filter(g=>Boolean(g.publishedAt)&&score(query,[g.title,...g.items.map(id=>itemById(id).name)])>0);
+ const approved=guidance.filter(g=>Boolean(g.publishedAt)&&(!g.state||g.state==='Published')&&score(query,[g.title,...g.items.map(id=>itemById(id).name)])>0);
  const items=catalog.map(i=>({item:i,score:3*score(query,[i.name])+2*score(query,i.tags)+score(query,[i.description])})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).slice(0,5).map(r=>r.item);
  return {items,guides,approved};
 }

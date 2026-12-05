@@ -17,7 +17,15 @@ export type CatalogItem = {
   description: string;
 };
 export type QuoteLine = { itemId: string; label: string; quantity: number; unitPrice: number };
+export type Snapshot={version:number;width:number;height:number;zones?:RoomZone[];placements:Placement[]};
+export type ReviewStatus='Verified'|'Pending'|'Disputed';
+export type Closeout={date:string;status:ReviewStatus;actual:Placement[];evidence:string;cause:string;extraCost?:number;costs?:{materials:number;labor:number;transport:number}};
+export type GuidanceLog={id:string;version:number;action:'Previewed'|'Applied'|'Dismissed';at:string;items:string[]};
 export type Quote = {
+  snapshot?:Snapshot;
+  reply?:'Revision requested'|'Declined';
+  comment?:string;
+  understood?:boolean;
   version: number;
   designVersion: number;
   lines: QuoteLine[];
@@ -37,6 +45,9 @@ export type Agreement = {
 export type Amendment = {
   id: string;
   baseVersion: number;
+  requestedOn?:string;
+  exception?:string;
+  action?:'Add'|'Remove';
   itemId: string;
   quantity: number;
   placements: Placement[];
@@ -71,6 +82,9 @@ export type EventRecord = {
   motif: string;
   notes: string;
   briefConfirmed: boolean;
+  inquiryDate?:string;
+  closeout?:Closeout;
+  guidanceLog?:GuidanceLog[];
   placements: Placement[];
   designVersion: number;
   quote?: Quote;
@@ -80,5 +94,5 @@ export type EventRecord = {
   payments: Payment[];
   activity: { text: string; at: string }[];
 };
-export type Guidance = { id:string; title:string; items:string[]; count:number; population:number; period:string; publishedAt:string };
-export type AppState = { schema: 1; measuredCatalog?: boolean; guidance?:Guidance[]; events: EventRecord[]; selectedId: string; role: Role };
+export type Guidance = { id:string; title:string; items:string[]; count:number; population:number; period:string; publishedAt:string; version?:number; state?:'Published'|'Rejected'|'Withdrawn'; sources?:string[]; basis?:string };
+export type AppState = { schema: 1; measuredCatalog?: boolean; guidance?:Guidance[]; guidanceHistory?:Guidance[]; events: EventRecord[]; selectedId: string; role: Role };

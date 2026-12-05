@@ -11,7 +11,10 @@ const placement = z.object({
   legacyFootprint: z.boolean().optional(),
 });
 const zones=z.array(z.object({id:z.string(),name:z.string(),x:positive,y:positive,width:z.number().positive(),height:z.number().positive()})).optional();
+const snapshot=z.object({version:z.number().int().positive(),width:z.number().positive(),height:z.number().positive(),placements:z.array(placement),zones});
+const costs=z.object({materials:positive,labor:positive,transport:positive});
 const quote = z.object({
+ snapshot:snapshot.optional(),reply:z.enum(['Revision requested','Declined']).optional(),comment:z.string().optional(),understood:z.boolean().optional(),
   version: z.number().int().positive(),
   designVersion: z.number().int().positive(),
   lines: z.array(
@@ -53,7 +56,9 @@ const event = z.object({
   zones, branch:z.string().optional(), designRequest:z.string().optional(),
   motif: z.string(),
   notes: z.string(),
-  briefConfirmed: z.boolean(),
+  briefConfirmed: z.boolean(),inquiryDate:z.iso.date().optional(),
+  closeout:z.object({date:z.iso.date(),status:z.enum(['Verified','Disputed','Pending']),actual:z.array(placement),evidence:z.string(),cause:z.string(),extraCost:z.number().finite().optional(),costs:costs.optional()}).optional(),
+  guidanceLog:z.array(z.object({id:z.string(),version:z.number(),action:z.enum(['Previewed','Applied','Dismissed']),at:z.string(),items:z.array(z.string())})).optional(),
   placements: z.array(placement),
   designVersion: z.number().int().positive(),
   quote: quote.optional(),
@@ -70,7 +75,7 @@ const event = z.object({
       initiator: z.enum(['customer', 'owner']),
       reviewedReason: z.string(),
       status: z.enum(['pending', 'approved', 'accepted', 'declined']),
-      delta: positive,
+      delta: z.number().finite(), requestedOn:z.iso.date().optional(),exception:z.string().optional(),action:z.enum(['Add','Remove']).optional(),
       createdAt: z.string(),
     }),
   ),
@@ -86,10 +91,11 @@ const event = z.object({
   ),
   activity: z.array(z.object({ text: z.string(), at: z.string() })),
 });
+const guidanceSchema=z.object({id:z.string(),title:z.string(),items:z.array(z.string().refine(id=>catalog.some(i=>i.id===id))),count:positive,population:positive,period:z.string(),publishedAt:z.string(),version:z.number().optional(),state:z.enum(['Published','Rejected','Withdrawn']).optional(),sources:z.array(z.string()).optional(),basis:z.string().optional()});
 export const workspaceSchema = z.object({
   schema: z.literal(1), measuredCatalog:z.boolean().optional(),
   events: z.array(event).min(1),
-  guidance:z.array(z.object({id:z.string(),title:z.string(),items:z.array(z.string().refine(id=>catalog.some(i=>i.id===id))),count:positive,population:positive,period:z.string(),publishedAt:z.string()})).optional(),
+  guidance:z.array(guidanceSchema).optional(),guidanceHistory:z.array(guidanceSchema).optional(),
   selectedId: z.string(),
   role: z.enum(['customer', 'owner']),
 });

@@ -33,9 +33,9 @@ export default function FloorPlanner({event,locked,guidance,catalogRequest,onUpd
  function change(id:string,patch:Partial<Placement>){commit(placements.map(p=>p.id===id?{...p,...patch}:p))}
  function undo(){if(!locked&&past.length){setFuture([placements,...future]);setPlacements(past[past.length-1]);setPast(past.slice(0,-1))}}
  function redo(){if(!locked&&future.length){setPast([...past,placements]);setPlacements(future[0]);setFuture(future.slice(1))}}
- function add(id:string,n:number,finish:Placement['finish']){
+ function add(id:string,n:number,finish:Placement['finish'],rotation=0){
   if(locked)return 'This agreement is confirmed. Request an addition in Agreements.';
-  try{const next=addToPlan(event,placements,Array(n).fill(id),finish);commit(next);setSelected(next[next.length-1].id);setKiosk(null);notify('Added '+n+' × '+itemById(id).name+'.');return undefined}catch(e){return (e as Error).message}
+  try{const next=addToPlan(event,placements,Array(n).fill(id),finish,rotation);commit(next);setSelected(next[next.length-1].id);setKiosk(null);notify('Added '+n+' × '+itemById(id).name+'.');return undefined}catch(e){return (e as Error).message}
  }
  function save(review=false){
   if(issues.length){notify(issues[0]);return}
@@ -43,10 +43,14 @@ export default function FloorPlanner({event,locked,guidance,catalogRequest,onUpd
   else if(!review)notify('The layout is saved.');
   if(review)onQuote();
  }
+ function recordGuide(guide:Guidance,action:'Previewed'|'Applied'|'Dismissed'){
+   const entry={id:guide.id,version:guide.version??1,action,at:new Date().toISOString(),items:guide.items};
+   onUpdate({...event,guidanceLog:[...(event.guidanceLog??[]),entry]},'Guidance '+action.toLowerCase()+'.');
+ }
  function inspectGuide(guide:Guidance){
   const missing=guide.items.filter(id=>!placements.some(p=>p.itemId===id));
   if(!missing.length){notify('Your layout already contains these items.');return}
-  try{setPreview({guide,plan:addToPlan(event,placements,missing),base:placements})}catch(e){notify((e as Error).message)}
+  try{const plan=addToPlan(event,placements,missing);recordGuide(guide,'Previewed');setPreview({guide,plan,base:placements})}catch(e){notify((e as Error).message)}
  }
  const sideChoices=['round-set','long-set','chair','drape'];
  return <div className="drawing-workspace"><div className="plan-topline">
@@ -70,7 +74,7 @@ export default function FloorPlanner({event,locked,guidance,catalogRequest,onUpd
  {current&&<div className="selection-sheet"><div className="section-heading"><div><small>Selected item</small><h3>{itemById(current.itemId).name}</h3></div><button className="text-button" onClick={()=>setSelected(null)}>Deselect</button></div>
  <p>{itemById(current.itemId).specs}{current.legacyFootprint?' · Saved legacy footprint':''}</p>
  <fieldset disabled={locked}><div className="selection-tools"><button className="button small secondary" onClick={()=>change(current.id,{rotation:normalizeAngle(current.rotation+90)})}><RotateCw size={15}/>Rotate 90°</button>
- <button className="button small secondary" onClick={()=>{const msg=add(current.itemId,1,current.finish);if(msg)notify(msg)}}><Copy size={14}/>Duplicate</button>
+ <button className="button small secondary" onClick={()=>{const msg=add(current.itemId,1,current.finish,current.rotation);if(msg)notify(msg)}}><Copy size={14}/>Duplicate</button>
  <button className="button small secondary" onClick={()=>{commit(placements.filter(p=>p.id!==selected));setSelected(null)}}><Trash2 size={14}/>Remove</button></div>
  {hasFabric(current.itemId)&&<label className="finish-field">Fabric finish<select value={current.finish??'Ivory'} onChange={e=>change(current.id,{finish:e.target.value as Placement['finish']})}>{Object.keys(finishes).map(f=><option key={f}>{f}</option>)}</select></label>}
  {advanced&&<div className="exact-position"><NumberEdit label={'X position ('+unit+')'} value={Number(inUnit(current.x,unit).toFixed(3))} onChange={v=>change(current.id,{x:snapValue(v*(unit==='ft'?.3048:1),0)})}/>
@@ -86,6 +90,6 @@ export default function FloorPlanner({event,locked,guidance,catalogRequest,onUpd
  <button className="button primary full" disabled={!event.briefConfirmed||!!issues.length||seats<event.guests||!placements.length} onClick={()=>save(true)}>Review quotation <ArrowRight size={15}/></button>
  </aside></div>
  {kiosk&&<Modal title="Item catalog" wide onClose={closeKiosk}><CatalogKiosk initialItem={kiosk.id} onAdd={add}/></Modal>}
- {preview&&<Modal title="Preview catalog option" onClose={closePreview}><p>{preview.guide.title}</p><p>Revised total {money(totalLines(quoteLines(preview.plan)))}. Added items appear in your editable layout.</p><ul>{planChecks(event,preview.plan).map(c=><li key={c.label}>{c.label} · {c.pass?'Passed':'Needs review'}</li>)}</ul><div className="plan-actions"><button className="button secondary" onClick={closePreview}>Dismiss</button><button className="button primary" disabled={locked||preview.base!==placements||!planChecks(event,preview.plan).every(c=>c.pass)} onClick={()=>{commit(preview.plan);closePreview();notify('Option applied to draft. Review and save the layout.')}}>Apply to draft</button></div></Modal>}
+ {preview&&<Modal title="Preview catalog option" onClose={closePreview}><p>{preview.guide.title}</p><p>Revised total {money(totalLines(quoteLines(preview.plan)))}. Added items appear in your editable layout.</p><ul>{planChecks(event,preview.plan).map(c=><li key={c.label}>{c.label.includes('margin')?'Owner pricing rule':c.label} · {c.pass?'Passed':'Needs review'}</li>)}</ul><div className="plan-actions"><button className="button secondary" onClick={()=>{recordGuide(preview.guide,'Dismissed');closePreview()}}>Dismiss</button><button className="button primary" disabled={locked||preview.base!==placements||!planChecks(event,preview.plan).every(c=>c.pass)} onClick={()=>{commit(preview.plan);recordGuide(preview.guide,'Applied');closePreview();notify('Option applied to draft. Review and save the layout.')}}>Apply to draft</button></div></Modal>}
  </div>
 }

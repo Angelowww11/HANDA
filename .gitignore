@@ -6,4 +6,6 @@
 web/.vite/
 *.log
 qa/
+web/test-results/
+web/playwright-report/
 .superdesign/tmp/

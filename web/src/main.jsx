@@ -12,6 +12,7 @@ import './design-refinements.css';
 import './responsive.css';
 import './mobile-refinements.css';
 import './workspace.css';
+import './owner.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -19,12 +19,12 @@ export function planChecks(e:EventRecord,ps:Placement[],scenario=costScenario(ps
  {label:'Sample minimum margin of 25%',pass:scenario.margin!==null&&scenario.margin>=.25},
  ];
 }
-export function addToPlan(e:EventRecord,base:Placement[],items:string[],finish?:Placement['finish']){
+export function addToPlan(e:EventRecord,base:Placement[],items:string[],finish?:Placement['finish'],rotation=0){
  const next=[...base];
  for(const id of items){
   if(!catalog.some(i=>i.id===id))throw Error('Choose an item from the catalog.');
   if(next.filter(p=>p.itemId===id).length>=demoStock[id])throw Error('The requested quantity exceeds the sample stock.');
-  const p=findSpace(next,id,e.width,e.height,e.zones);
+  const p=findSpace(next,id,e.width,e.height,e.zones,rotation);
   if(!p)throw Error('There is no clear floor space for '+itemById(id).name.toLowerCase()+'. Move items or reduce the quantity.');
   next.push(finish?{...p,finish}:p);
  }

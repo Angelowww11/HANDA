@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Check, Download, FileCheck2, Plus, ArrowRight, History } from 'lucide-react';
+import {Closeout} from './Closeout';
+import {demoStock} from '../domain/planning';
 import { Badge, Empty, PageHeading } from './ui';
 import {
   agreementReady,
   applyAmendment,
   dateLabel,
   money,
-  proposeAddition,
+  proposeAddition,proposeRemoval,needsException,DEMO_DATE,
 } from '../domain/engine';
 import { catalog, itemById } from '../domain/catalog';
 import { downloadQuote } from '../services/pdf';
@@ -31,6 +33,7 @@ export function Agreements({
   const [quantity, setQuantity] = useState(1);
   const [reason, setReason] = useState('');
   const [reviewedReason, setReviewedReason] = useState('Customer preference');
+  const [action,setAction]=useState<'Add'|'Remove'>('Add'),[requestedOn,setRequestedOn]=useState(DEMO_DATE),[exception,setException]=useState('');
   const agreement = event.agreement;
   const signed = !!agreement?.ownerSigned && !!agreement?.customerSigned;
   const alreadySigned = role === 'owner' ? agreement?.ownerSigned : agreement?.customerSigned;
@@ -55,7 +58,7 @@ export function Agreements({
   function request(e: React.FormEvent) {
     e.preventDefault();
     if (
-      !agreement ||
+      !agreement || event.closeout ||
       !signed ||
       !Number.isInteger(quantity) ||
       quantity < 1 ||
@@ -65,7 +68,8 @@ export function Agreements({
       return;
     let placements;
     try {
-      placements = proposeAddition(event, itemId, quantity);
+      if(action==='Add'&&event.placements.filter(p=>p.itemId===itemId).length+quantity>demoStock[itemId])throw Error('The addition exceeds sample stock.');
+      placements = action==='Remove'?proposeRemoval(event,itemId,quantity):proposeAddition(event, itemId, quantity);
     } catch (error) {
       notify((error as Error).message);
       return;
@@ -85,7 +89,7 @@ export function Agreements({
             initiator: role,
             reviewedReason: '',
             status: 'pending',
-            delta: item.price * quantity,
+            action,requestedOn,delta: (action==='Remove'?-1:1)*item.price*quantity,
             createdAt: new Date().toISOString(),
           },
           ...event.amendments,
@@ -302,6 +306,7 @@ export function Agreements({
               )}
             </aside>
           </div>
+          {signed&&role==='owner'&&<Closeout key={event.id+'-'+agreement.version} event={event} onUpdate={onUpdate}/>}
           {signed && (
             <section className="amendments">
               <div className="section-heading">
@@ -309,14 +314,14 @@ export function Agreements({
                   <span className="eyebrow">WHEN PLANS EVOLVE</span>
                   <h2>Changes, kept in the open.</h2>
                 </div>
-                <button className="button secondary" onClick={() => setRequestOpen(!requestOpen)}>
+                <button className="button secondary" disabled={!!event.closeout} onClick={() => setRequestOpen(!requestOpen)}>
                   <Plus size={16} />
-                  {requestOpen ? 'Close request' : 'Request an addition'}
+                  {requestOpen ? 'Close request' : 'Request a change'}
                 </button>
               </div>
               {requestOpen && (
                 <form className="change-form surface" onSubmit={request}>
-                  <div className="form-grid">
+                  <div className="form-grid"><label>Change type<select value={action} onChange={e=>setAction(e.target.value as 'Add'|'Remove')}><option value="Add">Add items</option><option value="Remove">Remove items and credit</option></select></label><label>Sample request date<input required type="date" value={requestedOn} max={event.date} onChange={e=>setRequestedOn(e.target.value)}/></label>
                     <label>
                       Catalog item
                       <select value={itemId} onChange={(e) => setItemId(e.target.value)}>
@@ -328,7 +333,7 @@ export function Agreements({
                       </select>
                     </label>
                     <label>
-                      Additional quantity
+                      Quantity to change
                       <input
                         type="number"
                         min="1"
@@ -339,7 +344,7 @@ export function Agreements({
                       />
                     </label>
                     <label className="span-two">
-                      Reason for this addition
+                      Reason for the change
                       <textarea
                         value={reason}
                         minLength={5}
@@ -352,12 +357,11 @@ export function Agreements({
                   </div>
                   <div className="form-footer">
                     <p>
-                      Estimated addition:{' '}
-                      <strong>{money(itemById(itemId).price * (quantity || 0))}</strong>
+                      Estimated price change{' '}
+                      <strong>{money((action==='Remove'?-1:1)*itemById(itemId).price*(quantity||0))}</strong>
                       <br />
                       <small>
-                        Owner review includes availability, placement, and price. Additions only in
-                        this prototype.
+                        The sample cutoff is three days before the event. Later requests require an owner exception. Accepted charges or credits adjust the outstanding balance.
                       </small>
                     </p>
                     <button className="button primary">
@@ -390,9 +394,9 @@ export function Agreements({
                         >
                           {a.status}
                         </Badge>
-                        <strong>+{money(a.delta)}</strong>
+                        <strong>{a.delta>0?'+':''}{money(a.delta)}</strong>
                       </div>
-                      <p>{a.reason}</p>
+                      <p>{a.action??'Add'} · {a.reason}</p><p>Unit price {money(Math.abs(a.delta)/a.quantity)} · Payment terms: apply the accepted change to the outstanding balance. {a.requestedOn&&needsException(event.date,a.requestedOn)&&'Late request. '}{a.exception}</p>
                       <p className="form-note">
                         Proposed new placements (meters):{' '}
                         {a.placements
@@ -416,6 +420,7 @@ export function Agreements({
                         </p>
                       ) : a.status === 'pending' && role === 'owner' ? (
                         <div className="change-actions">
+                          {a.requestedOn&&needsException(event.date,a.requestedOn)&&<label>Owner exception and staffing check<textarea required value={exception} onChange={e=>setException(e.target.value)} placeholder="Record how stock, staff and placement were checked."/></label>}
                           <label>
                             Reviewed cause
                             <select
@@ -430,13 +435,14 @@ export function Agreements({
                           </label>
                           <button
                             className="button primary"
+                            disabled={!!event.closeout||Boolean(a.requestedOn&&needsException(event.date,a.requestedOn)&&exception.trim().length<5)}
                             onClick={() =>
                               onUpdate(
                                 {
                                   ...event,
                                   amendments: event.amendments.map((x) =>
                                     x.id === a.id
-                                      ? { ...x, status: 'approved', reviewedReason }
+                                      ? { ...x, status: 'approved', reviewedReason,exception:a.requestedOn&&needsException(event.date,a.requestedOn)?exception.trim():undefined }
                                       : x,
                                   ),
                                 },
@@ -477,14 +483,14 @@ export function Agreements({
                               try {
                                 onUpdate(
                                   applyAmendment(event, a.id),
-                                  'Addition accepted. A new agreement version is now active.',
+                                  'Change accepted. A new agreement version is active.',
                                 );
                               } catch (e) {
                                 notify((e as Error).message);
                               }
                             }}
                           >
-                            Accept addition & updated total
+                            Accept change & updated total
                             <Check size={16} />
                           </button>
                         </div>

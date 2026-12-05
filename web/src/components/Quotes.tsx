@@ -1,3 +1,6 @@
+import {useState} from 'react';
+import {planChecks} from '../domain/planning';
+import {materialList} from '../domain/catalog';
 import { Check, Download, FileText, ArrowRight, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Badge, Empty, PageHeading } from './ui';
 import { agreementReady, dateLabel, makeQuote, money, quoteCurrent } from '../domain/engine';
@@ -17,6 +20,8 @@ export function Quotes({
   onNavigate: (view: 'studio' | 'agreements') => void;
 }) {
   const q = event.quote;
+  const [review,setReview]=useState(false),[comment,setComment]=useState(''),[feasible,setFeasible]=useState(false);
+  const checks=planChecks(event,event.placements);
   const signed = event.agreement?.customerSigned && event.agreement.ownerSigned;
   function generate() {
     try {
@@ -148,7 +153,8 @@ export function Quotes({
           </section>
           <aside className="review-panel">
             <FileText size={25} strokeWidth={1.4} />
-            <h2>Ready for review.</h2>
+            <h2>Quotation review</h2>
+            {q.reply&&<p role="status">{q.reply} · {q.comment}. Create a fresh quotation after review.</p>}
             <p>The same design, the same items, the same agreement.</p>
             <div className="review-status">
               <span>
@@ -185,10 +191,12 @@ export function Quotes({
                 </small>
               </div>
             </div>
-            {role === 'owner' && !q.ownerApproved ? (
+            {role==='owner'&&!q.ownerApproved&&!q.reply&&<><details><summary>Feasibility checks</summary>{checks.map(c=><p key={c.label}>{c.pass?'Pass':'Review'} · {c.label}</p>)}</details><label className="checkbox-label"><input type="checkbox" checked={feasible} onChange={e=>setFeasible(e.target.checked)}/>I checked the date, venue, inventory and staffing for this offer.</label></>}
+            {role==='customer'&&!signed&&q.ownerApproved&&!q.customerAccepted&&!q.reply&&<label className="checkbox-label"><input type="checkbox" checked={review} onChange={e=>setReview(e.target.checked)}/>I understand the items, quantities, exclusions and price.</label>}
+            {role === 'owner' && !q.ownerApproved && !q.reply ? (
               <button
                 className="button primary full"
-                disabled={!quoteCurrent(event)}
+                disabled={!quoteCurrent(event)||!feasible||!checks.every(c=>c.pass)}
                 onClick={() =>
                   onUpdate(
                     { ...event, quote: { ...q, ownerApproved: true } },
@@ -199,13 +207,13 @@ export function Quotes({
                 Approve quotation
                 <Check size={16} />
               </button>
-            ) : role === 'customer' && !q.customerAccepted ? (
+            ) : role === 'customer' && !q.customerAccepted && !q.reply ? (
               <button
                 className="button primary full"
-                disabled={!q.ownerApproved || !quoteCurrent(event)}
+                disabled={!review||!q.ownerApproved || !quoteCurrent(event)}
                 onClick={() =>
                   onUpdate(
-                    { ...event, quote: { ...q, customerAccepted: true } },
+                    { ...event, quote: { ...q, customerAccepted: true,understood:true } },
                     'Quotation accepted. Your agreement can now be prepared.',
                   )
                 }
@@ -219,6 +227,8 @@ export function Quotes({
                 Waiting for owner review. Use “Owner workspace” to try the approval flow.
               </p>
             )}
+            {role==='customer'&&q.ownerApproved&&!q.customerAccepted&&!q.reply&&!signed&&<details><summary>Request a revision or decline</summary><label>Reason<textarea rows={2} value={comment} onChange={e=>setComment(e.target.value)}/></label>{(['Revision requested','Declined'] as const).map(r=><button key={r} disabled={!comment.trim()} className="button secondary small" onClick={()=>onUpdate({...event,quote:{...q,reply:r,comment:comment.trim(),understood:review},agreement:undefined},r+' recorded for this quotation.')}>{r==='Declined'?'Decline offer':'Request revision'}</button>)}</details>}
+            {q.snapshot&&<details><summary>Materials in this design</summary>{materialList(q.snapshot.placements).map(([name,n])=><p key={name}>{n} × {name}</p>)}</details>}
             {agreementReady(event) && (
               <button className="button dark full" onClick={() => onNavigate('agreements')}>
                 Continue to agreement
