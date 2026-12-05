@@ -1,0 +1,84 @@
+export type Role = 'customer' | 'owner';
+export type View =
+  'overview' | 'events' | 'studio' | 'quotes' | 'agreements' | 'analytics' | 'payments';
+export type Placement = { id: string; itemId: string; x: number; y: number; rotation: number; finish?: 'Ivory' | 'Sage' | 'Blush' | 'Champagne'; legacyFootprint?: boolean };
+export type RoomZone = { id:string; name:string; x:number; y:number; width:number; height:number };
+export type CatalogItem = {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  cost: number;
+  width: number;
+  height: number;
+  seats: number;
+  shape: 'circle' | 'rect';
+  color: string;
+  description: string;
+};
+export type QuoteLine = { itemId: string; label: string; quantity: number; unitPrice: number };
+export type Quote = {
+  version: number;
+  designVersion: number;
+  lines: QuoteLine[];
+  total: number;
+  ownerApproved: boolean;
+  customerAccepted: boolean;
+  createdAt: string;
+};
+export type Agreement = {
+  version: number;
+  quote: Quote;
+  design: { version: number; width: number; height: number; zones?: RoomZone[]; placements: Placement[] };
+  ownerSigned: boolean;
+  customerSigned: boolean;
+  signedAt?: string;
+};
+export type Amendment = {
+  id: string;
+  baseVersion: number;
+  itemId: string;
+  quantity: number;
+  placements: Placement[];
+  reason: string;
+  initiator: Role;
+  reviewedReason: string;
+  status: 'pending' | 'approved' | 'accepted' | 'declined';
+  delta: number;
+  createdAt: string;
+};
+export type Payment = {
+  id: string;
+  amount: number;
+  type: 'Reservation fee' | 'Installment' | 'Balance';
+  reference: string;
+  verified: boolean;
+  date: string;
+};
+export type EventRecord = {
+  id: string;
+  name: string;
+  type: string;
+  date: string;
+  guests: number;
+  budget: number;
+  venue: string;
+  width: number;
+  height: number;
+  zones?: RoomZone[];
+  branch?: string;
+  designRequest?: string;
+  motif: string;
+  notes: string;
+  briefConfirmed: boolean;
+  placements: Placement[];
+  designVersion: number;
+  quote?: Quote;
+  agreement?: Agreement;
+  baseline?: Agreement;
+  amendments: Amendment[];
+  payments: Payment[];
+  activity: { text: string; at: string }[];
+};
+export type Guidance = { id:string; title:string; items:string[]; count:number; population:number; period:string; publishedAt:string };
+export type AppState = { schema: 1; measuredCatalog?: boolean; guidance?:Guidance[]; events: EventRecord[]; selectedId: string; role: Role };

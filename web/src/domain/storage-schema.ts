@@ -1,0 +1,95 @@
+import { z } from 'zod';
+import { catalog } from './catalog';
+const positive = z.number().finite().nonnegative();
+const placement = z.object({
+  id: z.string().min(1),
+  itemId: z.string().refine((id) => catalog.some((i) => i.id === id)),
+  x: z.number().finite(),
+  y: z.number().finite(),
+  rotation: z.number().finite(),
+  finish: z.enum(['Ivory','Sage','Blush','Champagne']).optional(),
+  legacyFootprint: z.boolean().optional(),
+});
+const zones=z.array(z.object({id:z.string(),name:z.string(),x:positive,y:positive,width:z.number().positive(),height:z.number().positive()})).optional();
+const quote = z.object({
+  version: z.number().int().positive(),
+  designVersion: z.number().int().positive(),
+  lines: z.array(
+    z.object({
+      itemId: z.string(),
+      label: z.string(),
+      quantity: z.number().int().positive(),
+      unitPrice: positive,
+    }),
+  ),
+  total: positive,
+  ownerApproved: z.boolean(),
+  customerAccepted: z.boolean(),
+  createdAt: z.string(),
+});
+const agreement = z.object({
+  version: z.number().int().positive(),
+  quote,
+  design: z.object({
+    version: z.number().int().positive(),
+    width: z.number().positive(),
+    height: z.number().positive(),
+    placements: z.array(placement), zones,
+  }),
+  ownerSigned: z.boolean(),
+  customerSigned: z.boolean(),
+  signedAt: z.string().optional(),
+});
+const event = z.object({
+  id: z.string(),
+  name: z.string().min(1),
+  type: z.string(),
+  date: z.iso.date(),
+  guests: z.number().int().positive(),
+  budget: positive,
+  venue: z.string(),
+  width: z.number().min(6).max(50),
+  height: z.number().min(6).max(50),
+  zones, branch:z.string().optional(), designRequest:z.string().optional(),
+  motif: z.string(),
+  notes: z.string(),
+  briefConfirmed: z.boolean(),
+  placements: z.array(placement),
+  designVersion: z.number().int().positive(),
+  quote: quote.optional(),
+  agreement: agreement.optional(),
+  baseline: agreement.optional(),
+  amendments: z.array(
+    z.object({
+      id: z.string(),
+      baseVersion: z.number().int().positive(),
+      itemId: z.string().refine((id) => catalog.some((i) => i.id === id)),
+      quantity: z.number().int().positive(),
+      placements: z.array(placement),
+      reason: z.string(),
+      initiator: z.enum(['customer', 'owner']),
+      reviewedReason: z.string(),
+      status: z.enum(['pending', 'approved', 'accepted', 'declined']),
+      delta: positive,
+      createdAt: z.string(),
+    }),
+  ),
+  payments: z.array(
+    z.object({
+      id: z.string(),
+      amount: z.number().positive(),
+      type: z.enum(['Reservation fee', 'Installment', 'Balance']),
+      reference: z.string(),
+      verified: z.boolean(),
+      date: z.iso.date(),
+    }),
+  ),
+  activity: z.array(z.object({ text: z.string(), at: z.string() })),
+});
+export const workspaceSchema = z.object({
+  schema: z.literal(1), measuredCatalog:z.boolean().optional(),
+  events: z.array(event).min(1),
+  guidance:z.array(z.object({id:z.string(),title:z.string(),items:z.array(z.string().refine(id=>catalog.some(i=>i.id===id))),count:positive,population:positive,period:z.string(),publishedAt:z.string()})).optional(),
+  selectedId: z.string(),
+  role: z.enum(['customer', 'owner']),
+});

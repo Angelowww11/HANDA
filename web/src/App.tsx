@@ -1,0 +1,579 @@
+import {
+  Component,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  LayoutDashboard,
+  CalendarDays,
+  PenTool,
+  FileText,
+  FileCheck2,
+  BarChart3,
+  Wallet,
+  ArrowUpRight,
+  Bell,
+  Plus,
+  Search,
+  ChevronRight,
+  Menu,
+  X,
+  Check,
+  RotateCcw,
+} from 'lucide-react';
+import { Overview } from './components/Overview';
+import { Studio } from './components/Studio';
+import { Quotes } from './components/Quotes';
+import { Agreements } from './components/Agreements';
+import { Payments } from './components/Payments';
+import { EventForm } from './components/EventForm';
+import { Badge, Empty, EventSelect, Modal, PageHeading } from './components/ui';
+import { localRepository } from './services/repository';
+import { dateLabel, statusLabel } from './domain/engine';
+import type { EventRecord, View } from './domain/types';
+const Analytics = lazy(() => import('./components/Analytics'));
+const navigation = [
+  { view: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { view: 'events', label: 'My events', icon: CalendarDays },
+  { view: 'studio', label: 'Design studio', icon: PenTool },
+  { view: 'quotes', label: 'Quotations', icon: FileText },
+  { view: 'agreements', label: 'Agreements', icon: FileCheck2 },
+  { view: 'payments', label: 'Payments', icon: Wallet },
+] as const;
+const views = new Set<View>([
+  'overview',
+  'events',
+  'studio',
+  'quotes',
+  'agreements',
+  'payments',
+  'analytics',
+]);
+class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <main className="recovery">
+        <h1>Let’s reopen your workspace.</h1>
+        <p>
+          An unexpected problem interrupted this screen. Your last saved changes are still in this
+          browser.
+        </p>
+        <button className="button primary" onClick={() => window.location.reload()}>
+          Reload workspace
+        </button>
+        <button
+          className="button secondary"
+          onClick={() => {
+            localRepository.reset();
+            window.location.href = window.location.pathname;
+          }}
+        >
+          Reset sample data
+        </button>
+      </main>
+    ) : (
+      this.props.children
+    );
+  }
+}
+function Workspace() {
+  const [state, setState] = useState(() => localRepository.load());
+  const [view, setView] = useState<View>(() =>
+    views.has(location.hash.slice(1) as View) ? (location.hash.slice(1) as View) : 'overview',
+  );
+  const [modal, setModal] = useState<'new' | 'activity' | 'reset' | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [toast, setToast] = useState('');
+  const [storageError, setStorageError] = useState(false);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('All events');
+  const mainRef = useRef<HTMLElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const event = state.events.find((e) => e.id === state.selectedId) || state.events[0];
+  const closeModal = useCallback(() => setModal(null), []);
+  const notify = useCallback((message: string) => setToast(message), []);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previous = document.activeElement as HTMLElement;
+    const panel = sidebarRef.current;
+    const controls = () =>
+      Array.from(panel?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') || []);
+    controls()[0]?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const keydown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+      if (e.key === 'Tab') {
+        const buttons = controls(),
+          first = buttons[0],
+          last = buttons.at(-1);
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', keydown);
+    return () => {
+      document.removeEventListener('keydown', keydown);
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
+  }, [mobileOpen]);
+  useEffect(() => {
+    setStorageError(!localRepository.save(state));
+  }, [state]);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(''), 5500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  useEffect(() => {
+    const change = () => {
+      const next = location.hash.slice(1) as View;
+      if (views.has(next)) {
+        setView(next);
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('hashchange', change);
+    return () => window.removeEventListener('hashchange', change);
+  }, []);
+  useEffect(() => {
+    document.title = `${view === 'studio' ? 'Design studio' : view.charAt(0).toUpperCase() + view.slice(1)} · HANDA`;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [view]);
+  function navigate(next: View, id?: string) {
+    if (id) setState((s) => ({ ...s, selectedId: id }));
+    setView(next);
+    location.hash = next;
+    setMobileOpen(false);
+    mainRef.current?.focus();
+  }
+  function update(updated: EventRecord, message: string) {
+    setState((s) => ({
+      ...s,
+      events: s.events.map((e) =>
+        e.id === updated.id
+          ? {
+              ...updated,
+              agreement: !updated.quote && !updated.baseline ? undefined : updated.agreement,
+              activity: [{ text: message, at: new Date().toISOString() }, ...e.activity].slice(
+                0,
+                100,
+              ),
+            }
+          : e,
+      ),
+    }));
+    notify(message);
+  }
+  const filtered = state.events.filter(
+    (e) =>
+      `${e.name} ${e.type} ${e.motif}`.toLowerCase().includes(search.toLowerCase()) &&
+      (filter === 'All events' || filter === 'Confirmed'
+        ? filter !== 'Confirmed' || !!(e.agreement?.customerSigned && e.agreement.ownerSigned)
+        : !(e.agreement?.customerSigned && e.agreement.ownerSigned)),
+  );
+  const activeView = view === 'analytics' && state.role !== 'owner' ? 'overview' : view;
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+      {mobileOpen && (
+        <button
+          className="nav-backdrop"
+          aria-label="Close navigation backdrop"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+      <aside id="main-sidebar" ref={sidebarRef} className={`sidebar ${mobileOpen ? 'open' : ''}`}>
+        <div className="brand">
+          <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall logo" />
+          <strong>
+            HANDA<span>Event Design & Contract Management</span>
+          </strong>
+          <p className="brand-description">
+            Alberto’s Banquet Hall
+            <br />
+            Philippines
+          </p>
+          <button
+            className="icon-button mobile-close"
+            aria-label="Close navigation"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X size={19} />
+          </button>
+        </div>
+        <div className="nav-caption">YOUR WORKSPACE</div>
+        <nav aria-label="Main navigation">
+          {navigation.map((n) => (
+            <button
+              key={n.view}
+              className={`nav-item ${activeView === n.view ? 'active' : ''}`}
+              aria-current={activeView === n.view ? 'page' : undefined}
+              onClick={() => navigate(n.view)}
+            >
+              <n.icon size={18} strokeWidth={1.5} />
+              <span>{n.view === 'events' && state.role === 'owner' ? 'All events' : n.label}</span>
+              {n.view === 'events' && <small>{state.events.length}</small>}
+            </button>
+          ))}
+          {state.role === 'owner' && (
+            <button
+              className={`nav-item ${activeView === 'analytics' ? 'active' : ''}`}
+              aria-current={activeView === 'analytics' ? 'page' : undefined}
+              onClick={() => navigate('analytics')}
+            >
+              <BarChart3 size={18} strokeWidth={1.5} />
+              <span>Business insights</span>
+            </button>
+          )}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="sidebar-occasion">
+            <span>
+              A LITTLE PLANNING.
+              <br />A LIFETIME OF MEMORIES.
+            </span>
+            <p>Made for your occasion.</p>
+          </div>
+          <button
+            className="workspace-switch"
+            onClick={() => {
+              const role = state.role === 'customer' ? 'owner' : 'customer';
+              setState((s) => ({ ...s, role }));
+              setMobileOpen(false);
+              if (role === 'customer' && view === 'analytics') navigate('overview');
+              notify(`Switched to the ${role} demo workspace.`);
+            }}
+          >
+            <span className="workspace-avatar">{state.role === 'customer' ? 'A' : 'M'}</span>
+            <span>
+              {state.role === 'customer' ? 'Owner workspace' : 'Customer workspace'}
+              <small>Switch demo role</small>
+            </span>
+            <ArrowUpRight size={16} />
+          </button>
+          <button
+            className="reset-link"
+            onClick={() => {
+              setMobileOpen(false);
+              setModal('reset');
+            }}
+          >
+            <RotateCcw size={12} />
+            Reset sample data
+          </button>
+        </div>
+      </aside>
+      <div className="workspace" inert={mobileOpen}>
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              className="icon-button menu-button"
+              aria-label="Open navigation"
+              aria-controls="main-sidebar"
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen(true)}
+            >
+              <Menu size={22} />
+            </button>
+            <span className="workspace-label">
+              {state.role === 'owner' ? 'OWNER WORKSPACE' : 'CLIENT WORKSPACE'}
+            </span>
+            <Badge tone="neutral">Prototype</Badge>
+          </div>
+          <div className="topbar-right">
+            <span className="today-label">Tuesday, November 17, 2026</span>
+            <button
+              className="icon-button notification-button"
+              aria-label="View event activity"
+              onClick={() => setModal('activity')}
+            >
+              <Bell size={19} />
+              <span />
+            </button>
+            <div className="profile">
+              <span className="profile-avatar">{state.role === 'owner' ? 'AB' : 'ML'}</span>
+              <span>
+                {state.role === 'owner' ? 'Alberto’s' : 'Maya & Luis'}
+                <small>{state.role === 'owner' ? 'Owner' : 'Event planner'}</small>
+              </span>
+            </div>
+          </div>
+        </header>
+        {storageError && (
+          <div className="notice storage-warning" role="alert">
+            Browser storage is unavailable or full. Changes may be lost when you close this page.
+          </div>
+        )}
+        <main
+          id="main-content"
+          ref={mainRef}
+          tabIndex={-1}
+          className={`main-content page-${activeView}`}
+        >
+          {['studio', 'quotes', 'agreements', 'payments'].includes(activeView) && (
+            <div className="event-context">
+              <button className="text-button" onClick={() => navigate('events')}>
+                My events
+              </button>
+              <ChevronRight size={13} />
+              <EventSelect
+                events={state.events}
+                id={event.id}
+                onChange={(id) => setState((s) => ({ ...s, selectedId: id }))}
+              />
+              <span className="context-note">Saved in this browser</span>
+            </div>
+          )}
+          {activeView === 'overview' && (
+            <Overview
+              events={state.events}
+              event={event}
+              onNavigate={navigate}
+              onCreate={() => setModal('new')}
+            />
+          )}
+          {activeView === 'events' && (
+            <>
+              <PageHeading
+                eyebrow="FROM THE FIRST IDEA TO THE FINAL DETAIL"
+                title="Your celebrations, together."
+                description="A place for every occasion and everything that makes it yours."
+                action={
+                  <button className="button primary" onClick={() => setModal('new')}>
+                    <Plus size={17} />
+                    Create an event
+                  </button>
+                }
+              />
+              <div className="events-toolbar">
+                <div className="filter-tabs" aria-label="Filter events">
+                  {['All events', 'In planning', 'Confirmed'].map((f) => (
+                    <button
+                      key={f}
+                      aria-pressed={filter === f}
+                      className={filter === f ? 'active' : ''}
+                      onClick={() => setFilter(f)}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+                <label className="search-input">
+                  <Search size={17} />
+                  <input
+                    placeholder="Find a celebration…"
+                    aria-label="Search celebrations"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </label>
+              </div>
+              {!filtered.length ? (
+                <Empty
+                  title="No celebrations found."
+                  description="Try another name or filter, or create a new celebration."
+                  action={
+                    <button
+                      className="button secondary"
+                      onClick={() => {
+                        setSearch('');
+                        setFilter('All events');
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  }
+                />
+              ) : (
+                <div className="celebration-grid">
+                  {filtered.map((e, i) => (
+                    <article className="celebration" key={e.id}>
+                      <button
+                        className={`celebration-image thumb-${i % 3}`}
+                        onClick={() => navigate('studio', e.id)}
+                        aria-label={`Open ${e.name}`}
+                      >
+                        <img src="./images/wedding-hero.png" alt="Illustrative banquet setting" />
+                        <span>{e.type}</span>
+                      </button>
+                      <div className="celebration-content">
+                        <Badge tone={e.agreement?.customerSigned ? 'green' : 'gold'}>
+                          {statusLabel(e)}
+                        </Badge>
+                        <h2>{e.name}</h2>
+                        <p>
+                          {dateLabel(e.date)} <span>·</span> {e.guests} guests
+                        </p>
+                        <div className="celebration-footer">
+                          <span>{e.motif}</span>
+                          <button
+                            className="icon-button"
+                            aria-label={`Plan ${e.name}`}
+                            onClick={() => navigate('studio', e.id)}
+                          >
+                            <ArrowUpRight size={20} />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+          {activeView === 'studio' && (
+            <Studio
+              guidance={state.guidance??[]}
+              key={event.id}
+              event={event}
+              onUpdate={update}
+              onQuote={() => navigate('quotes')}
+              notify={notify}
+            />
+          )}
+          {activeView === 'quotes' && (
+            <Quotes
+              event={event}
+              role={state.role}
+              onUpdate={update}
+              notify={notify}
+              onNavigate={navigate}
+            />
+          )}
+          {activeView === 'agreements' && (
+            <Agreements
+              key={`${event.id}-${state.role}`}
+              event={event}
+              role={state.role}
+              onUpdate={update}
+              notify={notify}
+              onNavigate={navigate}
+            />
+          )}
+          {activeView === 'payments' && (
+            <Payments
+              key={event.id}
+              event={event}
+              role={state.role}
+              onUpdate={update}
+              notify={notify}
+              onAgreement={() => navigate('agreements')}
+            />
+          )}
+          {activeView === 'analytics' && (
+            <Suspense fallback={<div className="empty">Preparing your insights…</div>}>
+              <Analytics />
+            </Suspense>
+          )}
+          <footer className="workspace-footer">
+            <span>
+              HANDA <i>for</i> Alberto’s Banquet Hall
+            </span>
+            <span>Thoughtfully planned. Beautifully celebrated.</span>
+          </footer>
+        </main>
+      </div>
+      {toast && (
+        <div className="toast" role="status">
+          <Check size={17} />
+          <span>{toast}</span>
+          <button aria-label="Dismiss notification" onClick={() => setToast('')}>
+            <X size={15} />
+          </button>
+        </div>
+      )}
+      {modal === 'new' && (
+        <Modal title="A new celebration" wide onClose={closeModal}>
+          <p className="modal-intro">Tell us a little about the occasion you’re imagining.</p>
+          <EventForm
+            isNew
+            onSave={(e) => {
+              setState((s) => ({ ...s, events: [e, ...s.events], selectedId: e.id }));
+              closeModal();
+              navigate('studio');
+              notify('Your celebration is ready. Start designing your space.');
+            }}
+          />
+        </Modal>
+      )}
+      {modal === 'activity' && (
+        <Modal title="Event activity" onClose={closeModal}>
+          <p className="modal-intro">Recent updates for {event.name}</p>
+          <div className="activity-list">
+            {event.activity.length ? (
+              event.activity.map((a, i) => (
+                <div key={`${a.at}-${i}`}>
+                  <span />
+                  <div>
+                    <strong>{a.text}</strong>
+                    <small>
+                      {new Date(a.at).toLocaleString('en-PH', {
+                        timeZone: 'Asia/Manila',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </small>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p>No updates yet. Confirm an event brief to get started.</p>
+            )}
+          </div>
+        </Modal>
+      )}
+      {modal === 'reset' && (
+        <Modal title="Start the demo again?" onClose={closeModal}>
+          <p>
+            Your locally saved events, designs, agreements, and payment records will be replaced
+            with the original fictional samples.
+          </p>
+          <div className="button-row">
+            <button className="button secondary" onClick={closeModal}>
+              Keep my changes
+            </button>
+            <button
+              className="button dark"
+              onClick={() => {
+                setState(localRepository.reset());
+                closeModal();
+                navigate('overview');
+                notify('Sample workspace restored.');
+              }}
+            >
+              <RotateCcw size={15} />
+              Reset sample data
+            </button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+export function App() {
+  return (
+    <ErrorBoundary>
+      <Workspace />
+    </ErrorBoundary>
+  );
+}

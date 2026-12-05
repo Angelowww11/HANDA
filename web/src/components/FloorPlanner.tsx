@@ -1,0 +1,91 @@
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {Plus,Minus,Undo2,Redo2,RotateCw,Copy,Trash2,Maximize,Save,ArrowRight,SlidersHorizontal,Ruler,Check,Grid2X2,Armchair,Layers,Hand,MousePointer2} from 'lucide-react';
+import {catalog,finishes,hasFabric,itemById,materialList} from '../domain/catalog';
+import {layoutIssues,money,quoteLines,seatCount,totalLines} from '../domain/engine';
+import {normalizeAngle,snapValue} from '../domain/geometry';
+import {addToPlan,planChecks} from '../domain/planning';
+import {RoomCanvas,distanceText,inUnit,type DisplayUnit,type PlanTool} from './RoomCanvas';
+import {FurniturePreview} from './FurniturePreview';
+import {CatalogKiosk} from './CatalogKiosk';
+import {Modal} from './ui';
+import type {EventRecord,Guidance,Placement} from '../domain/types';
+
+type Props={event:EventRecord;locked:boolean;guidance:Guidance[];catalogRequest?:{id:string;serial:number};onUpdate:(e:EventRecord,message:string)=>void;onQuote:()=>void;notify:(s:string)=>void};
+function NumberEdit({label,value,onChange,step=.01}:{label:string;value:number;onChange:(n:number)=>void;step?:number}){
+ const [draft,setDraft]=useState(String(value));useEffect(()=>setDraft(String(value)),[value]);
+ const apply=()=>{const v=Number(draft);if(draft.trim()&&Number.isFinite(v)&&v!==value)onChange(v);else setDraft(String(value))};
+ return <label>{label}<input type="number" value={draft} step={step} onChange={e=>setDraft(e.target.value)} onBlur={apply} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/></label>
+}
+export default function FloorPlanner({event,locked,guidance,catalogRequest,onUpdate,onQuote,notify}:Props){
+ const [past,setPast]=useState<Placement[][]>([]),[placements,setPlacements]=useState(event.placements),[future,setFuture]=useState<Placement[][]>([]);
+ const [selected,setSelected]=useState<string|null>(null),current=placements.find(p=>p.id===selected);
+ const [advanced,setAdvanced]=useState(false),[zoom,setZoom]=useState(1),[fitKey,setFitKey]=useState(0);
+ const [grid,setGrid]=useState(.5),[snap,setSnap]=useState(true),[showGrid,setShowGrid]=useState(true),[unit,setUnit]=useState<DisplayUnit>('m'),[tool,setTool]=useState<PlanTool>('move');
+ const [kiosk,setKiosk]=useState<{id?:string}|null>(null),[preview,setPreview]=useState<{guide:Guidance;plan:Placement[];base:Placement[]}|null>(null);
+ const closeKiosk=useCallback(()=>setKiosk(null),[]),closePreview=useCallback(()=>setPreview(null),[]);
+ const priorVersion=useRef(event.designVersion);
+ useEffect(()=>{if(event.designVersion!==priorVersion.current){priorVersion.current=event.designVersion;setPlacements(event.placements);setPast([]);setFuture([]);setSelected(null)}},[event.designVersion,event.placements]);
+ useEffect(()=>{if(catalogRequest&&!locked)setKiosk({id:catalogRequest.id})},[catalogRequest,locked]);
+ const dirty=JSON.stringify(placements)!==JSON.stringify(event.placements);
+ useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[dirty]);
+ const issues=layoutIssues(placements,event.width,event.height,event.zones),seats=seatCount(placements),lines=quoteLines(placements),total=totalLines(lines);
+ function commit(next:Placement[]){if(locked)return;setPast([...past.slice(-69),placements]);setPlacements(next);setFuture([])}
+ function change(id:string,patch:Partial<Placement>){commit(placements.map(p=>p.id===id?{...p,...patch}:p))}
+ function undo(){if(!locked&&past.length){setFuture([placements,...future]);setPlacements(past[past.length-1]);setPast(past.slice(0,-1))}}
+ function redo(){if(!locked&&future.length){setPast([...past,placements]);setPlacements(future[0]);setFuture(future.slice(1))}}
+ function add(id:string,n:number,finish:Placement['finish']){
+  if(locked)return 'This agreement is confirmed. Request an addition in Agreements.';
+  try{const next=addToPlan(event,placements,Array(n).fill(id),finish);commit(next);setSelected(next[next.length-1].id);setKiosk(null);notify('Added '+n+' × '+itemById(id).name+'.');return undefined}catch(e){return (e as Error).message}
+ }
+ function save(review=false){
+  if(issues.length){notify(issues[0]);return}
+  if(dirty&&!locked)onUpdate({...event,placements:structuredClone(placements),designVersion:event.designVersion+1,agreement:undefined},'Layout and material list saved.');
+  else if(!review)notify('The layout is saved.');
+  if(review)onQuote();
+ }
+ function inspectGuide(guide:Guidance){
+  const missing=guide.items.filter(id=>!placements.some(p=>p.itemId===id));
+  if(!missing.length){notify('Your layout already contains these items.');return}
+  try{setPreview({guide,plan:addToPlan(event,placements,missing),base:placements})}catch(e){notify((e as Error).message)}
+ }
+ const sideChoices=['round-set','long-set','chair','drape'];
+ return <div className="drawing-workspace"><div className="plan-topline">
+ <div><span className="eyebrow">VENUE PLAN</span><h2>{event.venue}</h2><small>{distanceText(event.width,unit)} × {distanceText(event.height,unit)} · {Number((event.width*event.height).toFixed(2))} m² · sample room</small></div>
+ <div className="plan-actions"><button className={'button secondary '+(advanced?'pressed':'')} aria-expanded={advanced} onClick={()=>{setAdvanced(!advanced);setTool('move')}}><SlidersHorizontal size={16}/>Advanced tools</button><button className="button dark" disabled={locked||!!issues.length} onClick={()=>save()}><Save size={15}/>Save layout</button></div></div>
+ <div className="workbench"><section className="drawing-column"><div className="plan-board">
+ <div className="plan-toolbar"><span><Grid2X2 size={15}/>Floor plan</span><div className="toolbar-group">
+ <button className="icon-button" aria-label="Undo placement" title="Undo" onClick={undo} disabled={!past.length||locked}><Undo2 size={16}/></button>
+ <button className="icon-button" aria-label="Redo placement" title="Redo" onClick={redo} disabled={!future.length||locked}><Redo2 size={16}/></button>
+ <i/><button className="icon-button" aria-label="Zoom out" onClick={()=>setZoom(z=>Math.max(.5,Number((z-.25).toFixed(2))))} disabled={zoom<=.5}><Minus size={15}/></button><small>{Math.round(zoom*100)}%</small>
+ <button className="icon-button" aria-label="Zoom in" onClick={()=>setZoom(z=>Math.min(3,z+.25))} disabled={zoom>=3}><Plus size={15}/></button><button className="icon-button" aria-label="Fit room to view" title="Fit room to view" onClick={()=>{setZoom(1);setFitKey(k=>k+1)}}><Maximize size={15}/></button></div></div>
+ {advanced&&<div className="precision-panel"><div className="tool-modes">{([{v:'move',name:'Move',Icon:MousePointer2},{v:'pan',name:'Pan',Icon:Hand},{v:'measure',name:'Measure',Icon:Ruler}] as const).map(({v,name,Icon})=><button key={v} aria-pressed={tool===v} onClick={()=>setTool(v)}><Icon size={14}/>{name}</button>)}</div>
+ <label>Grid spacing<select value={grid} onChange={e=>setGrid(Number(e.target.value))}>{[.1,.25,.5,1].map(n=><option key={n} value={n}>{distanceText(n,unit)}</option>)}</select></label>
+ <label>Display units<select value={unit} onChange={e=>setUnit(e.target.value as DisplayUnit)}><option value="m">Metres</option><option value="ft">Feet</option></select></label>
+ <label className="check-field"><input type="checkbox" checked={snap} onChange={e=>setSnap(e.target.checked)}/>Snap to grid</label>
+ <label className="check-field"><input type="checkbox" checked={showGrid} onChange={e=>setShowGrid(e.target.checked)}/>Show grid</label></div>}
+ <RoomCanvas event={event} placements={placements} selected={selected} onSelect={setSelected} onChange={change} zoom={zoom} grid={grid} snap={snap} showGrid={showGrid} advanced={advanced} unit={unit} tool={tool} locked={locked} fitKey={fitKey}/>
+ <div className="plan-legend"><span><i/>Clear entrance</span><span>{showGrid?'Grid '+distanceText(grid,unit):'Grid hidden'}</span><span>{dirty?'Unsaved changes':'Saved layout'} · V{event.designVersion}</span></div></div>
+ <div className="plan-stats"><div><Armchair size={17}/><span><strong>{seats} / {event.guests}</strong><small>Guest seats</small></span></div><div><Layers size={17}/><span><strong>{placements.length}</strong><small>Placed items</small></span></div><div><span><strong>{money(total)}</strong><small>Sample estimate</small></span></div></div>
+ <div className="plan-status" role="status">{issues.length?<><strong>Check the layout</strong><ul>{issues.map(x=><li key={x}>{x}</li>)}</ul></>:<><Check size={16}/>{seats<event.guests?'Add '+(event.guests-seats)+' seats before requesting a quote.':'The placed items fit. Your guests have seats.'}</>}</div>
+ {current&&<div className="selection-sheet"><div className="section-heading"><div><small>Selected item</small><h3>{itemById(current.itemId).name}</h3></div><button className="text-button" onClick={()=>setSelected(null)}>Deselect</button></div>
+ <p>{itemById(current.itemId).specs}{current.legacyFootprint?' · Saved legacy footprint':''}</p>
+ <fieldset disabled={locked}><div className="selection-tools"><button className="button small secondary" onClick={()=>change(current.id,{rotation:normalizeAngle(current.rotation+90)})}><RotateCw size={15}/>Rotate 90°</button>
+ <button className="button small secondary" onClick={()=>{const msg=add(current.itemId,1,current.finish);if(msg)notify(msg)}}><Copy size={14}/>Duplicate</button>
+ <button className="button small secondary" onClick={()=>{commit(placements.filter(p=>p.id!==selected));setSelected(null)}}><Trash2 size={14}/>Remove</button></div>
+ {hasFabric(current.itemId)&&<label className="finish-field">Fabric finish<select value={current.finish??'Ivory'} onChange={e=>change(current.id,{finish:e.target.value as Placement['finish']})}>{Object.keys(finishes).map(f=><option key={f}>{f}</option>)}</select></label>}
+ {advanced&&<div className="exact-position"><NumberEdit label={'X position ('+unit+')'} value={Number(inUnit(current.x,unit).toFixed(3))} onChange={v=>change(current.id,{x:snapValue(v*(unit==='ft'?.3048:1),0)})}/>
+ <NumberEdit label={'Y position ('+unit+')'} value={Number(inUnit(current.y,unit).toFixed(3))} onChange={v=>change(current.id,{y:snapValue(v*(unit==='ft'?.3048:1),0)})}/>
+ <NumberEdit label="Rotation (degrees)" step={1} value={current.rotation} onChange={v=>change(current.id,{rotation:normalizeAngle(v)})}/>
+ <label>Turn the item<input aria-label="Rotation slider" type="range" min={0} max={360} value={current.rotation} onChange={e=>change(current.id,{rotation:normalizeAngle(Number(e.target.value))})}/></label></div>}</fieldset></div>}
+ <details className="work-details"><summary>Placed items ({placements.length})</summary><div className="placement-rows">{placements.map((p,i)=><button key={p.id} aria-pressed={selected===p.id} onClick={()=>setSelected(p.id)}><span>{i+1}. {itemById(p.itemId).name}</span><small>{distanceText(p.x,unit)}, {distanceText(p.y,unit)} · {p.rotation}°</small></button>)}</div></details>
+ </section><aside className="design-shelf"><div className="shelf-caption"><span className="eyebrow">ITEM LIBRARY</span><Layers size={18}/></div><h3>Furnish the room</h3><p>Choose an item. Drag it into position.</p><div className="quick-products">{sideChoices.map(id=><button key={id} disabled={locked} onClick={()=>setKiosk({id})}><FurniturePreview itemId={id}/><span>{itemById(id).name}</span></button>)}</div>
+ <button className="button dark full" disabled={locked} onClick={()=>setKiosk({})}>Browse all {catalog.length} items <ArrowRight size={15}/></button>
+ <details className="work-details"><summary>Materials to prepare</summary>{materialList(placements).length?materialList(placements).map(([label,n])=><div className="materials-row" key={label}><span>{label}</span><b>×{n}</b></div>):<p>Add furniture to see the materials.</p>}</details>
+ <details className="work-details"><summary>Estimate breakdown</summary>{lines.map(l=><div className="materials-row" key={l.itemId}><span>{l.label} × {l.quantity}</span><b>{money(l.unitPrice*l.quantity)}</b></div>)}<p>Budget {money(event.budget)} · {total>event.budget?money(total-event.budget)+' over':money(event.budget-total)+' left'}</p></details>
+ {guidance.length>0&&<details className="work-details"><summary>Owner-approved options</summary>{guidance.map(g=><div key={g.id}><p>{g.title}</p><small>{g.count} of {g.population} sample events · {g.period}</small><button className="text-button" disabled={locked} onClick={()=>inspectGuide(g)}>Preview option</button></div>)}</details>}
+ <button className="button primary full" disabled={!event.briefConfirmed||!!issues.length||seats<event.guests||!placements.length} onClick={()=>save(true)}>Review quotation <ArrowRight size={15}/></button>
+ </aside></div>
+ {kiosk&&<Modal title="Item catalog" wide onClose={closeKiosk}><CatalogKiosk initialItem={kiosk.id} onAdd={add}/></Modal>}
+ {preview&&<Modal title="Preview catalog option" onClose={closePreview}><p>{preview.guide.title}</p><p>Revised total {money(totalLines(quoteLines(preview.plan)))}. Added items appear in your editable layout.</p><ul>{planChecks(event,preview.plan).map(c=><li key={c.label}>{c.label} · {c.pass?'Passed':'Needs review'}</li>)}</ul><div className="plan-actions"><button className="button secondary" onClick={closePreview}>Dismiss</button><button className="button primary" disabled={locked||preview.base!==placements||!planChecks(event,preview.plan).every(c=>c.pass)} onClick={()=>{commit(preview.plan);closePreview();notify('Option applied to draft. Review and save the layout.')}}>Apply to draft</button></div></Modal>}
+ </div>
+}

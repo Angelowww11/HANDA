@@ -1,0 +1,482 @@
+/* Final typography pass against the user's selected direction. */
+.main-content {
+  padding-left: 28px;
+  padding-right: 28px;
+}
+.topbar {
+  padding-left: 28px;
+  padding-right: 28px;
+}
+.workspace-label {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.topbar .badge {
+  font-size: 10px;
+}
+.today-label {
+  font-size: 12px;
+}
+.profile {
+  font-size: 12px;
+}
+.profile small {
+  font-size: 10px;
+}
+.brand {
+  padding-bottom: 33px;
+}
+.brand img {
+  width: 132px;
+  height: 132px;
+  margin-bottom: 17px;
+}
+.brand > strong {
+  font-size: 38px;
+  letter-spacing: 2px;
+}
+.brand > strong > span {
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0;
+  margin-top: 22px;
+  color: #d3d4cb;
+  max-width: 180px;
+}
+.brand-description {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  color: #adb4a3;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.7;
+  margin-top: 10px;
+}
+.nav-caption {
+  display: none;
+}
+.nav-item {
+  font-size: 14px;
+  min-height: 46px;
+  padding: 12px 13px;
+}
+.nav-item svg {
+  width: 20px;
+  height: 20px;
+}
+.sidebar nav {
+  gap: 7px;
+}
+.workspace-switch {
+  font-size: 12px;
+}
+.workspace-switch small {
+  font-size: 10px;
+}
+.reset-link {
+  font-size: 10px;
+}
+.sidebar-occasion {
+  display: none;
+}
+.sidebar-bottom {
+  padding-top: 20px;
+}
+.page-overview {
+  padding-top: 28px;
+}
+.page-overview .page-heading .eyebrow {
+  display: none;
+}
+.page-overview .page-heading h1 {
+  font-size: 60px;
+  letter-spacing: -1.9px;
+  margin-top: 0;
+}
+.page-overview .page-heading p {
+  font-size: 15px;
+  margin-top: 10px;
+}
+.page-overview .page-heading {
+  margin-bottom: 35px;
+}
+.page-overview .page-heading > .button {
+  font-size: 15px;
+  min-height: 50px;
+  padding: 13px 22px;
+  margin-top: 10px;
+}
+.overview-grid {
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 28px;
+}
+.hero {
+  height: 378px;
+}
+.hero-content {
+  padding: 36px 40px;
+}
+.hero-kicker {
+  font-size: 10px;
+}
+.hero h2 {
+  font-size: 52px;
+  line-height: 1;
+  margin: 20px 0 22px;
+}
+.hero h2 em {
+  font-size: 32px;
+  line-height: 1.2;
+}
+.hero-details {
+  font-size: 12px;
+  margin-bottom: 27px;
+}
+.hero .button {
+  font-size: 14px;
+  min-height: 45px;
+}
+.image-caption {
+  font-size: 8px;
+}
+.section-heading h2 {
+  font-size: 34px;
+}
+.section-heading .text-button {
+  font-size: 12px;
+}
+.event-table-head {
+  font-size: 10px;
+  padding: 12px 0;
+}
+.event-row {
+  min-height: 96px;
+}
+.event-name strong {
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.event-name small,
+.event-date small {
+  font-size: 12px;
+  margin-top: 5px;
+}
+.event-thumb {
+  width: 62px;
+  height: 56px;
+}
+.event-date {
+  font-size: 12px;
+}
+.event-row .badge {
+  font-size: 10px;
+}
+.event-table-head,
+.event-row {
+  grid-template-columns: minmax(210px, 1.45fr) minmax(120px, 0.8fr) minmax(135px, 1fr) 15px;
+  gap: 12px;
+}
+.calendar-heading {
+  margin-bottom: 20px;
+}
+.calendar-heading h3 {
+  font-size: 27px;
+}
+.calendar-grid {
+  gap: 5px 1px;
+}
+.calendar-grid > span,
+.calendar-grid > button {
+  height: 29px;
+  width: 29px;
+  font-size: 12px;
+}
+.calendar-grid .day-name {
+  font-size: 11px;
+}
+.calendar-note {
+  font-size: 11px;
+  padding: 19px 0;
+}
+.next-steps {
+  margin-top: 10px;
+  padding-top: 24px;
+}
+.next-steps > .eyebrow {
+  font-size: 9px;
+}
+.next-steps h2 {
+  font-size: 32px;
+  margin-top: 6px;
+}
+.step {
+  font-size: 12px;
+  padding: 14px 0;
+  gap: 11px;
+}
+.step-number {
+  height: 24px;
+  width: 24px;
+  font-size: 9px;
+}
+.concierge-note {
+  display: none;
+}
+.workspace-footer {
+  margin-top: 34px;
+  font-size: 10px;
+}
+.page-heading h1 {
+  font-size: 50px;
+}
+.page-heading p {
+  font-size: 14px;
+}
+.button {
+  font-size: 13px;
+}
+.text-button {
+  font-size: 12px;
+}
+.badge {
+  font-size: 11px;
+}
+.form-note {
+  color: #69725e;
+}
+.review-panel > p {
+  font-size: 13px;
+  color: #68765a;
+}
+.review-step strong {
+  font-size: 12px;
+}
+.review-step small {
+  font-size: 11px;
+  color: #68765a;
+}
+.review-panel .form-note {
+  font-size: 11px;
+}
+.review-status > span:first-child {
+  font-size: 11px;
+}
+.review-panel .button {
+  font-size: 12px;
+}
+.paper-header small {
+  font-size: 9px;
+}
+.paper-header p {
+  font-size: 10px;
+}
+.paper-meta span {
+  font-size: 9px;
+}
+.paper-meta strong {
+  font-size: 12px;
+}
+.quote-table {
+  font-size: 12px;
+}
+.quote-table th {
+  font-size: 10px;
+}
+.paper-notes p {
+  font-size: 11px;
+  color: #6f795f;
+}
+.paper-notes h4 {
+  font-size: 12px;
+}
+.terms p {
+  font-size: 12px;
+  color: #68765a;
+}
+.terms h3 {
+  font-size: 14px;
+}
+.agreement-summary small {
+  font-size: 10px;
+}
+.agreement-summary p {
+  font-size: 12px;
+}
+.agreement-lines > div {
+  font-size: 12px;
+}
+.signature-row small {
+  font-size: 10px;
+}
+.catalog-item strong {
+  font-size: 12px;
+}
+.catalog-item small {
+  font-size: 10px;
+}
+.catalog-panel > .form-note {
+  font-size: 10px;
+}
+.catalog-title span {
+  font-size: 9px;
+}
+.catalog-panel > select {
+  font-size: 12px;
+}
+.canvas-footer {
+  font-size: 11px;
+}
+.inspector .muted {
+  font-size: 12px;
+}
+.mini-quote > div {
+  font-size: 11px;
+}
+.inspector > .form-note {
+  font-size: 10px;
+}
+.metric-grid > div > span {
+  font-size: 12px;
+}
+.metric-grid > div > small {
+  font-size: 11px;
+  color: #707e60;
+}
+.reason-panel > p,
+.pair-panel > p {
+  font-size: 12px;
+  color: #6d7c5d;
+}
+.reason-panel > small,
+.pair-panel .form-note {
+  font-size: 11px;
+  color: #6d7c5d;
+}
+.reason-row > div:first-child {
+  font-size: 12px;
+}
+.pair-row strong {
+  font-size: 12px;
+}
+.pair-row small {
+  font-size: 11px;
+  color: #6d7c5d;
+}
+.method-panel > p,
+.method-panel dl {
+  font-size: 12px;
+  color: #667650;
+}
+.method-panel dd {
+  color: #667650;
+}
+.assistant-panel > p {
+  color: #667650;
+}
+.assistant-panel > .form-note {
+  font-size: 11px;
+}
+.prompt-chips button {
+  font-size: 12px;
+}
+.catalog-list > div > span {
+  font-size: 11px;
+}
+.profile-avatar {
+  font-size: 11px;
+}
+.page-overview .page-heading h1 {
+  font-family: Georgia, serif;
+  font-size: 52px;
+  font-weight: 600;
+  letter-spacing: -1.8px;
+}
+.page-overview .hero h2 {
+  font-family: Georgia, serif;
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 1.05;
+}
+.page-overview .hero h2 em {
+  font-family: inherit;
+  font-size: 46px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.05;
+}
+.hero-kicker {
+  display: none;
+}
+.hero-details {
+  flex-direction: column;
+  gap: 13px;
+  font-size: 17px;
+  font-family: Georgia, serif;
+  margin-bottom: 24px;
+}
+.hero-details svg {
+  width: 21px;
+  height: 21px;
+}
+.hero .button {
+  font-size: 16px;
+}
+.page-overview .section-heading h2 {
+  font-family: Georgia, serif;
+  font-size: 29px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+}
+.calendar-heading h3 {
+  font-family: Georgia, serif;
+  font-size: 23px;
+}
+.calendar-grid > span,
+.calendar-grid > button {
+  font-size: 13px;
+}
+.calendar-grid .day-name {
+  font-size: 12px;
+}
+.next-steps h2 {
+  font-family: Georgia, serif;
+  font-size: 27px;
+}
+.step {
+  font-size: 13px;
+}
+.event-name strong {
+  font-family: Georgia, serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+.event-date {
+  font-size: 13px;
+}
+.event-name small,
+.event-date small {
+  font-size: 12px;
+}
+.event-table-head {
+  font-size: 11px;
+}
+.nav-item {
+  font-size: 15px;
+}
+.brand img {
+  width: 146px;
+  height: 146px;
+}
+.brand > strong > span {
+  font-size: 13px;
+}
+.brand-description {
+  font-size: 12px;
+}
+.page-heading h1,
+.celebration h2,
+.event-name strong {
+  overflow-wrap: anywhere;
+}

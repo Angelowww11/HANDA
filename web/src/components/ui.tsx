@@ -1,0 +1,141 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { X, ArrowUpRight, ChevronDown } from 'lucide-react';
+import type { EventRecord } from '../domain/types';
+export function Badge({ children, tone = 'gold' }: { children: ReactNode; tone?: string }) {
+  return <span className={`badge ${tone}`}>{children}</span>;
+}
+export function PageHeading({
+  eyebrow,
+  title,
+  description,
+  action,
+}: {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="page-heading">
+      <div>
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+export function EventSelect({
+  events,
+  id,
+  onChange,
+}: {
+  events: EventRecord[];
+  id: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <label className="event-select">
+      <span className="sr-only">Selected event</span>
+      <select value={id} onChange={(e) => onChange(e.target.value)}>
+        {events.map((e) => (
+          <option key={e.id} value={e.id}>
+            {e.name}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={16} />
+    </label>
+  );
+}
+export function Empty({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="empty">
+      <div className="empty-mark">
+        <ArrowUpRight size={28} />
+      </div>
+      <h2>{title}</h2>
+      <p>{description}</p>
+      {action}
+    </div>
+  );
+}
+export function Modal({
+  title,
+  children,
+  onClose,
+  wide = false,
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement;
+    const panel = ref.current;
+    const first = panel?.querySelector<HTMLElement>('input,button,select,textarea');
+    first?.focus();
+    const handle = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab') {
+        const nodes = Array.from(
+          panel?.querySelectorAll<HTMLElement>(
+            'button:not([disabled]),input,select,textarea,a[href]',
+          ) || [],
+        );
+        const first = nodes[0],
+          last = nodes.at(-1);
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', handle);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handle);
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
+  }, [onClose]);
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`modal ${wide ? 'wide' : ''}`}
+      >
+        <div className="modal-title">
+          <h2>{title}</h2>
+          <button className="icon-button" aria-label="Close dialog" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

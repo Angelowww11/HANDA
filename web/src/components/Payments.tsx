@@ -1,0 +1,194 @@
+import { useState } from 'react';
+import { Check, Plus, Receipt, ArrowRight } from 'lucide-react';
+import { Badge, Empty, PageHeading } from './ui';
+import { money, dateLabel, verifiedPayments } from '../domain/engine';
+import type { EventRecord, Payment, Role } from '../domain/types';
+export function Payments({
+  event,
+  role,
+  onUpdate,
+  notify,
+  onAgreement,
+}: {
+  event: EventRecord;
+  role: Role;
+  onUpdate: (e: EventRecord, m: string) => void;
+  notify: (m: string) => void;
+  onAgreement: () => void;
+}) {
+  const [amount, setAmount] = useState('');
+  const [reference, setReference] = useState('');
+  const [type, setType] = useState<Payment['type']>('Reservation fee');
+  const signed = event.agreement?.ownerSigned && event.agreement.customerSigned;
+  const total = event.agreement?.quote.total || 0;
+  const paid = verifiedPayments(event);
+  const pending = event.payments.filter((p) => !p.verified).reduce((s, p) => s + p.amount, 0);
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0 || value > total - paid)
+      return notify('Enter an amount greater than zero and within the outstanding balance.');
+    if (event.payments.some((p) => p.reference.toLowerCase() === reference.trim().toLowerCase()))
+      return notify('That reference is already recorded. Use a unique reference.');
+    onUpdate(
+      {
+        ...event,
+        payments: [
+          {
+            id: crypto.randomUUID(),
+            amount: value,
+            reference: reference.trim(),
+            type,
+            verified: false,
+            date: new Date().toISOString().slice(0, 10),
+          },
+          ...event.payments,
+        ],
+      },
+      'Sample payment recorded. Owner verification is pending.',
+    );
+    setAmount('');
+    setReference('');
+  }
+  return (
+    <>
+      <PageHeading
+        eyebrow="PAYMENTS & RECORDS"
+        title="Every payment, in view."
+        description={`A separate record of the payments for ${event.name}.`}
+        action={<Badge tone="neutral">Recordkeeping demo</Badge>}
+      />
+      {!signed ? (
+        <Empty
+          title="Confirm the details first."
+          description="Confirm the agreement in both workspaces to start a sample payment record. No money moves through this prototype."
+          action={
+            <button className="button primary" onClick={onAgreement}>
+              Open agreement
+              <ArrowRight size={16} />
+            </button>
+          }
+        />
+      ) : (
+        <>
+          <div className="metric-grid payment-metrics">
+            <div>
+              <span>Agreed amount</span>
+              <strong>{money(total)}</strong>
+              <small>Agreement V{event.agreement!.version}</small>
+            </div>
+            <div>
+              <span>Verified payments</span>
+              <strong>{money(paid)}</strong>
+              <small>{event.payments.filter((p) => p.verified).length} verified entries</small>
+            </div>
+            <div>
+              <span>Outstanding balance</span>
+              <strong>{money(Math.max(0, total - paid))}</strong>
+              <small>{money(pending)} awaiting verification</small>
+            </div>
+          </div>
+          <div className="document-layout">
+            <section className="surface ledger">
+              <div className="section-heading">
+                <h2>Payment history</h2>
+                <Receipt size={21} />
+              </div>
+              {!event.payments.length ? (
+                <p className="quiet-empty">
+                  No payments recorded yet. Add a sample entry to try the verification flow.
+                </p>
+              ) : (
+                event.payments.map((p) => (
+                  <div className="payment-entry" key={p.id}>
+                    <div>
+                      <strong>{p.type}</strong>
+                      <small>
+                        {dateLabel(p.date)} · Ref. {p.reference}
+                      </small>
+                    </div>
+                    <div>
+                      <strong>{money(p.amount)}</strong>
+                      <Badge tone={p.verified ? 'green' : 'gold'}>
+                        {p.verified ? 'Verified' : 'Pending'}
+                      </Badge>
+                    </div>
+                    {role === 'owner' && !p.verified && (
+                      <button
+                        className="button secondary small"
+                        onClick={() => {
+                          if (p.amount > total - verifiedPayments(event))
+                            return notify(
+                              'This entry exceeds the remaining balance. Leave it unverified.',
+                            );
+                          onUpdate(
+                            {
+                              ...event,
+                              payments: event.payments.map((x) =>
+                                x.id === p.id ? { ...x, verified: true } : x,
+                              ),
+                            },
+                            'Sample payment verified by the owner.',
+                          );
+                        }}
+                      >
+                        Verify
+                        <Check size={14} />
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </section>
+            <aside className="review-panel">
+              <h2>Record a payment</h2>
+              <p>Use a sample amount and reference to try the workflow.</p>
+              <form onSubmit={submit}>
+                <label>
+                  Payment type
+                  <select value={type} onChange={(e) => setType(e.target.value as Payment['type'])}>
+                    <option>Reservation fee</option>
+                    <option>Installment</option>
+                    <option>Balance</option>
+                  </select>
+                </label>
+                <label>
+                  Amount (₱)
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    max={Math.max(0, total - paid)}
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="5,000"
+                    required
+                  />
+                </label>
+                <label>
+                  Sample reference
+                  <input
+                    value={reference}
+                    onChange={(e) => setReference(e.target.value)}
+                    minLength={3}
+                    maxLength={80}
+                    placeholder="DEMO-001"
+                    required
+                  />
+                </label>
+                <button className="button primary full" disabled={paid >= total}>
+                  <Plus size={16} />
+                  Record sample payment
+                </button>
+              </form>
+              <p className="form-note">
+                Entries are stored in this browser. No payment provider, real receipt, or bank
+                verification is connected.
+              </p>
+            </aside>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

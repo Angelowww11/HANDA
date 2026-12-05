@@ -1,0 +1,95 @@
+# HANDA prototype review
+
+final result: passed
+
+Reviewed November 17–19, 2026. Acceptance covers the requested local prototype, not production readiness.
+
+## Findings
+
+No actionable P0, P1 or P2 findings remain in the reviewed prototype flows. The design preserves the selected option’s overall composition and event-management character, with the user’s requested flat surfaces. It is not a pixel-identical reproduction; accepted differences are listed below.
+
+## Visual evidence and normalization
+
+- Source: [selected option 1](design/selected-direction.png), 1487 × 1058 pixels.
+- Implementation: [final desktop](design/prototype-preview.jpg), 1425 × 1013 pixels, from `http://127.0.0.1:5173/#overview` in the in-app browser.
+- Desktop CSS viewport: 1440 × 1024; reported device pixel ratio approximately 1. The vertical scrollbar leaves a 1425-pixel document width. Browser capture output is 1425 × 1013; this small capture-size difference is accounted for before comparison.
+- Full comparison: [source left, implementation right](design/comparison-final.jpg). Source resized to the exact implementation capture dimensions, without adding device frames or browser chrome.
+- Focused comparisons: [heading, hero and calendar](design/comparison-heading-hero.jpg), crop `(220, 90, 1400, 620)` of each normalized image; [event rows and next steps](design/comparison-table.jpg), crop `(220, 620, 1400, 1005)`.
+- Each comparison was inspected with both images in the same image input. Full composition and readable focused regions were reviewed separately.
+- State: customer workspace, Overview, original three sample events, Maya & Luis selected, November 2026 calendar. The mock shows illustrative task/progress states; the implementation shows its actual stored workflow state. The demo date is fixed at November 17 to keep the fictional scenario reproducible.
+- Mobile: [final overview](design/prototype-mobile.jpg), CSS viewport 390 × 844; capture 375 × 811. Document width 375, with no horizontal page overflow. This is a responsive adaptation; there is no separate selected mobile mock.
+- Tablet: CSS viewport 1024 × 900, capture `qa/overview-tablet.jpg` at 1009 × 887, inspected before the final typography-only refinement. Final desktop and mobile were recaptured after that refinement.
+
+## Comparison history
+
+| Priority | Earlier finding and impact | Fix | Post-fix evidence |
+| --- | --- | --- | --- |
+| P2 | First desktop pass had undersized headings and hero text, weakening the reference’s hierarchy. | Increased headline and hero typography, then used Georgia for the overview’s broader serif forms and stronger optical weight. | `qa/overview-desktop-v1.jpg`, `qa/overview-desktop-v2.jpg`, final full and focused comparisons above. |
+| P2 | The supplied square logo showed a white perimeter against the charcoal sidebar. | Preserved the original asset and applied a circular display mask inside its white margin. | Final desktop screenshot; the original logo remains in `web/public/images/albertos-logo.png`. |
+| P2 | The mobile quotation table widened its parent and could push controls outside the viewport. | Added minimum-width containment to document-layout children and a named horizontal table scrolling region. | `qa/quotation-mobile-fixed.jpg`; mobile document width measured 375 within a 390-pixel viewport. |
+| P2 | The mobile navigation needed reliable keyboard containment and focus restoration. | Added focus trapping, inert background content, Escape dismissal and return focus to the opener. | Keyboard checks: Shift+Tab wraps, Escape closes and restores focus; browser state verified. |
+| P2 | The final display font caused unnecessary three-line mobile headline wrapping and squeezed the event-list action. | Removed the mobile headline width constraint, adjusted the section-heading size and prevented action-label wrapping. | `qa/overview-mobile-before-type-fix.jpg` versus the final mobile screenshot above. |
+
+An incomplete mobile capture from the earlier session was discarded and replaced by a clean November 19 capture after reloading and returning to the top of the page. It is not used as acceptance evidence.
+
+## Required fidelity surfaces
+
+| Surface | Result |
+| --- | --- |
+| Fonts and typography | Georgia gives the overview headline, hero and event names the intended serif character. Cormorant Garamond remains in other display contexts; DM Sans handles controls and supporting text. Fonts load locally where bundled. Desktop hierarchy and two-line mobile headline were inspected. Supporting text is smaller than the mock, an accepted compact workspace treatment; no critical text is clipped. |
+| Spacing and layout | Charcoal sidebar, broad ivory workspace, primary banquet hero, right calendar/tasks and event rows retain the source’s proportions and alignment. Responsive layouts stack these regions; the sidebar becomes a keyboard-managed menu. Buttons and panels use flat fills, small radii and simple separators. |
+| Colors and tokens | Ivory, charcoal and muted gold are consistent with the business logo. Source button sheen and gold edge effects are intentionally removed at the user’s request. No gradient, box-shadow or text-shadow declarations occur in the application CSS. State labels include words rather than relying only on color. |
+| Image quality and assets | Original supplied business logo is used, not redrawn. The generated banquet image matches the ivory/gold floral direction and remains sharp at its rendered size. It is explicitly identified as illustrative venue imagery. Lucide supplies standard interface icons. No screenshot is substituted for live UI. |
+| Copy and content | Event, brief, design, quote, agreement and payment language reflects the supplied HANDA workflows. Real stored progress replaces the mock’s arbitrary progress dots. Demo roles and nonbinding confirmations are labeled. No API-provider configuration or secrets are exposed in customer flows. |
+
+## Accepted differences and follow-up polish
+
+- Flat solid buttons replace the mock’s shaded buttons, as explicitly requested.
+- The exact original logo takes precedence over the mock’s generated rendition.
+- The generated hero is a new banquet scene in the selected art direction, rather than an identical photo.
+- Date and guest count share one table column; textual workflow status replaces the decorative progress track. The table still conveys the same event information and opens the selected event.
+- Next steps link to actual workflow stages. Payments and owner analytics extend the initial mock to support the documented system.
+- P3: All three sample event rows currently reuse the illustrative banquet image. Distinct owner-approved event photos would make them easier to identify visually.
+- P3: Supporting text and calendar labels can be brought closer to the mock’s larger sizing in a future visual iteration. Current controls remain readable and usable at the tested sizes.
+
+## Functional and accessibility checks
+
+Verified in the rendered browser, in addition to the automated domain tests:
+
+- Create an event, validate brief fields, edit details, switch events, search, clear filters and use empty results.
+- Navigate the calendar by month and date, and open the matching celebration.
+- Add two round dining sets to the 80-seat seed layout, use undo/redo, save 100 seats and reload the saved layout. Inspect desktop and mobile planners.
+- Generate the PHP 45,500 sample quote; separately approve it as owner and accept as customer. Export a readable one-page sample PDF and inspect the total.
+- Prepare an agreement and confirm it in both demo workspaces. Add one PHP 1,200 cake display, review and accept the amendment. Active design, quote and agreement move to PHP 46,700 while the original PHP 45,500 baseline remains preserved.
+- Record PHP 5,000 as pending: balance does not change. Verify as owner: outstanding balance becomes PHP 41,700.
+- Filter owner reports, inspect chart data and export CSV. Full sample sales are PHP 970,500 across 18 completed events; margin uses only the 17 records with known actual costs. November filtering recomputes the denominators.
+- Exercise the scripted planning companion with the selected event’s guest count.
+- Check mobile navigation focus wrapping, Escape dismissal and focus restoration. Inspect responsive overview, planner and quotation screens; confirm no horizontal page overflow.
+- Reset test data and return to the original three fictional events before handoff.
+
+Additional local screenshots are retained in `qa/`: planner desktop/mobile, mobile quotation, payments, analytics and rendered PDF. The `qa/` directory is intentionally ignored by Git; the final reference, preview and comparison evidence above are retained under `design/`.
+
+## Build and runtime checks
+
+- `npm test`: 12 domain tests passed, including geometry, quote conformance, stale versions, immutable baselines, amendment validation, payment verification, saved-data validation and reporting denominators.
+- `npm run build`: TypeScript check and production build passed. Planner, PDF and reports are loaded separately.
+- `npm run test:sites`: 4 hosting-worker and packaging checks passed.
+- Browser checks during the primary workflow produced no application warnings or errors. The final log inspection contained one Vite development-websocket connection error from the interrupted preview session (`2026-11-18T16:09:18Z`). The preview server was restarted, HTTP returned 200, and the page reloaded and rendered correctly. This development reconnect message did not prevent the tested local interactions; it is recorded rather than represented as an empty console.
+- Local preview is running and the browser tab is retained. No external deployment or GitHub push was performed.
+
+## Scope and residual test gaps
+
+This review does not establish production authentication, database isolation, concurrency, real payment collection, legal signature validity, live inventory or AI quality. Those integrations are deliberately absent and are specified in [the architecture](docs/architecture.md). Browser storage is local to one browser; prices and reports are fictional. The complete automated and manual checks apply to this prototype, not all future server implementations.
+
+No open decision blocks the prototype handoff.
+
+## Implementation checklist
+
+- [x] Selected source and final implementation opened and compared together.
+- [x] Full view and focused regions inspected; all five fidelity surfaces reviewed.
+- [x] Actionable P0/P1/P2 findings fixed and recaptured.
+- [x] Desktop, tablet and mobile layouts inspected, with final desktop/mobile evidence retained.
+- [x] Main workflow, stored state and sample exports checked.
+- [x] TypeScript/build and all 16 automated checks passed.
+- [x] Production boundaries and future architecture documented.
+- [x] Original sample workspace restored and local preview left available.
