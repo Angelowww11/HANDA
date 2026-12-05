@@ -6,18 +6,20 @@ HANDA connects event requests, room layouts, quotations, agreements, receipts an
 
 ## Explore the studio
 
-1. Open **Design studio** for Maya & Luis.
-2. Select **Round dining set**.
-3. Choose a fabric finish.
-4. Set the quantity to two.
-5. Select **Add to floor plan**.
-6. Select **Save layout**.
+1. Open **Create an event** to enter the details, exact colors and reference pictures on a full page.
+2. Open **Design studio** for Maya & Luis.
+3. Select **Round dining set**.
+4. Choose a fabric finish.
+5. Set the quantity to two.
+6. Select **Add to floor plan**.
+7. Right-click a placed item to rotate, duplicate, remove or recolor it. Tap an item on a touch screen.
+8. Select **Save layout**.
 
 The starting plan seats 80 of 100 guests. Two round dining sets add 20 seats. The updated sample quotation totals ₱45,500.
 
 Use **Advanced tools** for grid spacing, snapping, free rotation, exact coordinates, measuring, panning and display units. Use **Materials to prepare** for included chairs, linen sizes, curtain panels and stage decks.
 
-Open **Design board** to describe an event in English or Filipino. Each result identifies its catalog item. A reference image stays in the browser. Reviewed tags help the local search.
+Open **Design board** to choose a sample style idea or describe an event in English or Filipino. Each result identifies its catalog item. Up to five reference pictures stay in this browser and reappear after a reload. Reviewed tags help the local search. Sample style ideas do not claim to use historical customer records.
 
 ## Explore the owner workspace
 
@@ -31,7 +33,7 @@ Select **Owner workspace** in the navigation. On a phone, open the navigation me
 | Item patterns | Which accepted items appeared together? How often did customers use reviewed guidance? |
 | Cost scenario | Can a change fit the room, inventory, budget and sample pricing rules? |
 
-The sample archive includes 18 completed events and 30 inquiries. The three starting workspace events also enter the inquiry report. New delivery records enter completed-event reports.
+The owner review tasks appear before the detailed reports. The sample archive includes 18 completed events and 30 inquiries. The three starting workspace events also enter the inquiry report. New delivery records enter completed-event reports.
 
 ## Booking workflow
 

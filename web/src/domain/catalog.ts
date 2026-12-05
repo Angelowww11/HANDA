@@ -11,6 +11,12 @@ export const finishes = {
   Sage: '#a4b69d',
   Blush: '#d7b1a6',
   Champagne: '#d2ba8a',
+  Terracotta: '#b8755b',
+  'Dusty Rose': '#c88791',
+  'Dusty Blue': '#8298ad',
+  Forest: '#557362',
+  Bordeaux: '#844e5d',
+  Midnight: '#47566e',
 } as const;
 export type Finish = keyof typeof finishes;
 export const sources = {

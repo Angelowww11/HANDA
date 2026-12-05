@@ -52,8 +52,10 @@ test('the drawing canvas snaps a dragged table and rotates it with the on-canvas
     await page.mouse.move(c.x + Math.sin(a) * radius, c.y - Math.cos(a) * radius);
   }
   await page.mouse.up();
+  await expect
+    .poll(async () => Number(await page.getByLabel('Rotation (degrees)').inputValue()))
+    .toBeGreaterThan(80);
   const rotation = Number(await page.getByLabel('Rotation (degrees)').inputValue());
-  expect(rotation).toBeGreaterThan(80);
   expect(rotation).toBeLessThan(100);
   await open(page, 'Save layout');
   await page.reload();

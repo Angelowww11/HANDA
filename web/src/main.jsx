@@ -13,6 +13,7 @@ import './responsive.css';
 import './mobile-refinements.css';
 import './workspace.css';
 import './owner.css';
+import './event-refresh.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

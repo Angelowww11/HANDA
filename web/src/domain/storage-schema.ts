@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { catalog } from './catalog';
+import { finishes } from './catalog';
+const finishNames = Object.keys(finishes) as [keyof typeof finishes, ...(keyof typeof finishes)[]];
 const positive = z.number().finite().nonnegative();
 const placement = z.object({
   id: z.string().min(1),
@@ -7,7 +9,7 @@ const placement = z.object({
   x: z.number().finite(),
   y: z.number().finite(),
   rotation: z.number().finite(),
-  finish: z.enum(['Ivory', 'Sage', 'Blush', 'Champagne']).optional(),
+  finish: z.enum(finishNames).optional(),
   legacyFootprint: z.boolean().optional(),
 });
 const zones = z
@@ -112,6 +114,11 @@ const event = z.object({
   designRequest: z.string().optional(),
   requestReviewed: z.string().optional(),
   referenceTags: z.string().optional(),
+  referenceNotes: z.string().optional(),
+  contactName: z.string().optional(),
+  contactEmail: z.string().optional(),
+  contactPhone: z.string().optional(),
+  contactConsent: z.boolean().optional(),
   reservation: z
     .object({
       date: z.iso.date(),
@@ -196,7 +203,7 @@ const guidanceSchema = z.object({
   state: z.enum(['Published', 'Rejected', 'Withdrawn']).optional(),
   sources: z.array(z.string()).optional(),
   basis: z.string().optional(),
-  finish: z.enum(['Ivory', 'Sage', 'Blush', 'Champagne']).optional(),
+  finish: z.enum(finishNames).optional(),
 });
 export const workspaceSchema = z.object({
   schema: z.literal(1),

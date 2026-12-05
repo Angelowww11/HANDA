@@ -32,9 +32,11 @@ import { Studio } from './components/Studio';
 import { Quotes } from './components/Quotes';
 import { Agreements } from './components/Agreements';
 import { Payments } from './components/Payments';
-import { EventForm } from './components/EventForm';
+import { OccasionArtwork } from './components/OccasionArtwork';
+import { CreateEventPage } from './components/CreateEventPage';
 import { Badge, Empty, EventSelect, Modal, PageHeading } from './components/ui';
 import { localRepository } from './services/repository';
+import { clearReferencePhotos } from './services/referencePhotos';
 import { dateLabel, statusLabel } from './domain/engine';
 import type { EventRecord, View } from './domain/types';
 const Analytics = lazy(() => import('./components/Analytics'));
@@ -49,6 +51,7 @@ const navigation = [
 const views = new Set<View>([
   'overview',
   'events',
+  'create',
   'studio',
   'quotes',
   'agreements',
@@ -91,7 +94,7 @@ function Workspace() {
   const [view, setView] = useState<View>(() =>
     views.has(location.hash.slice(1) as View) ? (location.hash.slice(1) as View) : 'overview',
   );
-  const [modal, setModal] = useState<'new' | 'activity' | 'reset' | 'features' | null>(null);
+  const [modal, setModal] = useState<'activity' | 'reset' | 'features' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [storageError, setStorageError] = useState(false);
@@ -300,7 +303,9 @@ function Workspace() {
             <Badge tone="neutral">Prototype</Badge>
           </div>
           <div className="topbar-right">
-            <span className="today-label">Demo calendar · Nov 17, 2026</span>
+            <span className="today-label">
+              Today · {new Date().toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric' })}
+            </span>
             <button
               className="icon-button notification-button"
               aria-label="View event activity"
@@ -348,7 +353,7 @@ function Workspace() {
               events={state.events}
               event={event}
               onNavigate={navigate}
-              onCreate={() => setModal('new')}
+              onCreate={() => navigate('create')}
             />
           )}
           {activeView === 'events' && (
@@ -358,7 +363,7 @@ function Workspace() {
                 title="Your celebrations, together."
                 description="A place for every occasion and everything that makes it yours."
                 action={
-                  <button className="button primary" onClick={() => setModal('new')}>
+                  <button className="button primary" onClick={() => navigate('create')}>
                     <Plus size={17} />
                     Create an event
                   </button>
@@ -412,7 +417,7 @@ function Workspace() {
                         onClick={() => navigate('studio', e.id)}
                         aria-label={`Open ${e.name}`}
                       >
-                        <img src="./images/wedding-hero.png" alt="Illustrative banquet setting" />
+                        <OccasionArtwork type={e.type} />
                         <span>{e.type}</span>
                       </button>
                       <div className="celebration-content">
@@ -449,6 +454,16 @@ function Workspace() {
               onUpdate={update}
               onQuote={() => navigate('quotes')}
               notify={notify}
+            />
+          )}
+          {activeView === 'create' && (
+            <CreateEventPage
+              onCancel={() => navigate('events')}
+              onSave={(created) => {
+                setState((s) => ({ ...s, events: [created, ...s.events], selectedId: created.id }));
+                navigate('studio');
+                notify('Your event is ready. Start designing the space.');
+              }}
             />
           )}
           {activeView === 'quotes' && (
@@ -526,20 +541,6 @@ function Workspace() {
           <WorkflowGuide />
         </Modal>
       )}
-      {modal === 'new' && (
-        <Modal title="A new celebration" wide onClose={closeModal}>
-          <p className="modal-intro">Tell us a little about the occasion you’re imagining.</p>
-          <EventForm
-            isNew
-            onSave={(e) => {
-              setState((s) => ({ ...s, events: [e, ...s.events], selectedId: e.id }));
-              closeModal();
-              navigate('studio');
-              notify('Your celebration is ready. Start designing your space.');
-            }}
-          />
-        </Modal>
-      )}
       {modal === 'activity' && (
         <Modal title="Event activity" onClose={closeModal}>
           <p className="modal-intro">Recent updates for {event.name}</p>
@@ -580,7 +581,13 @@ function Workspace() {
             </button>
             <button
               className="button dark"
-              onClick={() => {
+              onClick={async () => {
+                try {
+                  await clearReferencePhotos();
+                } catch {
+                  notify('The browser could not clear saved pictures.');
+                  return;
+                }
                 setState(localRepository.reset());
                 closeModal();
                 navigate('overview');

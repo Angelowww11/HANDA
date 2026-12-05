@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { Badge, PageHeading } from './ui';
+import { OccasionArtwork } from './OccasionArtwork';
 import { dateLabel, statusLabel, quoteCurrent } from '../domain/engine';
 import type { EventRecord, View } from '../domain/types';
 type Props = {
@@ -19,8 +20,11 @@ type Props = {
   onCreate: () => void;
 };
 export function Overview({ events, event, onNavigate, onCreate }: Props) {
-  const [month, setMonth] = useState(new Date(2026, 10, 1));
-  const [day, setDay] = useState(17);
+  const [month, setMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
+  const [day, setDay] = useState(() => new Date().getDate());
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const start = month.getDay();
   const matching = events.filter(
@@ -101,7 +105,7 @@ export function Overview({ events, event, onNavigate, onCreate }: Props) {
               <button className="event-row" key={e.id} onClick={() => onNavigate('studio', e.id)}>
                 <div className="event-name">
                   <div className={`event-thumb thumb-${i % 3}`}>
-                    <img src="./images/wedding-hero.png" alt="" />
+                    <OccasionArtwork type={e.type} />
                   </div>
                   <div>
                     <strong>{e.name}</strong>

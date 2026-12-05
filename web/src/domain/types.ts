@@ -1,13 +1,23 @@
 export type Role = 'customer' | 'owner';
 export type View =
-  'overview' | 'events' | 'studio' | 'quotes' | 'agreements' | 'analytics' | 'payments';
+  'overview' | 'events' | 'create' | 'studio' | 'quotes' | 'agreements' | 'analytics' | 'payments';
 export type Placement = {
   id: string;
   itemId: string;
   x: number;
   y: number;
   rotation: number;
-  finish?: 'Ivory' | 'Sage' | 'Blush' | 'Champagne';
+  finish?:
+    | 'Ivory'
+    | 'Sage'
+    | 'Blush'
+    | 'Champagne'
+    | 'Terracotta'
+    | 'Dusty Rose'
+    | 'Dusty Blue'
+    | 'Forest'
+    | 'Bordeaux'
+    | 'Midnight';
   legacyFootprint?: boolean;
 };
 export type RoomZone = {
@@ -147,6 +157,11 @@ export type EventRecord = {
   designRequest?: string;
   requestReviewed?: string;
   referenceTags?: string;
+  referenceNotes?: string;
+  contactName?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  contactConsent?: boolean;
   reservation?: {
     date: string;
     venue: string;

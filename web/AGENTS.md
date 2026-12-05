@@ -2,6 +2,8 @@
 
 User decisions: implement design 1 from `../design/selected-direction.png`. Keep all UI surfaces flat and solid. Never add decorative box shadows, inset shadows, gradients, bevels, glossy rims, or gold edge highlights. Use the supplied Alberto’s logo unchanged. Functional AI features must remain clearly labeled demos until server-side integrations are deliberately added. Keep payment verification separate from agreement confirmation.
 
+Later design feedback: use richer event colors without strong saturation. Keep rotation, duplication, removal, and fabric colors near selected floor items through a right-click menu. Show event creation on a full page, with pictures and customer preferences. Make recommendations visible as clearly labeled sample catalog ideas until the owner publishes verified guidance. Put owner review tasks before detailed reports.
+
 Run the local server yourself and open the preview in the browser available to this environment. Do not give the user server-start instructions when you can run it.
 
 Before making substantial visual changes, use the Product Design plugin's `get-context` skill when the visual source is unclear or no longer matches the current goal. When the user gives durable prototype-specific design feedback, preferences, or decisions, record them in `AGENTS.md`.

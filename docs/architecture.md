@@ -2,11 +2,12 @@
 
 ## Current application
 
-GitHub Pages serves the React and TypeScript application. The browser saves a versioned workspace locally. The application requires no AI credentials.
+GitHub Pages serves the React and TypeScript application. The browser saves a versioned workspace locally. IndexedDB stores up to five reference pictures for each event in the same browser. The application requires no AI credentials.
 
 ```mermaid
 flowchart LR
- Customer[Customer workspace] --> Studio[Brief and measured studio]
+ Customer[Customer workspace] --> Brief[Full-page brief and private local pictures]
+ Brief --> Studio[Measured studio and style ideas]
  Studio --> Catalog[Catalog, materials and retrieval]
  Studio --> Rules[Geometry, inventory and pricing]
  Rules --> Quote[Versioned quotation and PDF]
@@ -19,7 +20,7 @@ flowchart LR
  Options --> Studio
 ```
 
-The catalog defines full-size furniture, included materials and source references. The geometry module checks circles and rotated rectangles against other objects, room boundaries and restricted areas. The same furniture drawing appears in the catalog, editor and PDF.
+The catalog defines full-size furniture, included materials and source references. The geometry module checks circles and rotated rectangles against other objects, room boundaries and restricted areas. The same furniture drawing appears in the catalog, editor and PDF. The right-click item menu updates the same draft state as the advanced controls. The canvas waits for a positive visible width before it draws.
 
 The local reporting module combines fictional archive records with events completed in this browser. It keeps inquiry dates, completion dates and receipt dates separate. The owner can follow a pattern back to its sample event references.
 
@@ -55,7 +56,8 @@ Keep the React components and pure domain functions whether the host remains Vit
 | --- | --- | --- |
 | `catalog.ts`, `inventory.ts`, `geometry.ts`, `planning.ts` | Catalog dimensions, material counts, shared stock, rotated footprints and scenario rules | Version owner-approved stock, prices, venue restrictions and policies |
 | `RoomCanvas`, `FloorPlanner`, `CatalogKiosk` | Physical drawing, optional precision controls, selections, finishes and draft history | Save authenticated design revisions |
-| `DesignBoard`, `assistant.ts`, `requests.ts` | Evidence-backed local retrieval, manual tags, photo preview and owner review | Connect text and image providers, private evidence and permission-filtered vector search |
+| `CreateEventPage`, `EventForm`, `referencePhotos.ts` | Full-page brief, contact consent, exact color preferences, restrictions and browser-only reference pictures | Store consented files privately, with authorized access, retention rules and validated uploads |
+| `DesignBoard`, `inspiration.ts`, `assistant.ts`, `requests.ts` | Catalog-based sample style ideas, local retrieval, manual tags, saved pictures and owner review | Connect text and image providers, private evidence and permission-filtered vector search |
 | `engine.ts`, `Quotes`, `Agreements`, `pdf.ts` | Freeze quote details, validate scope, track confirmations, calculate accepted additions and credits | Persist each immutable version, hash documents and apply transactions with idempotency keys |
 | `Payments`, `reservations.ts` | Record receipt references, verify balances and manage a separate date hold | Connect payment evidence, settlement, booking locks and official receipts |
 | `Closeout`, `reporting.ts` | Compare signed, accepted and observed setups with owner evidence and actual costs | Store protected evidence and verified completion records |

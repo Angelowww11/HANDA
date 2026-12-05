@@ -1,9 +1,15 @@
-import { useState, useEffect } from 'react';
-import { ArrowRight, Search, BookOpen } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { ArrowRight, Search, BookOpen, Trash2 } from 'lucide-react';
+import { sampleIdeas } from '../domain/inspiration';
 import { suggestedFinish } from '../domain/requests';
 import { explainRequest } from '../services/assistant';
 import { finishes, materialList } from '../domain/catalog';
 import { money } from '../domain/engine';
+import {
+  addReferencePhotos,
+  listReferencePhotos,
+  removeReferencePhoto,
+} from '../services/referencePhotos';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
 export function DesignBoard({
   event,
@@ -23,15 +29,34 @@ export function DesignBoard({
   const [request, setRequest] = useState(event.designRequest ?? ''),
     [searched, setSearched] = useState(event.designRequest ?? '');
   const [tags, setTags] = useState(event.referenceTags ?? '');
-  const [photo, setPhoto] = useState(''),
-    [error, setError] = useState(''),
+  const [error, setError] = useState(''),
     [consent, setConsent] = useState(false);
-  useEffect(
-    () => () => {
-      if (photo) URL.revokeObjectURL(photo);
-    },
-    [photo],
+  const [savedPictures, setSavedPictures] = useState<{ id: string; name: string; url: string }[]>(
+    [],
   );
+  const savedUrls = useRef<string[]>([]);
+  const mounted = useRef(false);
+  async function refreshPictures() {
+    const records = await listReferencePhotos(event.id);
+    if (!mounted.current) return;
+    const next = records.map((record) => ({
+      id: record.id,
+      name: record.name,
+      url: URL.createObjectURL(record.blob),
+    }));
+    savedUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    savedUrls.current = next.map((picture) => picture.url);
+    setSavedPictures(next);
+  }
+  useEffect(() => {
+    mounted.current = true;
+    refreshPictures().catch(() => setError('Saved pictures are unavailable in this browser.'));
+    return () => {
+      mounted.current = false;
+      savedUrls.current.forEach((url) => URL.revokeObjectURL(url));
+      savedUrls.current = [];
+    };
+  }, [event.id]);
   const result = searched
     ? explainRequest(searched + ' ' + (event.referenceTags ?? ''), event, guidance)
     : null;
@@ -41,9 +66,26 @@ export function DesignBoard({
         <span className="eyebrow">DESIGN REQUEST</span>
         <h2>Describe your celebration</h2>
         <p>
-          Describe the furniture, fabric and colors you want. Search the sample catalog for matching
-          items and material guides.
+          Describe the furniture, fabric and colors you want. Start with an idea or write your own.
         </p>
+        <div className="mood-ideas" aria-label="Sample style ideas">
+          {sampleIdeas.map((idea) => (
+            <button
+              key={idea.title}
+              onClick={() => {
+                setRequest(idea.request);
+                setSearched(idea.request);
+              }}
+            >
+              <i style={{ backgroundColor: finishes[idea.finish ?? 'Ivory'] }} />
+              <strong>{idea.title}</strong>
+              <small>{idea.description}</small>
+              <span>
+                See matching items <ArrowRight size={13} />
+              </span>
+            </button>
+          ))}
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -122,7 +164,7 @@ export function DesignBoard({
         )}
         {result && (
           <div className="retrieval-results" aria-live="polite">
-            <small>Catalog search · local retrieval demo</small>
+            <small>Matches from the sample catalog</small>
             <p>{result.text}</p>
             {result.items.map((i) => (
               <div className="catalog-match" key={i.id}>
@@ -158,45 +200,82 @@ export function DesignBoard({
             ))}
           </div>
         )}
-        <details className="work-details">
-          <summary>Reference image and confirmed tags</summary>
+        <details className="work-details" open>
+          <summary>Your reference pictures and style words</summary>
           <p>
-            Choose a sample photo that you have permission to use. The preview lasts until you leave
-            this board. Enter the colors and items you see in your request.
+            The pictures you add stay in this browser. Tell us which details you want to include.
           </p>
+          {event.referenceNotes && (
+            <p>
+              <strong>Your picture notes:</strong> {event.referenceNotes}
+            </p>
+          )}
+          {!!savedPictures.length && (
+            <div className="create-reference-grid">
+              {savedPictures.map((picture) => (
+                <div className="create-reference-card" key={picture.id}>
+                  <img src={picture.url} alt={`Reference: ${picture.name}`} />
+                  <span title={picture.name}>{picture.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${picture.name}`}
+                    disabled={locked}
+                    onClick={async () => {
+                      try {
+                        await removeReferencePhoto(picture.id);
+                        await refreshPictures();
+                        setError('');
+                      } catch {
+                        setError('The browser could not remove this picture. Try again.');
+                      }
+                    }}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <label className="check-field">
             <input
               type="checkbox"
               checked={consent}
+              disabled={locked}
               onChange={(e) => {
                 setConsent(e.target.checked);
-                if (!e.target.checked) setPhoto('');
               }}
             />
-            I have permission to preview this image.
+            I have permission to use the pictures I add.
           </label>
           <label>
-            Preview image
+            Add a reference picture
             <input
               type="file"
-              disabled={!consent}
+              disabled={!consent || locked}
               accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
+              onChange={async (e) => {
                 const f = e.target.files?.[0];
+                e.target.value = '';
                 if (!f) return;
                 if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 8e6) {
                   setError('Choose a JPG, PNG or WebP image under 8 MB.');
                   return;
                 }
-                setError('');
-                setPhoto(URL.createObjectURL(f));
+                if (savedPictures.length >= 5) {
+                  setError('Add up to five reference pictures.');
+                  return;
+                }
+                try {
+                  await addReferencePhotos(event.id, [f]);
+                  await refreshPictures();
+                  setError('');
+                } catch {
+                  setError('The browser could not save this picture. Try again.');
+                }
               }}
             />
           </label>
           {error && <p role="alert">{error}</p>}
-          {photo && (
-            <img className="local-reference" src={photo} alt="Customer-selected reference" />
-          )}
           <label>
             Confirmed reference tags
             <input
@@ -217,10 +296,7 @@ export function DesignBoard({
           >
             Save confirmed tags
           </button>
-          <p>
-            Planned AI functions include image tags, semantic retrieval and concept generation. Use
-            the manual request and catalog matches in this prototype.
-          </p>
+          <p>Your confirmed tags help us find matching pieces in the sample catalog.</p>
         </details>
       </section>
       <aside className="board-sample">

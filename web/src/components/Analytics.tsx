@@ -289,6 +289,27 @@ export default function Analytics({
           </button>
         ))}
       </nav>
+      {tab === 'Overview' && (
+        <section className="owner-start" aria-label="Owner tasks">
+          <div>
+            <span className="eyebrow">WHAT NEEDS YOUR ATTENTION</span>
+            <h2>{queue.length ? `${queue.length} active review ${queue.length === 1 ? 'task' : 'tasks'}` : 'Your event reviews are up to date'}</h2>
+            <p>Open a task to review the customer’s event. The reports continue below.</p>
+          </div>
+          <div className="owner-start-actions">
+            {queue.length ? queue.slice(0, 4).map((task) => (
+              <button key={task.event.id + task.message} onClick={() => onNavigate(task.view, task.event.id)}>
+                <span><strong>{task.event.name}</strong><small>{task.message}</small></span>
+                <ArrowRight size={16} />
+              </button>
+            )) : <p>No tasks await owner review.</p>}
+            <button onClick={() => onNavigate('events')}>
+              <span><strong>All events</strong><small>Open an event brief or layout</small></span>
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        </section>
+      )}
       {tab !== 'Cost scenario' && (
         <div className="report-scope">
           <div className="report-filters">
@@ -472,29 +493,6 @@ export default function Analytics({
                 accounts.
               </p>
             )}
-          </Panel>
-          <Panel
-            title="Owner review queue"
-            description="These tasks come from the active events in this browser. The reporting filters apply to historical figures."
-          >
-            {queue.length ? (
-              queue.map((q) => (
-                <button
-                  className="queue-action"
-                  key={q.event.id + q.message}
-                  onClick={() => onNavigate(q.view, q.event.id)}
-                >
-                  <strong>{q.event.name}</strong>
-                  {q.message}
-                  <ArrowRight size={15} />
-                </button>
-              ))
-            ) : (
-              <p>No tasks await owner review. Open an event to inspect its brief and layout.</p>
-            )}
-            <button className="text-button" onClick={() => onNavigate('events')}>
-              Open all events <ArrowRight size={14} />
-            </button>
           </Panel>
           <CsvButton
             name="handa-completed-events.csv"

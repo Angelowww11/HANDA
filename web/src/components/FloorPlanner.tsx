@@ -23,6 +23,7 @@ import { venueName } from '../domain/venue';
 import { catalog, finishes, hasFabric, itemById, materialList } from '../domain/catalog';
 import { layoutIssues, money, quoteLines, seatCount, totalLines } from '../domain/engine';
 import { normalizeAngle, snapValue } from '../domain/geometry';
+import { sampleIdeas, type SampleIdea } from '../domain/inspiration';
 import { addToPlan, planChecks } from '../domain/planning';
 import { RoomCanvas, distanceText, inUnit, type DisplayUnit, type PlanTool } from './RoomCanvas';
 import { FurniturePreview } from './FurniturePreview';
@@ -101,7 +102,10 @@ export default function FloorPlanner({
     [tool, setTool] = useState<PlanTool>('move');
   const [kiosk, setKiosk] = useState<{ id?: string; finish?: Placement['finish'] } | null>(null),
     [preview, setPreview] = useState<{
-      guide: Guidance;
+      title: string;
+      items: string[];
+      finish?: Placement['finish'];
+      guide?: Guidance;
       plan: Placement[];
       base: Placement[];
     } | null>(null);
@@ -212,7 +216,20 @@ export default function FloorPlanner({
           : p,
       );
       recordGuide(guide, 'Previewed');
-      setPreview({ guide, plan, base: placements });
+      setPreview({ title: guide.title, items: guide.items, finish: guide.finish, guide, plan, base: placements });
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  }
+  function inspectIdea(idea: SampleIdea) {
+    const missing = idea.items.filter((id) => !placements.some((p) => p.itemId === id));
+    try {
+      const plan = addToPlan(event, placements, missing).map((p) =>
+        idea.items.includes(p.itemId) && hasFabric(p.itemId)
+          ? { ...p, finish: idea.finish }
+          : p,
+      );
+      setPreview({ title: idea.title, items: idea.items, finish: idea.finish, plan, base: placements });
     } catch (e) {
       notify((e as Error).message);
     }
@@ -375,6 +392,16 @@ export default function FloorPlanner({
               selected={selected}
               onSelect={setSelected}
               onChange={change}
+              onDuplicate={(id) => {
+                const placement = placements.find((p) => p.id === id);
+                if (!placement) return;
+                const message = add(placement.itemId, 1, placement.finish, placement.rotation);
+                if (message) notify(message);
+              }}
+              onRemove={(id) => {
+                commit(placements.filter((p) => p.id !== id));
+                setSelected(null);
+              }}
               zoom={zoom}
               grid={grid}
               snap={snap}
@@ -567,7 +594,7 @@ export default function FloorPlanner({
             <Layers size={18} />
           </div>
           <h3>Furnish the room</h3>
-          <p>Choose an item. Drag it into position.</p>
+          <p>Choose an item. Drag it into position. Right-click an item to rotate, copy, or change its color.</p>
           <div className="quick-products">
             {sideChoices.map((id) => (
               <button key={id} disabled={locked} onClick={() => setKiosk({ id })}>
@@ -579,6 +606,18 @@ export default function FloorPlanner({
           <button className="button dark full" disabled={locked} onClick={() => setKiosk({})}>
             Browse all {catalog.length} items <ArrowRight size={15} />
           </button>
+          <div className="style-ideas">
+            <span className="eyebrow">STYLE IDEAS</span>
+            <h3>Start with a look</h3>
+            <p>Sample combinations from the catalog. Preview each idea before you add it.</p>
+            {sampleIdeas.map((idea) => (
+              <button key={idea.title} disabled={locked} onClick={() => inspectIdea(idea)}>
+                <span className="style-idea-dot" style={{ backgroundColor: finishes[idea.finish ?? 'Ivory'] }} />
+                <span><strong>{idea.title}</strong><small>{idea.description}</small></span>
+                <ArrowRight size={15} />
+              </button>
+            ))}
+          </div>
           <details className="work-details">
             <summary>Materials to prepare</summary>
             {materialList(placements).length ? (
@@ -643,11 +682,11 @@ export default function FloorPlanner({
       )}
       {preview && (
         <Modal title="Preview catalog option" onClose={closePreview}>
-          <p>{preview.guide.title}</p>
+          <p>{preview.title}</p>
           <p>
             Revised total {money(totalLines(quoteLines(preview.plan)))}. Your plan includes{' '}
-            {preview.guide.items.map((id) => itemById(id).name).join(' and ')}.{' '}
-            {preview.guide.finish && 'Recommended fabric · ' + preview.guide.finish + '.'}
+            {preview.items.map((id) => itemById(id).name).join(' and ')}.{' '}
+            {preview.finish && 'Fabric color · ' + preview.finish + '.'}
           </p>
           <ul>
             {planChecks(event, preview.plan).map((c) => (
@@ -661,7 +700,7 @@ export default function FloorPlanner({
             <button
               className="button secondary"
               onClick={() => {
-                recordGuide(preview.guide, 'Dismissed');
+                if (preview.guide) recordGuide(preview.guide, 'Dismissed');
                 closePreview();
               }}
             >
@@ -677,7 +716,7 @@ export default function FloorPlanner({
               onClick={() => {
                 if (JSON.stringify(placements) !== JSON.stringify(preview.plan))
                   commit(preview.plan);
-                recordGuide(preview.guide, 'Applied');
+                if (preview.guide) recordGuide(preview.guide, 'Applied');
                 closePreview();
                 notify('Option applied to draft. Review and save the layout.');
               }}

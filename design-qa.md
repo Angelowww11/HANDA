@@ -1,5 +1,17 @@
 # HANDA prototype review
 
+## December 5 redesign
+
+The redesign adds a full-page event brief, saved browser pictures, richer event colors, sample style ideas, and an item menu beside the floor plan. The owner review tasks now appear before detailed reports.
+
+The canvas waits for a positive width before it draws. This change removes the 150-pixel stage created while the studio tab was hidden. The new browser check switches tabs repeatedly and checks the stage width on desktop and phone screens.
+
+The local review captured the Overview, event form, design studio, design board, owner dashboard, and phone layouts in `qa/redesign-*.png`. The form and studio had no horizontal page overflow at a 390-pixel viewport.
+
+The production build passed. All 26 domain checks, 7 browser checks, and 4 hosting checks passed. The new browser checks cover picture persistence, right-click rotation, and tab switching. Sample style ideas come from the catalog; they do not claim historical customer evidence.
+
+The notes below record earlier versions. The current calendar uses today’s date, and event cards show different flat illustrations.
+
 ## December 5 public prototype
 
 The current browser suite checks the path from a measured design to delivery. It also checks owner filters, guidance, mobile navigation and catalog selection. The test runner saves screenshots from desktop and phone layouts.

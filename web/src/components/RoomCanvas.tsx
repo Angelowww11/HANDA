@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Konva from 'konva';
 import { Stage, Layer, Rect, Circle, Group, Text, Line, Shape, Transformer } from 'react-konva';
-import { itemById } from '../domain/catalog';
+import { finishes, hasFabric, itemById } from '../domain/catalog';
 import { modelSize, normalizeAngle, roomZones, snapValue } from '../domain/geometry';
 import { paintFurniture } from './furniture-art';
 import type { EventRecord, Placement } from '../domain/types';
@@ -18,6 +19,8 @@ type Props = {
   selected: string | null;
   onSelect: (id: string | null) => void;
   onChange: (id: string, patch: Partial<Placement>) => void;
+  onDuplicate?: (id: string) => void;
+  onRemove?: (id: string) => void;
   zoom: number;
   grid: number;
   snap: boolean;
@@ -34,6 +37,8 @@ export function RoomCanvas({
   selected,
   onSelect,
   onChange,
+  onDuplicate,
+  onRemove,
   zoom,
   grid,
   snap,
@@ -48,17 +53,48 @@ export function RoomCanvas({
     stage = useRef<Konva.Stage>(null),
     tr = useRef<Konva.Transformer>(null);
   const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
-  const [width, setWidth] = useState(640),
+  const [width, setWidth] = useState(0),
     [points, setPoints] = useState<Point[]>([]);
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const host = wrap.current;
     if (!host) return;
-    const read = () => setWidth(Math.max(150, host.clientWidth));
+    const read = () => {
+      const next = host.clientWidth;
+      if (next > 0) setWidth((previous) => (previous === next ? previous : next));
+    };
     read();
     const ob = new ResizeObserver(read);
     ob.observe(host);
-    return () => ob.disconnect();
+    // The studio can keep this panel hidden. Recheck after it becomes visible.
+    const frame = requestAnimationFrame(read);
+    return () => {
+      cancelAnimationFrame(frame);
+      ob.disconnect();
+    };
   }, []);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenu(null);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenu(null);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', escape);
+    menuRef.current?.querySelector('button')?.focus();
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [menu]);
+  const menuPlacement = menu ? placements.find((p) => p.id === menu.id) : undefined;
+  const action = (run: () => void) => {
+    run();
+    setMenu(null);
+  };
   useEffect(() => {
     wrap.current?.scrollTo(0, 0);
   }, [fitKey, event.id]);
@@ -66,9 +102,10 @@ export function RoomCanvas({
     setPoints([]);
   }, [tool, event.id]);
   const pad = 28,
-    viewHeight = Math.max(265, Math.min(580, width * 0.72)),
-    scale = Math.min((width - 2 * pad) / event.width, (viewHeight - 2 * pad) / event.height) * zoom;
-  const sw = Math.max(width, event.width * scale + 2 * pad),
+    canvasWidth = Math.max(width, 150),
+    viewHeight = Math.max(265, Math.min(580, canvasWidth * 0.72)),
+    scale = Math.min((canvasWidth - 2 * pad) / event.width, (viewHeight - 2 * pad) / event.height) * zoom;
+  const sw = Math.max(canvasWidth, event.width * scale + 2 * pad),
     sh = Math.max(viewHeight, event.height * scale + 2 * pad);
   const ox = (sw - event.width * scale) / 2,
     oy = (sh - event.height * scale) / 2;
@@ -125,14 +162,14 @@ export function RoomCanvas({
       className="room-canvas"
       ref={wrap}
       style={{
-        height: viewHeight + 12,
+        height: width ? viewHeight + 12 : 360,
         cursor: tool === 'measure' ? 'crosshair' : tool === 'pan' ? 'grab' : 'default',
       }}
       role="region"
       aria-label="Measured room plan"
       tabIndex={0}
     >
-      <Stage
+      {width > 0 && <Stage
         ref={stage}
         width={sw}
         height={sh}
@@ -148,6 +185,10 @@ export function RoomCanvas({
         }}
         onPointerCancel={() => {
           pan.current = null;
+        }}
+        onContextMenu={(e) => {
+          e.evt.preventDefault();
+          if (e.target === stage.current || e.target.name() === 'room') setMenu(null);
         }}
       >
         <Layer>
@@ -240,7 +281,21 @@ export function RoomCanvas({
                 draggable={!locked && tool === 'move'}
                 listening={tool === 'move'}
                 onClick={() => onSelect(p.id)}
-                onTap={() => onSelect(p.id)}
+                onTap={() => {
+                  onSelect(p.id);
+                  if (locked || tool !== 'move') return;
+                  const pointer = stage.current?.getPointerPosition();
+                  const bounds = stage.current?.container().getBoundingClientRect();
+                  if (pointer && bounds)
+                    setMenu({ id: p.id, x: bounds.left + pointer.x, y: bounds.top + pointer.y });
+                }}
+                onContextMenu={(e) => {
+                  e.evt.preventDefault();
+                  e.cancelBubble = true;
+                  onSelect(p.id);
+                  if (locked || tool !== 'move') return;
+                  setMenu({ id: p.id, x: e.evt.clientX, y: e.evt.clientY });
+                }}
                 onDragStart={() => onSelect(p.id)}
                 onDragEnd={(e) => {
                   const next = {
@@ -330,7 +385,49 @@ export function RoomCanvas({
             />
           )}
         </Layer>
-      </Stage>
+      </Stage>}
+      {menu && menuPlacement && !locked && createPortal(
+        <div
+          ref={menuRef}
+          className="canvas-context-menu"
+          role="menu"
+          aria-label={`Edit ${itemById(menuPlacement.itemId).name}`}
+          style={{
+            left: Math.max(8, Math.min(menu.x, window.innerWidth - 230)),
+            top: Math.max(8, Math.min(menu.y, window.innerHeight - 410)),
+          }}
+        >
+          <strong>{itemById(menuPlacement.itemId).name}</strong>
+          <span>Quick actions</span>
+          <div className="context-actions">
+            <button role="menuitem" onClick={() => action(() => onChange(menu.id, { rotation: normalizeAngle(menuPlacement.rotation - 90) }))}>↶ Rotate left</button>
+            <button role="menuitem" onClick={() => action(() => onChange(menu.id, { rotation: normalizeAngle(menuPlacement.rotation + 90) }))}>↷ Rotate right</button>
+            {onDuplicate && <button role="menuitem" onClick={() => action(() => onDuplicate(menu.id))}>＋ Duplicate</button>}
+            {onRemove && <button role="menuitem" onClick={() => action(() => onRemove(menu.id))}>× Remove</button>}
+          </div>
+          {hasFabric(menuPlacement.itemId) && (
+            <div className="context-finishes">
+              <span>Fabric color</span>
+              <div>
+                {(Object.entries(finishes) as [NonNullable<Placement['finish']>, string][]).map(([name, color]) => (
+                  <button
+                    key={name}
+                    role="menuitemradio"
+                    aria-label={`Use ${name} fabric`}
+                    title={name}
+                    aria-checked={(menuPlacement.finish ?? 'Ivory') === name}
+                    onClick={() => action(() => onChange(menu.id, { finish: name }))}
+                  >
+                    <i style={{ backgroundColor: color }} />
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>,
+        document.body,
+      )}
       {tool === 'measure' && (
         <output className="measure-result">
           {points.length === 2

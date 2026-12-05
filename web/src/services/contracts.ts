@@ -22,6 +22,13 @@ export interface EventGateway {
       | 'height'
       | 'motif'
       | 'notes'
+      | 'designRequest'
+      | 'referenceNotes'
+      | 'referenceTags'
+      | 'contactName'
+      | 'contactEmail'
+      | 'contactPhone'
+      | 'contactConsent'
     >,
   ): Promise<SavedEvent>;
   saveDesign(id: string, placements: Placement[], token: RevisionToken): Promise<SavedEvent>;
