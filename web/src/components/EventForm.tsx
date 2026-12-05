@@ -88,6 +88,8 @@ export function EventForm({
             <option>External venue</option>
           </select>
         </label>
+        {draft.venue==='External venue'&&<label>External venue name<input required value={draft.externalVenue??''} placeholder="Enter the venue name" onChange={e=>set('externalVenue',e.target.value)}/></label>}
+        <label>Service package<select value={draft.packageName??'Custom'} onChange={e=>set('packageName',e.target.value)}>{['Custom','Celebration','Signature','Venue styling'].map(p=><option key={p}>{p}</option>)}</select></label>
         <label>Responsible branch<select value={draft.branch??'Main branch'} onChange={e=>set('branch',e.target.value)}><option>Main branch</option><option>Second branch</option></select></label>
         <label>
           Exact colors / motif

@@ -20,8 +20,9 @@ export async function downloadQuote(e: EventRecord, q: Quote, title = 'Sample qu
   line("HANDA | ALBERTO'S BANQUET HALL", 17);
   line('PROTOTYPE - SAMPLE ONLY - NOT A BINDING AGREEMENT', 10);
   line(title, 20);
-  line(e.name, 15);
-  line(`${e.date} | ${e.guests} guests | ${e.venue}`);
+  const brief=q.brief??e;
+  line(brief.name, 15);
+  line(`${brief.date} | ${brief.guests} guests | ${brief.venue}`);
   line(`Quote version ${q.version} | Design version ${q.designVersion}`);
   y -= 15;
   q.lines.forEach((l) =>

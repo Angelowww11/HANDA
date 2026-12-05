@@ -1,3 +1,5 @@
+import {stockShortages} from './inventory';
+import {venueName} from './venue';
 import { z } from 'zod';
 import { layoutIssues, findSpace } from './geometry';
 export { footprint, layoutIssues } from './geometry';
@@ -52,6 +54,7 @@ export function makeQuote(event: EventRecord): Quote {
   return {
     version: (event.quote?.version || 0) + 1,
     designVersion: event.designVersion,
+    brief:{name:event.name,date:event.date,guests:event.guests,venue:venueName(event),type:event.type,motif:event.motif},
     snapshot:{version:event.designVersion,width:event.width,height:event.height,zones:structuredClone(event.zones),placements:structuredClone(event.placements)},
     lines,
     total: totalLines(lines),
@@ -86,6 +89,8 @@ export function quoteCurrent(event: EventRecord) {
   );
 }
 export function agreementReady(event: EventRecord) {
+  const a=event.agreement,q=event.quote;
+  if(a&&q&&(a.quote.version!==q.version||a.design.version!==q.designVersion||a.quote.total!==q.total||JSON.stringify(a.quote.lines)!==JSON.stringify(q.lines)||JSON.stringify(a.design.placements)!==JSON.stringify(event.placements)||a.design.width!==event.width||a.design.height!==event.height||JSON.stringify(a.design.zones??[])!==JSON.stringify(event.zones??[])))return false;
   return quoteCurrent(event) && !event.quote!.reply && event.quote!.ownerApproved && event.quote!.customerAccepted;
 }
 export function statusLabel(e: EventRecord) {
@@ -125,6 +130,7 @@ export function proposeAddition(e: EventRecord, itemId: string, quantity: number
       );
     placements.push(found);
   }
+  const shortage=stockShortages(placements);if(shortage.length)throw Error('Sample inventory needs review. '+shortage.join(', '));
   return placements;
 }
 export const DEMO_DATE='2026-11-17';
@@ -150,6 +156,7 @@ export function applyAmendment(e: EventRecord, id: string): EventRecord {
     throw Error('Choose a whole-number addition from 1 to 50.');
   if (!a.placements || layoutIssues(a.placements, e.width, e.height,e.zones).length)
     throw Error('The proposed layout must pass placement checks.');
+  if(stockShortages(a.placements).length)throw Error('Stock changed. Request a new owner review.');
   const removal=a.action==='Remove';
   if(removal){
     const expected=proposeRemoval(e,a.itemId,a.quantity);

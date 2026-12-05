@@ -84,6 +84,15 @@ export function Modal({
   useEffect(() => {
     const previous = document.activeElement as HTMLElement;
     const panel = ref.current;
+    const background:HTMLElement[]=[];
+    let ancestor=panel?.parentElement;
+    while(ancestor&&ancestor!==document.body){
+      for(const sibling of ancestor.parentElement?.children??[]){
+        if(sibling===ancestor||!(sibling instanceof HTMLElement)||sibling.inert||['SCRIPT','STYLE','LINK'].includes(sibling.tagName))continue;
+        sibling.inert=true;background.push(sibling);
+      }
+      ancestor=ancestor.parentElement;
+    }
     const first = panel?.querySelector<HTMLElement>('input,button,select,textarea');
     first?.focus();
     const handle = (e: KeyboardEvent) => {
@@ -111,6 +120,7 @@ export function Modal({
     return () => {
       document.removeEventListener('keydown', handle);
       document.body.style.overflow = overflow;
+      for(const node of background)node.inert=false;
       previous?.focus();
     };
   }, [onClose]);

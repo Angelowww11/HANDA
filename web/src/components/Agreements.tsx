@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Check, Download, FileCheck2, Plus, ArrowRight, History } from 'lucide-react';
 import {Closeout} from './Closeout';
-import {demoStock} from '../domain/planning';
 import { Badge, Empty, PageHeading } from './ui';
 import {
   agreementReady,
@@ -68,13 +67,14 @@ export function Agreements({
       return;
     let placements;
     try {
-      if(action==='Add'&&event.placements.filter(p=>p.itemId===itemId).length+quantity>demoStock[itemId])throw Error('The addition exceeds sample stock.');
+      
       placements = action==='Remove'?proposeRemoval(event,itemId,quantity):proposeAddition(event, itemId, quantity);
     } catch (error) {
       notify((error as Error).message);
       return;
     }
     const item = itemById(itemId);
+    const changedPlacements=action==='Add'?placements.filter(p=>!event.placements.some(q=>q.id===p.id)):event.placements.filter(p=>!placements.some(q=>q.id===p.id));
     onUpdate(
       {
         ...event,
@@ -89,7 +89,7 @@ export function Agreements({
             initiator: role,
             reviewedReason: '',
             status: 'pending',
-            action,requestedOn,delta: (action==='Remove'?-1:1)*item.price*quantity,
+            action,requestedOn,changedPlacements,delta: (action==='Remove'?-1:1)*item.price*quantity,
             createdAt: new Date().toISOString(),
           },
           ...event.amendments,
@@ -187,7 +187,7 @@ export function Agreements({
                 </div>
                 <div>
                   <small>THE SETTING</small>
-                  <h3>{event.venue}</h3>
+                  <h3>{agreement.quote.brief?.venue??event.venue}</h3>
                   <p>
                     {event.guests} guests · {event.motif}
                   </p>
@@ -398,11 +398,8 @@ export function Agreements({
                       </div>
                       <p>{a.action??'Add'} · {a.reason}</p><p>Unit price {money(Math.abs(a.delta)/a.quantity)} · Payment terms: apply the accepted change to the outstanding balance. {a.requestedOn&&needsException(event.date,a.requestedOn)&&'Late request. '}{a.exception}</p>
                       <p className="form-note">
-                        Proposed new placements (meters):{' '}
-                        {a.placements
-                          .filter(
-                            (p) => !event.baseline?.design.placements.some((b) => b.id === p.id),
-                          )
+                        {a.action==='Remove'?'Removed placements (m)':'Added placements (m)'} · {' '}
+                        {(a.changedPlacements??a.placements.filter(p=>!event.baseline?.design.placements.some(b=>b.id===p.id)))
                           .map((p) => `${itemById(p.itemId).name} at ${p.x}, ${p.y}`)
                           .join('; ')}
                         . Room boundary and overlap checks passed. Owner must verify circulation and
@@ -450,7 +447,7 @@ export function Agreements({
                               )
                             }
                           >
-                            Approve addition
+                            Approve change
                           </button>
                           <button
                             className="button secondary"

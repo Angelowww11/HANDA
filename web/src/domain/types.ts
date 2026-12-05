@@ -23,6 +23,7 @@ export type Closeout={date:string;status:ReviewStatus;actual:Placement[];evidenc
 export type GuidanceLog={id:string;version:number;action:'Previewed'|'Applied'|'Dismissed';at:string;items:string[]};
 export type Quote = {
   snapshot?:Snapshot;
+  brief?:{name:string;date:string;guests:number;venue:string;type:string;motif:string};
   reply?:'Revision requested'|'Declined';
   comment?:string;
   understood?:boolean;
@@ -46,6 +47,7 @@ export type Amendment = {
   id: string;
   baseVersion: number;
   requestedOn?:string;
+  changedPlacements?:Placement[];
   exception?:string;
   action?:'Add'|'Remove';
   itemId: string;
@@ -78,6 +80,8 @@ export type EventRecord = {
   height: number;
   zones?: RoomZone[];
   branch?: string;
+  externalVenue?:string;
+  packageName?:string;
   designRequest?: string;
   motif: string;
   notes: string;
@@ -94,5 +98,5 @@ export type EventRecord = {
   payments: Payment[];
   activity: { text: string; at: string }[];
 };
-export type Guidance = { id:string; title:string; items:string[]; count:number; population:number; period:string; publishedAt:string; version?:number; state?:'Published'|'Rejected'|'Withdrawn'; sources?:string[]; basis?:string };
+export type Guidance = { id:string; title:string; items:string[]; count:number; population:number; period:string; publishedAt:string; version?:number; state?:'Published'|'Rejected'|'Withdrawn'; sources?:string[]; basis?:string; finish?:Placement['finish'] };
 export type AppState = { schema: 1; measuredCatalog?: boolean; guidance?:Guidance[]; guidanceHistory?:Guidance[]; events: EventRecord[]; selectedId: string; role: Role };

@@ -1,6 +1,8 @@
 /* Shared interaction language for the studio and the owner workspace. */
 [hidden]{display:none!important}
 :root{--olive:#475c47;--sage:#e4eadf;--linen:#eeece2;--rule:#d6d8ca}
+.mobile-catalog-trigger.button{display:none}
+@media(max-width:760px){.mobile-catalog-trigger.button{display:inline-flex}.plan-topline .plan-actions{flex-wrap:wrap}}
 .button,.product-card,.quick-products button,.nav-item,.event-row,.tool-modes button,.report-nav button{transition:background-color .16s,color .16s,transform .16s}
 .button:active:not(:disabled),.product-card:active:not(:disabled){transform:translateY(1px)}
 @keyframes arrive{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}

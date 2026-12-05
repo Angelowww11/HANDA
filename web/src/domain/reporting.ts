@@ -1,16 +1,18 @@
+import {venueName,venueCategory} from './venue';
 import {completedEvents} from './seed';
 import {itemById} from './catalog';
 import type {EventRecord,Placement} from './types';
 export const all='All';
-export type Segment={branch:string;venue:string;type:string;package:string};
+export type Segment={branch:string;venue:string;venueKind:string;type:string;package:string};
 export type Filters=Segment&{period:string};
-export const initialFilters:Filters={period:all,branch:all,venue:all,type:all,package:all};
+export const initialFilters:Filters={period:all,branch:all,venue:all,venueKind:all,type:all,package:all};
 export type DeliveryStatus='Verified'|'Pending'|'Disputed';
 export type Delivery={status:DeliveryStatus;actual:Placement[];cause:string;evidence:string;extraCost:number|null};
 export type Receipt={date:string;amount:number;verified:boolean};
-export type Ledger=Segment&{id:string;name:string;date:string;sales:number;cost:number|null;breakdown:{materials:number;labor:number;transport:number}|null;baselineSales:number;addenda:number;discount:number;refund:number;baseline:Placement[];order:Placement[];delivery:Delivery;receipts:Receipt[];fixed:boolean;source:string;guideOffered:boolean;guideUsed:boolean;targetItems:string[]};
+export type ChangeRecord={stage:string;initiator:string;outcome:string;amount:number;reason:string};
+export type Ledger=Segment&{requests:ChangeRecord[];id:string;name:string;date:string;sales:number;cost:number|null;breakdown:{materials:number;labor:number;transport:number}|null;baselineSales:number;addenda:number;discount:number;refund:number;baseline:Placement[];order:Placement[];delivery:Delivery;receipts:Receipt[];fixed:boolean;source:string;guideOffered:boolean;guideUsed:boolean;targetItems:string[]};
 export type Inquiry=Segment&{id:string;date:string;brief:boolean;offer:'Accepted'|'Declined'|'Pending'|'No offer';signed:boolean;reason:string;reviewed:boolean};
-const tags=(i:number):Segment=>({branch:i%4===0?'Second branch':'Main branch',venue:i%3===2?'External venue':'Alberto’s Main Hall',type:['Wedding','Debut','Corporate'][i%3],package:['Celebration','Signature','Venue styling'][i%3]});
+const tags=(i:number):Segment=>({branch:i%4===0?'Second branch':'Main branch',venue:i%3===2?'Riverside Gardens (sample)':'Alberto’s Main Hall',venueKind:i%3===2?'External venue':'Business hall',type:['Wedding','Debut','Corporate'][i%3],package:['Celebration','Signature','Venue styling'][i%3]});
 export const sampleLedger:Ledger[]=completedEvents.map((r,i)=>{
  const order:Placement[]=r.basket.flatMap((itemId,j)=>Array.from({length:j===0?6+i%4:1},(_,k)=>({id:itemId+'-'+k,itemId,x:2+j*4+(k%3)*3,y:2+Math.floor(k/3)*3,rotation:0,finish:'Ivory' as const})));
  const baseline=structuredClone(order),changed=i%3!==1;
@@ -21,13 +23,15 @@ export const sampleLedger:Ledger[]=completedEvents.map((r,i)=>{
  const addenda=changed?itemById(order[order.length-1].itemId).price:0,discount=i%4===0?1000:0,refund=i%7===0?450:0;
  const deposit=5000;const paid=i%5===0?r.sales-2500:r.sales;
  const labor=r.cost===null?0:Math.round(r.cost*.31),transport=r.cost===null?0:Math.round(r.cost*.1);
- return {...tags(i),id:r.id,name:r.name,date:r.date,sales:r.sales,cost:r.cost,breakdown:r.cost===null?null:{labor,transport,materials:r.cost-labor-transport},baselineSales:r.sales-addenda+discount+refund,addenda,discount,refund,baseline,order,delivery:{status,actual,cause,evidence:status==='Verified'?'Sample signed setup checklist '+(100+i):status==='Disputed'?'Sample notes disagree on the finish.':'The setup checklist awaits review.',extraCost:status==='Verified'?(i%4===0?400:i%4===2?150:0):null},receipts:[{date:r.date.slice(0,7)+'-01',amount:deposit,verified:true},{date:r.date,amount:paid-deposit,verified:true},...(paid<r.sales?[{date:r.date,amount:r.sales-paid,verified:false}]:[])],fixed:i===1||i===7,source:'Sample archive',guideOffered:i>=8,guideUsed:i>=8&&i%3!==0,targetItems:[order[0].itemId]};
+ const requests:ChangeRecord[]=changed?[{stage:i%5===0?'Event day':'Before event',initiator:i%2?'Owner':'Customer',outcome:'Accepted',amount:addenda,reason:r.reason}]:[];
+ if(i%4===1)requests.push({stage:'Before event',initiator:'Customer',outcome:'Declined',amount:0,reason:'Stock unavailable'});
+ return {...tags(i),requests,id:r.id,name:r.name,date:r.date,sales:r.sales,cost:r.cost,breakdown:r.cost===null?null:{labor,transport,materials:r.cost-labor-transport},baselineSales:r.sales-addenda+discount+refund,addenda,discount,refund,baseline,order,delivery:{status,actual,cause,evidence:status==='Verified'?'Sample signed setup checklist '+(100+i):status==='Disputed'?'Sample notes disagree on the finish.':'The setup checklist awaits review.',extraCost:status==='Verified'?(i%4===0?400:i%4===2?150:0):null},receipts:[{date:r.date.slice(0,7)+'-01',amount:deposit,verified:true},{date:r.date,amount:paid-deposit,verified:true},...(paid<r.sales?[{date:r.date,amount:r.sales-paid,verified:false}]:[])],fixed:i===1||i===7,source:'Sample archive',guideOffered:i>=8,guideUsed:i>=8&&i%3!==0,targetItems:[order[0].itemId]};
 });
 export const sampleInquiries:Inquiry[]=Array.from({length:30},(_,i)=>{
  const offer:Inquiry['offer']=i<18?'Accepted':i<22?'Declined':i<26?'Pending':'No offer';
  return {...tags(i),id:i<18?completedEvents[i].id:'inquiry-'+i,date:i<18?completedEvents[i].date:'2026-'+String(8+i%4).padStart(2,'0')+'-04',brief:i<27,offer,signed:i<18,reviewed:offer==='Accepted'||offer==='Declined'&&i%2===0,reason:offer==='Declined'?['Budget','Venue unavailable','Scope unclear','Budget'][i-18]:''};
 });
-export function matches(r:Segment,f:Filters){return (['branch','venue','type','package'] as const).every(k=>f[k]===all||r[k]===f[k])}
+export function matches(r:Segment,f:Filters){return (['branch','venue','venueKind','type','package'] as const).every(k=>f[k]===all||r[k]===f[k])}
 export function inPeriod(date:string,period:string){return period===all||date.startsWith(period)}
 export function compareSetups(accepted:Placement[],actual:Placement[]){
  const differences:{item:string;kind:string;detail:string}[]=[];
@@ -46,11 +50,11 @@ export function ledgerFor(events:EventRecord[]):Ledger[]{
   const c=e.closeout,a=e.agreement;if(!c||!a||!e.baseline)return [];
   const b=e.baseline;
   const use=(e.guidanceLog??[]).filter(l=>l.action==='Applied');
-  return [{id:e.id,name:e.name,date:c.date,source:'This browser',branch:e.branch||'Main branch',venue:e.venue,type:e.type,package:'Custom',sales:a.quote.total,baselineSales:b.quote.total,addenda:a.quote.total-b.quote.total,discount:0,refund:0,cost:c.costs?c.costs.materials+c.costs.labor+c.costs.transport:null,breakdown:c.costs??null,baseline:b.design.placements,order:a.design.placements,delivery:{status:c.status,actual:c.actual,evidence:c.evidence,cause:c.cause,extraCost:c.extraCost??null},receipts:e.payments,fixed:false,guideOffered:!!e.guidanceLog?.length,guideUsed:!!use.length,targetItems:[...new Set(use.flatMap(l=>l.items))]}];
+  return [{requests:e.amendments.map(a=>({stage:a.requestedOn===e.date?'Event day':'Before event',initiator:a.initiator,outcome:a.status.charAt(0).toUpperCase()+a.status.slice(1),amount:a.status==='accepted'?a.delta:0,reason:a.reviewedReason||a.reason})),id:e.id,name:e.name,date:c.date,source:'This browser',branch:e.branch||'Main branch',venue:venueName(e),venueKind:venueCategory(e.venue),type:e.type,package:e.packageName??'Custom',sales:a.quote.total,baselineSales:b.quote.total,addenda:a.quote.total-b.quote.total,discount:0,refund:0,cost:c.costs?c.costs.materials+c.costs.labor+c.costs.transport:null,breakdown:c.costs??null,baseline:b.design.placements,order:a.design.placements,delivery:{status:c.status,actual:c.actual,evidence:c.evidence,cause:c.cause,extraCost:c.extraCost??null},receipts:e.payments,fixed:false,guideOffered:!!e.guidanceLog?.length,guideUsed:!!use.length,targetItems:[...new Set(use.flatMap(l=>l.items))]}];
  });
  return [...sampleLedger,...local];
 }
-export function inquireFor(events:EventRecord[]):Inquiry[]{return [...sampleInquiries,...events.map(e=>({id:e.id,date:e.inquiryDate??'2026-11-17',branch:e.branch||'Main branch',venue:e.venue,type:e.type,package:'Custom',brief:e.briefConfirmed,offer:(e.quote?.customerAccepted?'Accepted':e.quote?.reply==='Declined'?'Declined':e.quote?.ownerApproved?'Pending':'No offer') as Inquiry['offer'],signed:!!(e.agreement?.ownerSigned&&e.agreement?.customerSigned),reason:e.quote?.comment??'',reviewed:!!e.quote?.understood}))]}
+export function inquireFor(events:EventRecord[]):Inquiry[]{return [...sampleInquiries,...events.map(e=>({id:e.id,date:e.inquiryDate??'2026-11-17',branch:e.branch||'Main branch',venue:venueName(e),venueKind:venueCategory(e.venue),type:e.type,package:e.packageName??'Custom',brief:e.briefConfirmed,offer:(e.quote?.customerAccepted?'Accepted':e.quote?.reply==='Declined'?'Declined':e.quote?.ownerApproved?'Pending':'No offer') as Inquiry['offer'],signed:!!(e.agreement?.ownerSigned&&e.agreement?.customerSigned),reason:e.quote?.comment??'',reviewed:!!e.quote?.understood}))]}
 export const ratio=(a:number,b:number)=>b?a/b:null;
 export const pct=(n:number|null)=>n===null?'—':(100*n).toLocaleString('en',{maximumFractionDigits:1})+'%';
 export const sum=(values:number[])=>values.reduce((a,b)=>a+b,0);

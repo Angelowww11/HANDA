@@ -17,7 +17,7 @@ test('an event moves from a measured design to an accepted quote, deposit, late 
  await open(page,'Save request for review');await page.getByRole('tab',{name:'Floor plan'}).click();
  await page.getByRole('button',{name:/^Browse all/}).click();
  await page.getByLabel('Search the item catalog').fill('round dining');
- await page.getByRole('button',{name:/Round dining set/}).click();
+ await page.getByRole('dialog').getByRole('button',{name:/Round dining set/}).click();
  await open(page,'Sage');await page.getByLabel('Quantity',{exact:true}).fill('2');
  await page.getByText('Materials and measurements',{exact:true}).click();
  await expect(page.getByText(/20 × Gold Chiavari chair/)).toBeVisible();
@@ -54,7 +54,7 @@ test('owner reports reconcile, explain rules, publish guidance and filter empty 
  await page.goto('./');await role(page,'Owner');await expect(page.getByRole('heading',{name:'Owner dashboard'})).toBeVisible();await expect(page.getByText('₱970,500',{exact:true}).first()).toBeVisible();
  await capture(page,info,'owner-dashboard');await open(page,'Inquiries');await expect(page.getByText(/18 of 33 inquiries/)).toBeVisible();await open(page,'Changes & delivery');await button(page,'Inspect setup').first().click();await expect(page.getByRole('dialog')).toContainText('Signed');await open(page,'Close dialog');
  await open(page,'Item patterns');await page.getByLabel('Minimum confidence').selectOption('1');await expect(page.getByText('Lift',{exact:true}).first()).toBeVisible();await capture(page,info,'patterns');
- await button(page,'Review this option').first().click();await page.getByLabel('Customer guidance').fill('Review the table and backdrop together.');await open(page,'Publish guidance');await expect(page.getByText('Review the table and backdrop together.',{exact:true})).toBeVisible();
+ await button(page,'Review this option').first().click();await page.getByRole('dialog').getByRole('textbox',{name:'Customer guidance',exact:true}).fill('Review the table and backdrop together.');await open(page,'Publish guidance');await expect(page.getByText('Review the table and backdrop together.',{exact:true})).toBeVisible();
  await open(page,'Cost scenario');await expect(page.getByRole('heading',{name:'Compare a proposed setup'})).toBeVisible();await page.getByLabel('Quantity',{exact:true}).fill('2');await expect(page.getByText('Eligible for owner review.')).toBeVisible();await page.getByLabel('Discount (PHP)').fill('1000000');await expect(page.getByText(/above zero/)).toBeVisible();
  await page.getByRole('navigation',{name:'Owner reports'}).getByRole('button',{name:'Overview',exact:true}).click();await open(page,'More filters');await page.getByLabel('Event type',{exact:true}).selectOption('Corporate');await page.getByLabel('Actual venue',{exact:true}).selectOption('Alberto’s Main Hall');await expect(page.getByText('No completed events in this period.')).toBeVisible();
  await role(page,'Customer');await open(page,'Design studio');await page.getByText('Owner-approved options',{exact:true}).click();await expect(page.getByText('Review the table and backdrop together.',{exact:true})).toBeVisible();
@@ -63,6 +63,6 @@ test('mobile navigation, catalog, accessibility and layout stay within the viewp
  await page.setViewportSize({width:390,height:844});await page.goto('./');
  await expect(page.getByRole('button',{name:'Open navigation'})).toBeVisible();await open(page,'Open navigation');await open(page,'Design studio');await expect(page.getByText('80 / 100',{exact:true})).toBeVisible();
  await capture(page,info,'mobile-studio');expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
- await page.getByRole('button',{name:/^Browse all/}).click();await button(page,'Textiles').click();await page.getByRole('button',{name:/Gathered curtain/}).click();await open(page,'Blush');await capture(page,info,'mobile-catalog');
+ await page.getByRole('button',{name:/^Browse all/}).click();await button(page,'Textiles').click();await page.getByRole('dialog').getByRole('button',{name:/Gathered curtain/}).click();await open(page,'Blush');await capture(page,info,'mobile-catalog');
  await open(page,'Close dialog');await open(page,'Open navigation');await role(page,'Owner');await expect(page.getByRole('heading',{name:'Owner dashboard'})).toBeVisible();await capture(page,info,'mobile-dashboard');expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
 });

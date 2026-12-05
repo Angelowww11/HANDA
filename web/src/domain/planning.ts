@@ -2,13 +2,14 @@ import {catalog,itemById} from './catalog';
 import { findSpace,layoutIssues } from './geometry';
 import {quoteLines,totalLines,seatCount} from './engine';
 import type {EventRecord,Placement} from './types';
-export const demoStock:Record<string,number>={'round-set':48,'long-set':40,chair:240,arch:4,cake:6,buffet:12,drape:18,screen:8,stage:4,lectern:4};
+import {demoStock,stockShortages} from './inventory';
+export {demoStock} from './inventory';
 export function costScenario(placements:Placement[],netPrice=totalLines(quoteLines(placements)),labor=2400,transport=900){
  const items=placements.reduce((n,p)=>n+itemById(p.itemId).cost,0),cost=items+labor+transport;
  return {price:netPrice,cost,items,labor,transport,contribution:netPrice-cost,margin:netPrice>0?(netPrice-cost)/netPrice:null};
 }
 export function planChecks(e:EventRecord,ps:Placement[],scenario=costScenario(ps)){
- const over=catalog.filter(i=>ps.filter(p=>p.itemId===i.id).length>demoStock[i.id]);
+ const over=stockShortages(ps);
  const physical=layoutIssues(ps,e.width,e.height,e.zones);
  return [
  {label:'Confirmed event brief',pass:e.briefConfirmed},
@@ -28,5 +29,6 @@ export function addToPlan(e:EventRecord,base:Placement[],items:string[],finish?:
   if(!p)throw Error('There is no clear floor space for '+itemById(id).name.toLowerCase()+'. Move items or reduce the quantity.');
   next.push(finish?{...p,finish}:p);
  }
+ const shortages=stockShortages(next);if(shortages.length)throw Error('Sample inventory needs review. '+shortages.join(', '));
  return next;
 }

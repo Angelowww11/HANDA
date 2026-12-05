@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Plus,Minus,Undo2,Redo2,RotateCw,Copy,Trash2,Maximize,Save,ArrowRight,SlidersHorizontal,Ruler,Check,Grid2X2,Armchair,Layers,Hand,MousePointer2} from 'lucide-react';
+import {venueName} from '../domain/venue';
 import {catalog,finishes,hasFabric,itemById,materialList} from '../domain/catalog';
 import {layoutIssues,money,quoteLines,seatCount,totalLines} from '../domain/engine';
 import {normalizeAngle,snapValue} from '../domain/geometry';
@@ -49,13 +50,12 @@ export default function FloorPlanner({event,locked,guidance,catalogRequest,onUpd
  }
  function inspectGuide(guide:Guidance){
   const missing=guide.items.filter(id=>!placements.some(p=>p.itemId===id));
-  if(!missing.length){notify('Your layout already contains these items.');return}
-  try{const plan=addToPlan(event,placements,missing);recordGuide(guide,'Previewed');setPreview({guide,plan,base:placements})}catch(e){notify((e as Error).message)}
+  try{const augmented=addToPlan(event,placements,missing);const plan=augmented.map(p=>guide.finish&&guide.items.includes(p.itemId)&&hasFabric(p.itemId)?{...p,finish:guide.finish}:p);recordGuide(guide,'Previewed');setPreview({guide,plan,base:placements})}catch(e){notify((e as Error).message)}
  }
  const sideChoices=['round-set','long-set','chair','drape'];
  return <div className="drawing-workspace"><div className="plan-topline">
- <div><span className="eyebrow">VENUE PLAN</span><h2>{event.venue}</h2><small>{distanceText(event.width,unit)} × {distanceText(event.height,unit)} · {Number((event.width*event.height).toFixed(2))} m² · sample room</small></div>
- <div className="plan-actions"><button className={'button secondary '+(advanced?'pressed':'')} aria-expanded={advanced} onClick={()=>{setAdvanced(!advanced);setTool('move')}}><SlidersHorizontal size={16}/>Advanced tools</button><button className="button dark" disabled={locked||!!issues.length} onClick={()=>save()}><Save size={15}/>Save layout</button></div></div>
+ <div><span className="eyebrow">VENUE PLAN</span><h2>{venueName(event)}</h2><small>{distanceText(event.width,unit)} × {distanceText(event.height,unit)} · {Number((event.width*event.height).toFixed(2))} m² · sample room</small></div>
+ <div className="plan-actions"><button className="button primary mobile-catalog-trigger" disabled={locked} onClick={()=>setKiosk({})}><Plus size={16}/>Add items</button><button className={'button secondary '+(advanced?'pressed':'')} aria-expanded={advanced} onClick={()=>{setAdvanced(!advanced);setTool('move')}}><SlidersHorizontal size={16}/>Advanced tools</button><button className="button dark" disabled={locked||!!issues.length} onClick={()=>save()}><Save size={15}/>Save layout</button></div></div>
  <div className="workbench"><section className="drawing-column"><div className="plan-board">
  <div className="plan-toolbar"><span><Grid2X2 size={15}/>Floor plan</span><div className="toolbar-group">
  <button className="icon-button" aria-label="Undo placement" title="Undo" onClick={undo} disabled={!past.length||locked}><Undo2 size={16}/></button>
@@ -90,6 +90,6 @@ export default function FloorPlanner({event,locked,guidance,catalogRequest,onUpd
  <button className="button primary full" disabled={!event.briefConfirmed||!!issues.length||seats<event.guests||!placements.length} onClick={()=>save(true)}>Review quotation <ArrowRight size={15}/></button>
  </aside></div>
  {kiosk&&<Modal title="Item catalog" wide onClose={closeKiosk}><CatalogKiosk initialItem={kiosk.id} onAdd={add}/></Modal>}
- {preview&&<Modal title="Preview catalog option" onClose={closePreview}><p>{preview.guide.title}</p><p>Revised total {money(totalLines(quoteLines(preview.plan)))}. Added items appear in your editable layout.</p><ul>{planChecks(event,preview.plan).map(c=><li key={c.label}>{c.label.includes('margin')?'Owner pricing rule':c.label} · {c.pass?'Passed':'Needs review'}</li>)}</ul><div className="plan-actions"><button className="button secondary" onClick={()=>{recordGuide(preview.guide,'Dismissed');closePreview()}}>Dismiss</button><button className="button primary" disabled={locked||preview.base!==placements||!planChecks(event,preview.plan).every(c=>c.pass)} onClick={()=>{commit(preview.plan);recordGuide(preview.guide,'Applied');closePreview();notify('Option applied to draft. Review and save the layout.')}}>Apply to draft</button></div></Modal>}
+ {preview&&<Modal title="Preview catalog option" onClose={closePreview}><p>{preview.guide.title}</p><p>Revised total {money(totalLines(quoteLines(preview.plan)))}. Your plan includes {preview.guide.items.map(id=>itemById(id).name).join(' and ')}. {preview.guide.finish&&'Recommended fabric · '+preview.guide.finish+'.'}</p><ul>{planChecks(event,preview.plan).map(c=><li key={c.label}>{c.label.includes('margin')?'Owner pricing rule':c.label} · {c.pass?'Passed':'Needs review'}</li>)}</ul><div className="plan-actions"><button className="button secondary" onClick={()=>{recordGuide(preview.guide,'Dismissed');closePreview()}}>Dismiss</button><button className="button primary" disabled={locked||preview.base!==placements||!planChecks(event,preview.plan).every(c=>c.pass)} onClick={()=>{if(JSON.stringify(placements)!==JSON.stringify(preview.plan))commit(preview.plan);recordGuide(preview.guide,'Applied');closePreview();notify('Option applied to draft. Review and save the layout.')}}>Apply to draft</button></div></Modal>}
  </div>
 }

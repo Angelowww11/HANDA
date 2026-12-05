@@ -14,7 +14,7 @@ const zones=z.array(z.object({id:z.string(),name:z.string(),x:positive,y:positiv
 const snapshot=z.object({version:z.number().int().positive(),width:z.number().positive(),height:z.number().positive(),placements:z.array(placement),zones});
 const costs=z.object({materials:positive,labor:positive,transport:positive});
 const quote = z.object({
- snapshot:snapshot.optional(),reply:z.enum(['Revision requested','Declined']).optional(),comment:z.string().optional(),understood:z.boolean().optional(),
+ brief:z.object({name:z.string(),date:z.iso.date(),guests:z.number().int().positive(),venue:z.string(),type:z.string(),motif:z.string()}).optional(),snapshot:snapshot.optional(),reply:z.enum(['Revision requested','Declined']).optional(),comment:z.string().optional(),understood:z.boolean().optional(),
   version: z.number().int().positive(),
   designVersion: z.number().int().positive(),
   lines: z.array(
@@ -53,7 +53,7 @@ const event = z.object({
   venue: z.string(),
   width: z.number().min(6).max(50),
   height: z.number().min(6).max(50),
-  zones, branch:z.string().optional(), designRequest:z.string().optional(),
+  zones, branch:z.string().optional(),externalVenue:z.string().optional(),packageName:z.string().optional(), designRequest:z.string().optional(),
   motif: z.string(),
   notes: z.string(),
   briefConfirmed: z.boolean(),inquiryDate:z.iso.date().optional(),
@@ -75,7 +75,7 @@ const event = z.object({
       initiator: z.enum(['customer', 'owner']),
       reviewedReason: z.string(),
       status: z.enum(['pending', 'approved', 'accepted', 'declined']),
-      delta: z.number().finite(), requestedOn:z.iso.date().optional(),exception:z.string().optional(),action:z.enum(['Add','Remove']).optional(),
+      delta: z.number().finite(), requestedOn:z.iso.date().optional(),changedPlacements:z.array(placement).optional(),exception:z.string().optional(),action:z.enum(['Add','Remove']).optional(),
       createdAt: z.string(),
     }),
   ),
@@ -91,7 +91,7 @@ const event = z.object({
   ),
   activity: z.array(z.object({ text: z.string(), at: z.string() })),
 });
-const guidanceSchema=z.object({id:z.string(),title:z.string(),items:z.array(z.string().refine(id=>catalog.some(i=>i.id===id))),count:positive,population:positive,period:z.string(),publishedAt:z.string(),version:z.number().optional(),state:z.enum(['Published','Rejected','Withdrawn']).optional(),sources:z.array(z.string()).optional(),basis:z.string().optional()});
+const guidanceSchema=z.object({id:z.string(),title:z.string(),items:z.array(z.string().refine(id=>catalog.some(i=>i.id===id))),count:positive,population:positive,period:z.string(),publishedAt:z.string(),version:z.number().optional(),state:z.enum(['Published','Rejected','Withdrawn']).optional(),sources:z.array(z.string()).optional(),basis:z.string().optional(),finish:z.enum(['Ivory','Sage','Blush','Champagne']).optional()});
 export const workspaceSchema = z.object({
   schema: z.literal(1), measuredCatalog:z.boolean().optional(),
   events: z.array(event).min(1),

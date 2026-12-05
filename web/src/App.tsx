@@ -300,7 +300,7 @@ function Workspace() {
             <Badge tone="neutral">Prototype</Badge>
           </div>
           <div className="topbar-right">
-            <span className="today-label">Tuesday, November 17, 2026</span>
+            <span className="today-label">Demo calendar · Nov 17, 2026</span>
             <button
               className="icon-button notification-button"
               aria-label="View event activity"

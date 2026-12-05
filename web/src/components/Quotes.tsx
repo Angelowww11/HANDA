@@ -20,6 +20,7 @@ export function Quotes({
   onNavigate: (view: 'studio' | 'agreements') => void;
 }) {
   const q = event.quote;
+  const brief=q?.brief??event;
   const [review,setReview]=useState(false),[comment,setComment]=useState(''),[feasible,setFeasible]=useState(false);
   const checks=planChecks(event,event.placements);
   const signed = event.agreement?.customerSigned && event.agreement.ownerSigned;
@@ -94,17 +95,17 @@ export function Quotes({
             <div className="paper-meta">
               <div>
                 <span>PREPARED FOR</span>
-                <strong>{event.name}</strong>
+                <strong>{brief.name}</strong>
               </div>
               <div>
                 <span>OCCASION</span>
                 <strong>
-                  {event.type} · {event.guests} guests
+                  {brief.type} · {brief.guests} guests
                 </strong>
               </div>
               <div>
                 <span>EVENT DATE</span>
-                <strong>{dateLabel(event.date)}</strong>
+                <strong>{dateLabel(brief.date)}</strong>
               </div>
             </div>
             <div
