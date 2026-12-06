@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Konva from 'konva';
 import { Stage, Layer, Rect, Circle, Group, Text, Line, Shape, Transformer } from 'react-konva';
-import { finishes, hasFabric, itemById } from '../domain/catalog';
+import { finishes, hasFabric, hasChairs, chairPresets, itemById } from '../domain/catalog';
 import { modelSize, normalizeAngle, roomZones, snapValue } from '../domain/geometry';
 import { paintFurniture } from './furniture-art';
 import type { EventRecord, Placement } from '../domain/types';
@@ -22,6 +22,7 @@ type Props = {
   onDuplicate?: (id: string) => void;
   onRemove?: (id: string) => void;
   onArrange?: (id: string, direction: 'front' | 'back' | 'forward' | 'backward') => void;
+  onEditChairColors?: () => void;
   zoom: number;
   grid: number;
   snap: boolean;
@@ -41,6 +42,7 @@ export function RoomCanvas({
   onDuplicate,
   onRemove,
   onArrange,
+  onEditChairColors,
   zoom,
   grid,
   snap,
@@ -562,6 +564,40 @@ export function RoomCanvas({
                   </>
                 )}
               </div>
+              {hasChairs(menuPlacement.itemId) && (
+                <div className="context-finishes">
+                  <span>Chair colors</span>
+                  <div>
+                    {chairPresets.map((preset) => (
+                      <button
+                        key={preset.name}
+                        role="menuitemradio"
+                        aria-label={`Use ${preset.name} chairs`}
+                        aria-checked={
+                          (menuPlacement.chairColor ?? chairPresets[0].frame) === preset.frame &&
+                          (menuPlacement.cushionColor ?? chairPresets[0].cushion) === preset.cushion
+                        }
+                        onClick={() =>
+                          action(() =>
+                            onChange(menu.id, {
+                              chairColor: preset.frame,
+                              cushionColor: preset.cushion,
+                            }),
+                          )
+                        }
+                      >
+                        <i style={{ background: preset.frame }} />
+                        {preset.name}
+                      </button>
+                    ))}
+                  </div>
+                  {onEditChairColors && (
+                    <button role="menuitem" onClick={() => action(onEditChairColors)}>
+                      Custom chair colors…
+                    </button>
+                  )}
+                </div>
+              )}
               {hasFabric(menuPlacement.itemId) && (
                 <div className="context-finishes">
                   <span>Fabric color</span>

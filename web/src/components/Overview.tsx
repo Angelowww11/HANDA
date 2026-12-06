@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Badge, PageHeading } from './ui';
 import { EventPhoto } from './EventPhoto';
+import { slideChange } from '../services/motion';
 import { dateLabel, statusLabel, quoteCurrent } from '../domain/engine';
 import type { EventRecord, View } from '../domain/types';
 type Props = {
@@ -23,8 +24,12 @@ export function Overview({ events, event: selectedEvent, onNavigate, onCreate }:
   const [featuredId, setFeaturedId] = useState(selectedEvent.id);
   const event = events.find((item) => item.id === featuredId) ?? selectedEvent;
   const featuredIndex = events.findIndex((item) => item.id === event.id);
-  const changeFeatured = (direction: number) =>
-    setFeaturedId(events[(featuredIndex + direction + events.length) % events.length].id);
+  const changeFeatured = (direction: number) => {
+    void slideChange(
+      () => setFeaturedId(events[(featuredIndex + direction + events.length) % events.length].id),
+      { target: '.hero', direction: direction < 0 ? 'back' : 'forward' },
+    );
+  };
   const [month, setMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);

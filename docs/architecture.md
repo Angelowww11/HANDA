@@ -22,6 +22,10 @@ flowchart LR
 
 The catalog defines full-size furniture, included materials and source references. The geometry module checks circles and rotated rectangles against other objects, room boundaries and restricted areas. The same furniture drawing appears in the catalog, editor and PDF. The right-click item menu updates the same draft state as the advanced controls. The canvas waits for a positive visible width before it draws.
 
+Each placement can store separate `chairColor` and `cushionColor` values. Both fields accept six-digit hex colors. Earlier saved placements use gold frames and ivory cushions. The furniture renderer uses these values in individual chairs and dining sets. Material lists, quotation snapshots, PDFs and delivery comparisons retain the values. Color preferences share the same physical chair inventory.
+
+`services/motion.ts` coordinates page and panel changes. The browser View Transition API captures the outgoing and incoming views. Directional slides use these captures without changing the live canvas dimensions. The service preserves mounted planner state during tab changes. It serializes state updates when customers navigate quickly. Older browsers use a translated exit and entrance. Reduced-motion mode applies the state change without spatial animation.
+
 The local reporting module combines fictional archive records with events completed in this browser. It keeps inquiry dates, completion dates and receipt dates separate. The owner can follow a pattern back to its sample event references.
 
 ## Target architecture
@@ -64,6 +68,7 @@ Keep the React components and pure domain functions whether the host remains Vit
 | `associations.ts`, `options.ts`, `Analytics`, `ReportParts` | Calculate Apriori, costs and KPIs. Offer a priced plan and bind its discount to the accepted design revision. Track guidance and recurrence | Aggregate authorized records and schedule reviewed guidance updates |
 | `repository.ts`, `storage-schema.ts` | Validate browser records and migrate earlier saved layouts | Provide authenticated access, row policies, backups and transactional writes |
 | `services/contracts.ts` | Define asynchronous adapter interfaces | Implement event, intelligence, reporting, reservation, receipt and private-file services |
+| `services/motion.ts`, `motion.css` | Page slides, panel slides, dialog movement, interruption handling and reduced-motion support | Retain browser behavior when server adapters replace local storage |
 
 ## Data model and invariants
 

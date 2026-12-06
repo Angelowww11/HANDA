@@ -9,7 +9,18 @@ const placement = z.object({
   x: z.number().finite(),
   y: z.number().finite(),
   rotation: z.number().finite(),
-  customColor: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+  customColor: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .optional(),
+  chairColor: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .optional(),
+  cushionColor: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .optional(),
   finish: z.enum(finishNames).optional(),
   legacyFootprint: z.boolean().optional(),
 });
@@ -82,7 +93,10 @@ const agreement = z.object({
   signedAt: z.string().optional(),
 });
 const event = z.object({
-  palette: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).max(6).optional(),
+  palette: z
+    .array(z.string().regex(/^#[0-9a-f]{6}$/i))
+    .max(6)
+    .optional(),
   options: z
     .array(
       z.object({

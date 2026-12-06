@@ -4,6 +4,7 @@ import { EventForm } from './EventForm';
 import { EventPhoto } from './EventPhoto';
 import { DesignBoard } from './DesignBoard';
 import { PageHeading, Badge } from './ui';
+import { slideChange } from '../services/motion';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
 const FloorPlanner = lazy(() => import('./FloorPlanner'));
 type Props = {
@@ -25,6 +26,26 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
     finish?: Placement['finish'];
   }>();
   const locked = !!event.agreement?.customerSigned && !!event.agreement?.ownerSigned;
+  function changeTab(next: typeof tab, prepare?: () => void) {
+    if (next === tab) {
+      prepare?.();
+      return;
+    }
+    void slideChange(
+      () => {
+        prepare?.();
+        setTab(next);
+        if (next === 'floor') setOpened(true);
+      },
+      {
+        target: '.studio-panels',
+        direction:
+          ['brief', 'floor', 'board'].indexOf(next) < ['brief', 'floor', 'board'].indexOf(tab)
+            ? 'back'
+            : 'forward',
+      },
+    );
+  }
   return (
     <>
       <PageHeading
@@ -45,10 +66,7 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
             aria-selected={tab === key}
             key={key}
             className={tab === key ? 'active' : ''}
-            onClick={() => {
-              setTab(key);
-              if (key === 'floor') setOpened(true);
-            }}
+            onClick={() => changeTab(key)}
           >
             <Icon size={17} />
             {label}
@@ -58,65 +76,64 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
       {locked && (
         <p className="notice">This agreement is confirmed. Open Agreements to request a change.</p>
       )}
-      {tab === 'brief' && (
-        <div className="brief-layout">
-          <section className="surface form-surface">
-            <h2>Event and room details</h2>
-            <fieldset disabled={locked}>
-              <EventForm
-                key={event.id}
+      <div className="studio-panels">
+        {tab === 'brief' && (
+          <div className="brief-layout">
+            <section className="surface form-surface">
+              <h2>Event and room details</h2>
+              <fieldset disabled={locked}>
+                <EventForm
+                  key={event.id}
+                  event={event}
+                  onSave={(e) => {
+                    onUpdate(
+                      { ...e, designVersion: event.designVersion + 1, agreement: undefined },
+                      'Event brief confirmed.',
+                    );
+                    changeTab('floor');
+                  }}
+                />
+              </fieldset>
+            </section>
+            <aside className="brief-aside">
+              <EventPhoto type={event.type} />
+              <h2>Measure your venue</h2>
+              <p>
+                Enter the inside width and depth of the room. Add columns and reserved aisles under
+                Room restrictions. The owner reviews these measurements before confirming a setup.
+              </p>
+            </aside>
+          </div>
+        )}
+        {opened && (
+          <div hidden={tab !== 'floor'}>
+            <Suspense fallback={<p>Opening the floor plan…</p>}>
+              <FloorPlanner
                 event={event}
-                onSave={(e) => {
-                  onUpdate(
-                    { ...e, designVersion: event.designVersion + 1, agreement: undefined },
-                    'Event brief confirmed.',
-                  );
-                  setOpened(true);
-                  setTab('floor');
-                }}
+                locked={locked}
+                owner={owner}
+                guidance={guidance}
+                catalogRequest={request}
+                onUpdate={onUpdate}
+                onQuote={onQuote}
+                notify={notify}
               />
-            </fieldset>
-          </section>
-          <aside className="brief-aside">
-            <EventPhoto type={event.type} />
-            <h2>Measure your venue</h2>
-            <p>
-              Enter the inside width and depth of the room. Add columns and reserved aisles under
-              Room restrictions. The owner reviews these measurements before confirming a setup.
-            </p>
-          </aside>
-        </div>
-      )}
-      {opened && (
-        <div hidden={tab !== 'floor'}>
-          <Suspense fallback={<p>Opening the floor plan…</p>}>
-            <FloorPlanner
-              event={event}
-              locked={locked}
-              owner={owner}
-              guidance={guidance}
-              catalogRequest={request}
-              onUpdate={onUpdate}
-              onQuote={onQuote}
-              notify={notify}
-            />
-          </Suspense>
-        </div>
-      )}
-      {tab === 'board' && (
-        <DesignBoard
-          owner={owner}
-          event={event}
-          locked={locked}
-          guidance={guidance}
-          onUpdate={onUpdate}
-          onChoose={(id, finish) => {
-            setRequest({ id, finish, serial: Date.now() });
-            setOpened(true);
-            setTab('floor');
-          }}
-        />
-      )}
+            </Suspense>
+          </div>
+        )}
+        {tab === 'board' && (
+          <DesignBoard
+            owner={owner}
+            event={event}
+            locked={locked}
+            guidance={guidance}
+            onUpdate={onUpdate}
+            onChoose={(id, finish) => {
+              changeTab('floor', () => setRequest({ id, finish, serial: Date.now() }));
+            }}
+          />
+        )}
+      </div>
     </>
   );
 }

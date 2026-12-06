@@ -20,7 +20,7 @@ import {
   MousePointer2,
 } from 'lucide-react';
 import { venueName } from '../domain/venue';
-import { catalog, finishes, hasFabric, itemById, materialList } from '../domain/catalog';
+import { catalog, finishes, hasFabric, hasChairs, itemById, materialList } from '../domain/catalog';
 import { layoutIssues, money, quoteLines, seatCount, totalLines } from '../domain/engine';
 import { normalizeAngle, snapValue } from '../domain/geometry';
 import { sampleIdeas, type SampleIdea } from '../domain/inspiration';
@@ -32,6 +32,7 @@ import { CustomerOption } from './CustomerOption';
 import { eventLines } from '../domain/engine';
 import { Modal } from './ui';
 import { ColorInput } from './ColorPaletteEditor';
+import { ChairColorControls, type ChairStyle } from './ChairColorControls';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
 
 type Props = {
@@ -113,6 +114,7 @@ export default function FloorPlanner({
   const closeKiosk = useCallback(() => setKiosk(null), []),
     closePreview = useCallback(() => setPreview(null), []);
   const priorVersion = useRef(event.designVersion);
+  const selectionRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (event.designVersion !== priorVersion.current) {
       priorVersion.current = event.designVersion;
@@ -169,11 +171,14 @@ export default function FloorPlanner({
     finish: Placement['finish'],
     rotation = 0,
     customColor?: string,
+    chairStyle?: ChairStyle,
   ) {
     if (locked) return 'This agreement is confirmed. Request an addition in Agreements.';
     try {
       const next = addToPlan(event, placements, Array(n).fill(id), finish, rotation).map((p, i) =>
-        i >= placements.length && customColor ? { ...p, customColor } : p,
+        i >= placements.length
+          ? { ...p, ...(customColor ? { customColor } : {}), ...chairStyle }
+          : p,
       );
       commit(next);
       setSelected(next[next.length - 1].id);
@@ -428,6 +433,13 @@ export default function FloorPlanner({
               onSelect={setSelected}
               onChange={change}
               onArrange={arrange}
+              onEditChairColors={() => {
+                requestAnimationFrame(() => {
+                  selectionRef.current
+                    ?.querySelector<HTMLInputElement>('[aria-label="Chair frame color hex code"]')
+                    ?.focus();
+                });
+              }}
               onDuplicate={(id) => {
                 const placement = placements.find((p) => p.id === id);
                 if (!placement) return;
@@ -437,6 +449,7 @@ export default function FloorPlanner({
                   placement.finish,
                   placement.rotation,
                   placement.customColor,
+                  { chairColor: placement.chairColor, cushionColor: placement.cushionColor },
                 );
                 if (message) notify(message);
               }}
@@ -509,7 +522,7 @@ export default function FloorPlanner({
             )}
           </div>
           {current && (
-            <div className="selection-sheet">
+            <div className="selection-sheet" ref={selectionRef}>
               <div className="section-heading">
                 <div>
                   <small>Selected item</small>
@@ -543,6 +556,7 @@ export default function FloorPlanner({
                         current.finish,
                         current.rotation,
                         current.customColor,
+                        { chairColor: current.chairColor, cushionColor: current.cushionColor },
                       );
                       if (msg) notify(msg);
                     }}
@@ -637,6 +651,13 @@ export default function FloorPlanner({
                       </div>
                     )}
                   </div>
+                )}
+                {hasChairs(current.itemId) && (
+                  <ChairColorControls
+                    value={current}
+                    palette={event.palette}
+                    onChange={(patch) => change(current.id, patch)}
+                  />
                 )}
                 {advanced && (
                   <div className="exact-position">
@@ -804,7 +825,12 @@ export default function FloorPlanner({
       </div>
       {kiosk && (
         <Modal title="Item catalog" wide onClose={closeKiosk}>
-          <CatalogKiosk initialItem={kiosk.id} initialFinish={kiosk.finish} onAdd={add} />
+          <CatalogKiosk
+            initialItem={kiosk.id}
+            initialFinish={kiosk.finish}
+            palette={event.palette}
+            onAdd={(id, n, finish, chairs) => add(id, n, finish, 0, undefined, chairs)}
+          />
         </Modal>
       )}
       {preview && (

@@ -27,8 +27,19 @@ export function stockShortages(placements: Placement[]) {
       ([id, count]) =>
         itemById(id).name + ' (' + count + ' requested, ' + demoStock[id] + ' available)',
     );
-  const shared = materialList(placements)
+  // Color preferences do not create additional physical chair inventory.
+  const shared = materialList(
+    placements.map((p) => ({ ...p, chairColor: undefined, cushionColor: undefined })),
+  )
     .filter(([name, n]) => sharedStock[name] !== undefined && n > sharedStock[name])
-    .map(([name, n]) => name + ' (' + n + ' needed, ' + sharedStock[name] + ' available)');
+    .map(
+      ([name, n]) =>
+        (name === 'Gold Chiavari chair' ? 'Chiavari chairs (all colors)' : name) +
+        ' (' +
+        n +
+        ' needed, ' +
+        sharedStock[name] +
+        ' available)',
+    );
   return [...items, ...shared];
 }

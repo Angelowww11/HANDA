@@ -42,13 +42,14 @@ function line(g: Brush, points: number[], color = ink, thick = 0.013) {
   g.lineWidth = thick;
   g.stroke();
 }
-function chair(g: Brush) {
+function chair(g: Brush, frame = '#bd9856', cushion = '#f4e9ce') {
   const w = chairSize.width,
     h = chairSize.depth;
-  box(g, -w / 2, -h / 2, w, h, '#bd9856', metal, 0.045);
-  box(g, -w * 0.41, -h * 0.4, w * 0.82, h * 0.69, '#f4e9ce', metal, 0.045);
-  for (const x of [-0.14, -0.07, 0, 0.07, 0.14]) line(g, [x, h * 0.29, x, h * 0.45], metal, 0.018);
-  line(g, [-w * 0.47, h * 0.44, 0, h * 0.48, w * 0.47, h * 0.44], metal, 0.035);
+  const edge = frame === '#bd9856' ? metal : '#596052';
+  box(g, -w / 2, -h / 2, w, h, frame, edge, 0.045);
+  box(g, -w * 0.41, -h * 0.4, w * 0.82, h * 0.69, cushion, edge, 0.045);
+  for (const x of [-0.14, -0.07, 0, 0.07, 0.14]) line(g, [x, h * 0.29, x, h * 0.45], edge, 0.018);
+  line(g, [-w * 0.47, h * 0.44, 0, h * 0.48, w * 0.47, h * 0.44], edge, 0.035);
 }
 function setting(g: Brush) {
   disc(g, 0, 0, 0.127, '#e2d0a9', '#aa946c');
@@ -99,6 +100,7 @@ export function paintFurniture(g: Brush, p: Placement) {
   const item = itemById(p.itemId),
     size = modelSize(p),
     linen = p.customColor ?? finishes[p.finish ?? 'Ivory'];
+  const drawChair = (context: Brush) => chair(context, p.chairColor, p.cushionColor);
   g.save();
   g.scale(size.width / item.width, size.height / item.height);
   const w = item.width,
@@ -111,7 +113,7 @@ export function paintFurniture(g: Brush, p: Placement) {
         cr = radius + chairGap + chairSize.depth / 2;
       for (let i = 0; i < 10; i++) {
         const a = (i * Math.PI) / 5;
-        at(g, -Math.sin(a) * cr, Math.cos(a) * cr, a, chair);
+        at(g, -Math.sin(a) * cr, Math.cos(a) * cr, a, drawChair);
       }
       disc(g, 0, 0, radius, linen);
       disc(g, 0, 0, radius - 0.052, linen, '#cabfa6');
@@ -133,7 +135,7 @@ export function paintFurniture(g: Brush, p: Placement) {
             x,
             side * (th / 2 + chairGap + chairSize.depth / 2),
             side === 1 ? 0 : Math.PI,
-            chair,
+            drawChair,
           );
       }
       box(g, -tw / 2, -th / 2, tw, th, linen);
@@ -147,7 +149,7 @@ export function paintFurniture(g: Brush, p: Placement) {
       break;
     }
     case 'chair':
-      chair(g);
+      drawChair(g);
       break;
     case 'arch':
       box(g, -w / 2 + 0.03, -h * 0.28, 0.29, h * 0.56, '#a69e87');

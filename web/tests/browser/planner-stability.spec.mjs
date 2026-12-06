@@ -145,7 +145,7 @@ test('each occasion keeps an image and the celebration switcher changes the sele
   await page.getByRole('button', { name: 'Continue planning', exact: true }).click();
   await expect(page.getByLabel('Selected event')).toHaveValue('gabrielle');
   await page.getByRole('button', { name: 'My events 3', exact: true }).click();
-  expect(await page.locator('.celebration-image .event-photo img').count()).toBe(3);
+  await expect(page.locator('.celebration-image .event-photo img')).toHaveCount(3);
   await expect
     .poll(() =>
       page

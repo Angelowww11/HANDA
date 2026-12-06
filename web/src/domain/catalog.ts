@@ -19,6 +19,22 @@ export const finishes = {
   Midnight: '#47566e',
 } as const;
 export type Finish = keyof typeof finishes;
+export const chairPresets = [
+  { name: 'Gold', frame: '#bd9856', cushion: '#f4e9ce' },
+  { name: 'Ivory', frame: '#e9e5d9', cushion: '#f7f3e9' },
+  { name: 'Black', frame: '#343936', cushion: '#e3e1d7' },
+  { name: 'Walnut', frame: '#73543d', cushion: '#e6d4b6' },
+] as const;
+export const hasChairs = (id: string) => ['round-set', 'long-set', 'chair'].includes(id);
+export function chairDescription(p: Pick<Placement, 'chairColor' | 'cushionColor'>) {
+  const preset = chairPresets.find((c) => c.frame === (p.chairColor ?? chairPresets[0].frame));
+  const name = preset?.name ?? `Custom ${p.chairColor}`;
+  const cushion =
+    p.cushionColor && p.cushionColor !== chairPresets[0].cushion
+      ? ` · cushion ${p.cushionColor}`
+      : '';
+  return `${name} Chiavari chair${cushion}`;
+}
 export const sources = {
   round: {
     name: 'Lifetime · 72-inch round table',
@@ -54,7 +70,8 @@ export const catalog: Product[] = [
     seats: 10,
     shape: 'circle',
     color: '#e1ceb1',
-    description: 'One round table, ten gold chairs and one full-length linen.',
+    description:
+      'One round table, ten chairs and one full-length linen. Choose the chair colors below.',
     specs: '1.83 m tabletop · 3.35 m round linen',
     tags: [
       'round',
@@ -107,7 +124,8 @@ export const catalog: Product[] = [
     seats: 1,
     shape: 'rect',
     color: '#bfa260',
-    description: 'One additional gold resin chair. Dining sets already include their chairs.',
+    description:
+      'One additional Chiavari chair with your choice of frame and cushion colors. Dining sets already include their chairs.',
     specs: '0.394 × 0.400 m · 0.914 m tall',
     tags: ['chiavari', 'additional', 'chair', 'gold', 'ceremony', 'seat'],
     refs: ['chair'],
@@ -234,22 +252,22 @@ export const SETUP_FEE = 4000;
 export const hasFabric = (id: string) =>
   ['round-set', 'long-set', 'drape', 'screen', 'cake', 'buffet'].includes(id);
 export function itemMaterials(p: Placement): [string, number][] {
-  const finish = p.customColor ? `Custom ${p.customColor}` : p.finish ?? 'Ivory';
+  const finish = p.customColor ? `Custom ${p.customColor}` : (p.finish ?? 'Ivory');
   switch (p.itemId) {
     case 'round-set':
       return [
         ['72-inch round table', 1],
-        ['Gold Chiavari chair', 10],
+        [chairDescription(p), 10],
         [finish + ' round linen · 132 in', 1],
       ];
     case 'long-set':
       return [
         ['96 × 30 in banquet table', 1],
-        ['Gold Chiavari chair', 8],
+        [chairDescription(p), 8],
         [finish + ' linen · 90 × 156 in', 1],
       ];
     case 'chair':
-      return [['Gold Chiavari chair', 1]];
+      return [[chairDescription(p), 1]];
     case 'drape':
       return [
         ['3 m crossbar', 1],

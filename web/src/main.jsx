@@ -14,6 +14,7 @@ import './mobile-refinements.css';
 import './workspace.css';
 import './owner.css';
 import './event-refresh.css';
+import './motion.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

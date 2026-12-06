@@ -1,19 +1,34 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Search, Plus } from 'lucide-react';
-import { catalog, finishes, hasFabric, itemMaterials, sources } from '../domain/catalog';
+import { catalog, finishes, hasFabric, hasChairs, itemMaterials, sources } from '../domain/catalog';
 import { money } from '../domain/engine';
 import { demoStock } from '../domain/planning';
 import { retrieveRequest } from '../services/assistant';
 import type { Placement } from '../domain/types';
 import { FurniturePreview } from './FurniturePreview';
+import { ChairColorControls, type ChairStyle } from './ChairColorControls';
+import { slideChange } from '../services/motion';
 
 type Props = {
   initialItem?: string;
   initialFinish?: Placement['finish'];
   initialQuery?: string;
-  onAdd: (id: string, quantity: number, finish: Placement['finish']) => string | undefined;
+  palette?: string[];
+  onAdd: (
+    id: string,
+    quantity: number,
+    finish: Placement['finish'],
+    chairs?: ChairStyle,
+  ) => string | undefined;
 };
-export function CatalogKiosk({ initialItem, initialFinish, initialQuery = '', onAdd }: Props) {
+export function CatalogKiosk({
+  initialItem,
+  initialFinish,
+  initialQuery = '',
+  palette,
+  onAdd,
+}: Props) {
+  const [chairStyle, setChairStyle] = useState<ChairStyle>({});
   const [category, setCategory] = useState('All'),
     [query, setQuery] = useState(initialQuery),
     [chosen, setChosen] = useState(initialItem),
@@ -26,19 +41,24 @@ export function CatalogKiosk({ initialItem, initialFinish, initialQuery = '', on
   );
   if (item)
     return (
-      <div className="product-sheet">
+      <div className="catalog-content product-sheet">
         <button
           className="text-button"
           onClick={() => {
-            setChosen(undefined);
-            setError('');
+            void slideChange(
+              () => {
+                setChosen(undefined);
+                setError('');
+              },
+              { target: '.catalog-content', direction: 'back' },
+            );
           }}
         >
           <ArrowLeft size={15} /> All items
         </button>
         <div className="product-detail">
           <div className="product-plate">
-            <FurniturePreview itemId={item.id} finish={finish} />
+            <FurniturePreview itemId={item.id} finish={finish} {...chairStyle} />
             <small>Plan view · {item.category}</small>
           </div>
           <div>
@@ -84,16 +104,29 @@ export function CatalogKiosk({ initialItem, initialFinish, initialQuery = '', on
             />
           </label>
         </div>
+        {hasChairs(item.id) && (
+          <ChairColorControls
+            value={chairStyle}
+            palette={palette}
+            onChange={(patch) => setChairStyle((s) => ({ ...s, ...patch }))}
+          />
+        )}
         <details>
           <summary>Materials and measurements</summary>
           <ul>
-            {itemMaterials({ id: 'preview', itemId: item.id, x: 0, y: 0, rotation: 0, finish }).map(
-              ([name, n]) => (
-                <li key={name}>
-                  {n * (qty || 1)} × {name}
-                </li>
-              ),
-            )}
+            {itemMaterials({
+              id: 'preview',
+              itemId: item.id,
+              x: 0,
+              y: 0,
+              rotation: 0,
+              finish,
+              ...chairStyle,
+            }).map(([name, n]) => (
+              <li key={name}>
+                {n * (qty || 1)} × {name}
+              </li>
+            ))}
           </ul>
           <p>
             {item.refs.length
@@ -118,7 +151,12 @@ export function CatalogKiosk({ initialItem, initialFinish, initialQuery = '', on
             className="button primary"
             disabled={!Number.isInteger(qty) || qty < 1 || qty > 50}
             onClick={() => {
-              const message = onAdd(item.id, qty, hasFabric(item.id) ? finish : undefined);
+              const message = onAdd(
+                item.id,
+                qty,
+                hasFabric(item.id) ? finish : undefined,
+                hasChairs(item.id) ? chairStyle : undefined,
+              );
               if (message) setError(message);
             }}
           >
@@ -129,7 +167,7 @@ export function CatalogKiosk({ initialItem, initialFinish, initialQuery = '', on
       </div>
     );
   return (
-    <div className="kiosk">
+    <div className="catalog-content kiosk">
       <label className="kiosk-search">
         <Search size={18} />
         <input
@@ -141,7 +179,14 @@ export function CatalogKiosk({ initialItem, initialFinish, initialQuery = '', on
       </label>
       <div className="category-tabs" aria-label="Item categories">
         {['All', ...new Set(catalog.map((i) => i.category))].map((c) => (
-          <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)}>
+          <button
+            key={c}
+            aria-pressed={category === c}
+            onClick={() => {
+              if (c !== category)
+                void slideChange(() => setCategory(c), { target: '.product-grid' });
+            }}
+          >
             {c}
           </button>
         ))}
@@ -152,9 +197,15 @@ export function CatalogKiosk({ initialItem, initialFinish, initialQuery = '', on
             className="product-card"
             key={i.id}
             onClick={() => {
-              setChosen(i.id);
-              setQty(1);
-              setFinish('Ivory');
+              void slideChange(
+                () => {
+                  setChosen(i.id);
+                  setQty(1);
+                  setFinish('Ivory');
+                  setChairStyle({});
+                },
+                { target: '.catalog-content' },
+              );
             }}
           >
             <div className="product-plate">

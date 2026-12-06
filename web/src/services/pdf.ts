@@ -1,4 +1,4 @@
-import { materialList, itemById } from '../domain/catalog';
+import { materialList, itemById, hasChairs, chairDescription } from '../domain/catalog';
 import { roomZones } from '../domain/geometry';
 import { paintFurniture } from '../components/furniture-art';
 import type { EventRecord, Quote } from '../domain/types';
@@ -9,13 +9,26 @@ export async function downloadQuote(e: EventRecord, q: Quote, title = 'Sample qu
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   let y = 790;
   function line(text: string, size = 11) {
-    if (y < 55) {
-      page = pdf.addPage([595, 842]);
-      y = 790;
+    const words = text.replace(/[^\x20-\x7E]/g, ' ').split(/\s+/);
+    const rows: string[] = [];
+    let row = '';
+    for (const word of words) {
+      const candidate = row ? row + ' ' + word : word;
+      if (row && font.widthOfTextAtSize(candidate, size) > 507) {
+        rows.push(row);
+        row = word;
+      } else row = candidate;
     }
-    const safe = text.replace(/[^\x20-\x7E]/g, ' ');
-    page.drawText(safe, { x: 44, y, size, font, color: rgb(0.15, 0.15, 0.13) });
-    y -= size + 13;
+    rows.push(row);
+    for (const content of rows) {
+      if (y < 55) {
+        page = pdf.addPage([595, 842]);
+        y = 790;
+      }
+      page.drawText(content, { x: 44, y, size, font, color: rgb(0.15, 0.15, 0.13) });
+      y -= size + 5;
+    }
+    y -= 8;
   }
   line("HANDA | ALBERTO'S BANQUET HALL", 17);
   line('PROTOTYPE - SAMPLE ONLY - NOT A BINDING AGREEMENT', 10);
@@ -79,7 +92,8 @@ export async function downloadQuote(e: EventRecord, q: Quote, title = 'Sample qu
       line(
         itemById(p.itemId).name +
           ' | ' +
-          (p.customColor ? 'Custom ' + p.customColor : p.finish ?? 'Standard') +
+          (p.customColor ? 'Custom ' + p.customColor : (p.finish ?? 'Standard')) +
+          (hasChairs(p.itemId) ? ' / ' + chairDescription(p) : '') +
           ' | X ' +
           p.x.toFixed(2) +
           ' / Y ' +

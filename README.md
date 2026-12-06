@@ -9,7 +9,7 @@ HANDA connects event requests, room layouts, quotations, agreements, receipts an
 1. Open **Create an event** to enter the details, exact colors and reference pictures on a full page.
 2. Open **Design studio** for Maya & Luis.
 3. Select **Round dining set**.
-4. Choose a fabric finish.
+4. Choose a fabric finish and chair colors.
 5. Set the quantity to two.
 6. Select **Add to floor plan**.
 7. Right-click a placed item to rotate, duplicate, remove or recolor it. Tap an item on a touch screen.
@@ -18,6 +18,10 @@ HANDA connects event requests, room layouts, quotations, agreements, receipts an
 The starting plan seats 80 of 100 guests. Two round dining sets add 20 seats. The updated sample quotation totals ₱45,500.
 
 Use **Advanced tools** for grid spacing, snapping, free rotation, exact coordinates, measuring, panning and display units. Use **Materials to prepare** for included chairs, linen sizes, curtain panels and stage decks.
+
+Use **Chair colors** to change frames and cushions separately. Dining sets apply these colors to every included chair. Saved layouts, duplicates, material lists and quotation PDFs retain the colors.
+
+Page changes use visible slideshow transitions. Backward navigation reverses the slide. Studio tabs, event steps, catalog views, celebration photos and owner reports use the same transition system. The application obeys the device's reduced-motion setting.
 
 Open **Design board** to choose a sample style idea or describe an event in English or Filipino. Each result identifies its catalog item. Up to five reference pictures stay in this browser and reappear after a reload. Reviewed tags help the local search. Sample style ideas do not claim to use historical customer records.
 

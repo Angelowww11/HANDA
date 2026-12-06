@@ -214,7 +214,17 @@ export function compareSetups(accepted: Placement[], actual: Placement[]) {
       differences.push({
         item: p.itemId,
         kind: 'Finish',
-        detail: (p.customColor ?? p.finish ?? 'Ivory') + ' → ' + (q.customColor ?? q.finish ?? 'Ivory'),
+        detail:
+          (p.customColor ?? p.finish ?? 'Ivory') + ' → ' + (q.customColor ?? q.finish ?? 'Ivory'),
+      });
+    if (
+      (p.chairColor ?? '#bd9856') !== (q.chairColor ?? '#bd9856') ||
+      (p.cushionColor ?? '#f4e9ce') !== (q.cushionColor ?? '#f4e9ce')
+    )
+      differences.push({
+        item: p.itemId,
+        kind: 'Chair color',
+        detail: `Frame ${p.chairColor ?? '#bd9856'} → ${q.chairColor ?? '#bd9856'}; cushion ${p.cushionColor ?? '#f4e9ce'} → ${q.cushionColor ?? '#f4e9ce'}`,
       });
     if (
       Math.hypot(q.x - p.x, q.y - p.y) > 0.009 ||

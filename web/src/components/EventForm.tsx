@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { slideChange } from '../services/motion';
 import {
   ArrowRight,
   ArrowLeft,
@@ -79,7 +80,7 @@ export function EventForm({ event, onSave, isNew = false, variant = 'compact' }:
       ?.focus({ preventScroll: true });
     formRef.current?.scrollIntoView({
       block: 'start',
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      behavior: 'instant',
     });
   }, [step, wizard]);
 
@@ -117,25 +118,35 @@ export function EventForm({ event, onSave, isNew = false, variant = 'compact' }:
     }
     return '';
   }
-  function goToStep(next: number) {
-    setDirection(next < step ? 'back' : 'next');
-    hasNavigated.current = true;
-    setStep(next);
-    setError('');
+  function goToStep(next: number, message = '') {
+    const apply = () => {
+      setDirection(next < step ? 'back' : 'next');
+      hasNavigated.current = true;
+      setStep(next);
+      setError(message);
+    };
+    if (next === step || !wizard) {
+      apply();
+      return Promise.resolve();
+    }
+    return slideChange(apply, {
+      target: '.wizard-fields',
+      direction: next < step ? 'back' : 'forward',
+    });
   }
   function reportStep(index: number, message: string) {
-    goToStep(index);
-    setError(message);
-    requestAnimationFrame(() => {
-      const section = formRef.current?.querySelector<HTMLElement>(`[data-step="${index}"]`);
-      const invalid = section?.querySelector<HTMLInputElement>(
-        'input:invalid, select:invalid, textarea:invalid',
-      );
-      invalid?.closest('details')?.setAttribute('open', '');
-      (invalid ?? formRef.current?.querySelector<HTMLElement>('[role="alert"]'))?.focus({
-        preventScroll: true,
-      });
-    });
+    void goToStep(index, message).then(() =>
+      requestAnimationFrame(() => {
+        const section = formRef.current?.querySelector<HTMLElement>(`[data-step="${index}"]`);
+        const invalid = section?.querySelector<HTMLInputElement>(
+          'input:invalid, select:invalid, textarea:invalid',
+        );
+        invalid?.closest('details')?.setAttribute('open', '');
+        (invalid ?? formRef.current?.querySelector<HTMLElement>('[role="alert"]'))?.focus({
+          preventScroll: true,
+        });
+      }),
+    );
   }
   function nextStep() {
     const message = stepError(step);

@@ -113,3 +113,19 @@ No open decision blocks the prototype handoff.
 - [x] TypeScript/build and all 16 automated checks passed.
 - [x] Production boundaries and future architecture documented.
 - [x] Original sample workspace restored and local preview left available.
+
+## Chair colors and slideshow transitions — 2026-12-06
+
+This update adds visible outgoing and incoming slides across pages, studio tabs, event steps, catalog views, celebration photos and owner reports. Backward navigation reverses the slide. The navigation highlight moves behind readable labels. Dialogs, menus and controls provide movement. Reduced-motion mode removes spatial animation.
+
+Customers can set chair frames and cushions separately. These colors apply to individual chairs and all chairs in dining sets. Duplication, undo, saved layouts, quotation snapshots, material lists and PDFs retain the colors. Shared chair stock still limits every color combination.
+
+- Production build and TypeScript checks pass.
+- All 30 domain checks pass.
+- All 17 browser checks pass.
+- All four hosting checks pass.
+- Browser checks inspect both slide images and their full-width movement. They also check reverse navigation, rapid navigation and the older-browser fallback.
+- Desktop and mobile checks show no horizontal overflow. Planner checks confirm stable canvas dimensions after adding tables and changing zoom.
+- Chair checks inspect rendered colors, duplication, undo, save, reload and mobile controls.
+
+Local visual evidence is in `qa/motion-check/`. Earlier review entries above describe the original prototype and its earlier test results.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { X, ArrowUpRight, ChevronDown } from 'lucide-react';
 import type { EventRecord } from '../domain/types';
 export function Badge({ children, tone = 'gold' }: { children: ReactNode; tone?: string }) {
@@ -81,6 +81,20 @@ export function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const closeHandler = useRef(onClose);
+  closeHandler.current = onClose;
+  const close = useCallback(() => {
+    if (closeTimer.current) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      closeHandler.current();
+      return;
+    }
+    setClosing(true);
+    closeTimer.current = setTimeout(() => closeHandler.current(), 200);
+  }, []);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement;
     const panel = ref.current;
@@ -103,7 +117,7 @@ export function Modal({
     const first = panel?.querySelector<HTMLElement>('input,button,select,textarea');
     first?.focus({ preventScroll: true });
     const handle = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close();
       if (e.key === 'Tab') {
         const nodes = Array.from(
           panel?.querySelectorAll<HTMLElement>(
@@ -130,12 +144,12 @@ export function Modal({
       for (const node of background) node.inert = false;
       previous?.focus({ preventScroll: true });
     };
-  }, [onClose]);
+  }, [close]);
   return (
     <div
-      className="modal-backdrop"
+      className={`modal-backdrop${closing ? ' is-closing' : ''}`}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) close();
       }}
     >
       <div
@@ -147,7 +161,7 @@ export function Modal({
       >
         <div className="modal-title">
           <h2>{title}</h2>
-          <button className="icon-button" aria-label="Close dialog" onClick={onClose}>
+          <button className="icon-button" aria-label="Close dialog" onClick={close}>
             <X size={20} />
           </button>
         </div>

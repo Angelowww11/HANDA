@@ -37,6 +37,61 @@ import {
 } from '../src/domain/reporting';
 import { workspaceSchema } from '../src/domain/storage-schema';
 import type { Amendment, Guidance, Placement } from '../src/domain/types';
+
+test('chair frames and cushions survive storage and appear in all chair material lists', () => {
+  const state = initialState();
+  const colors = { chairColor: '#456789', cushionColor: '#efcdb2' };
+  Object.assign(state.events[0].placements[0], colors);
+  const saved = workspaceSchema.parse(JSON.parse(JSON.stringify(state)));
+  assert.equal(saved.events[0].placements[0].chairColor, colors.chairColor);
+  assert.equal(saved.events[0].placements[0].cushionColor, colors.cushionColor);
+  for (const [itemId, count] of [
+    ['chair', 1],
+    ['round-set', 10],
+    ['long-set', 8],
+  ] as const) {
+    const materials = itemMaterials({ id: 'colored', itemId, x: 0, y: 0, rotation: 0, ...colors });
+    assert.ok(
+      materials.some(
+        ([name, n]) =>
+          name.includes(colors.chairColor) && name.includes(colors.cushionColor) && n === count,
+      ),
+    );
+  }
+  state.events[0].placements[0].chairColor = 'invalid';
+  assert.equal(workspaceSchema.safeParse(state).success, false);
+  state.events[0].placements[0].chairColor = '#456789';
+  state.events[0].placements[0].cushionColor = '#123';
+  assert.equal(workspaceSchema.safeParse(state).success, false);
+});
+
+test('chair colors cannot bypass shared inventory limits', () => {
+  const plan: Placement[] = Array.from({ length: 32 }, (_, i) => ({
+    id: String(i),
+    itemId: 'round-set',
+    x: 0,
+    y: 0,
+    rotation: 0,
+    chairColor: i % 2 ? '#343936' : '#e9e5d9',
+  }));
+  assert.deepEqual(stockShortages(plan), []);
+  plan.push({ id: 'extra', itemId: 'chair', x: 0, y: 0, rotation: 0, chairColor: '#456789' });
+  assert.ok(stockShortages(plan).some((message) => message.includes('321 needed, 320 available')));
+});
+
+test('chair-only changes invalidate a quote and remain visible in delivery comparisons', () => {
+  const event = initialState().events[0];
+  event.placements = addToPlan(event, event.placements, ['round-set', 'round-set']);
+  event.quote = makeQuote(event);
+  assert.equal(quoteCurrent(event), true);
+  const before = structuredClone(event.placements);
+  event.placements[0].chairColor = '#456789';
+  event.placements[0].cushionColor = '#efcdb2';
+  assert.equal(quoteCurrent(event), false);
+  const difference = compareSetups(before, event.placements).find((d) => d.kind === 'Chair color');
+  assert.ok(difference?.detail.includes('#456789'));
+  assert.ok(difference?.detail.includes('#efcdb2'));
+});
 test('reservations keep the exact venue and date across branches, independent of receipts', () => {
   const e = createEvent({
     id: 'hall',

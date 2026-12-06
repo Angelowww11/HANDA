@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -38,6 +39,7 @@ import { EventJourney } from './components/EventJourney';
 import { Badge, Empty, EventSelect, Modal, PageHeading } from './components/ui';
 import { localRepository } from './services/repository';
 import { clearReferencePhotos } from './services/referencePhotos';
+import { slideChange } from './services/motion';
 import { dateLabel, statusLabel } from './domain/engine';
 import type { EventRecord, View } from './domain/types';
 const Analytics = lazy(() => import('./components/Analytics'));
@@ -102,10 +104,28 @@ function Workspace() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All events');
   const mainRef = useRef<HTMLElement>(null);
+  const requestedView = useRef(view);
   const sidebarRef = useRef<HTMLElement>(null);
+  const navigationRef = useRef<HTMLElement>(null);
   const event = state.events.find((e) => e.id === state.selectedId) || state.events[0];
   const closeModal = useCallback(() => setModal(null), []);
   const notify = useCallback((message: string) => setToast(message), []);
+  useLayoutEffect(() => {
+    const nav = navigationRef.current;
+    if (!nav) return;
+    const measure = () => {
+      const active = nav.querySelector<HTMLElement>('.nav-item.active');
+      nav.style.setProperty('--nav-opacity', active ? '1' : '0');
+      if (active) {
+        nav.style.setProperty('--nav-top', active.offsetTop + 'px');
+        nav.style.setProperty('--nav-height', active.offsetHeight + 'px');
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [view, state.role]);
   useEffect(() => {
     if (!mobileOpen) return;
     const previous = document.activeElement as HTMLElement;
@@ -147,10 +167,9 @@ function Workspace() {
   }, [toast]);
   useEffect(() => {
     const change = () => {
-      const next = location.hash.slice(1) as View;
+      const next = (location.hash.slice(1) || 'overview') as View;
       if (views.has(next)) {
-        setView(next);
-        setMobileOpen(false);
+        navigate(next, undefined, undefined, false);
       }
     };
     window.addEventListener('hashchange', change);
@@ -159,20 +178,36 @@ function Workspace() {
   useEffect(() => {
     document.title = `${view === 'studio' ? 'Design studio' : view.charAt(0).toUpperCase() + view.slice(1)} · HANDA`;
     window.scrollTo({ top: 0, behavior: 'instant' });
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const transition = mainRef.current?.animate([{ opacity: 0.55 }, { opacity: 1 }], {
-        duration: 180,
-        easing: 'ease-out',
-      });
-      return () => transition?.cancel();
-    }
   }, [view]);
-  function navigate(next: View, id?: string) {
-    if (id) setState((s) => ({ ...s, selectedId: id }));
-    setView(next);
-    location.hash = next;
+  function navigate(next: View, id?: string, role?: 'owner' | 'customer', push = true) {
     setMobileOpen(false);
-    mainRef.current?.focus();
+    if (next === requestedView.current && !id && !role) return;
+    const order = [...views];
+    const direction =
+      order.indexOf(next) < order.indexOf(requestedView.current) ? 'back' : 'forward';
+    requestedView.current = next;
+    if (push && location.hash !== '#' + next) history.pushState(null, '', '#' + next);
+    void slideChange(
+      () => {
+        if (id || role)
+          setState((s) => ({ ...s, selectedId: id ?? s.selectedId, role: role ?? s.role }));
+        setView(next);
+      },
+      {
+        kind: 'page',
+        direction,
+        ready:
+          next === 'studio'
+            ? import('./components/FloorPlanner')
+            : next === 'analytics'
+              ? import('./components/Analytics')
+              : undefined,
+        afterUpdate: () => {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          mainRef.current?.focus({ preventScroll: true });
+        },
+      },
+    );
   }
   function update(updated: EventRecord, message: string) {
     setState((s) => ({
@@ -232,7 +267,7 @@ function Workspace() {
           </button>
         </div>
         <div className="nav-caption">YOUR WORKSPACE</div>
-        <nav aria-label="Main navigation">
+        <nav aria-label="Main navigation" ref={navigationRef}>
           {navigation.map((n) => (
             <button
               key={n.view}
@@ -268,9 +303,7 @@ function Workspace() {
             className="workspace-switch"
             onClick={() => {
               const role = state.role === 'customer' ? 'owner' : 'customer';
-              setState((s) => ({ ...s, role }));
-              setMobileOpen(false);
-              navigate(role === 'owner' ? 'analytics' : 'overview');
+              navigate(role === 'owner' ? 'analytics' : 'overview', undefined, role);
               notify(`Switched to the ${role} demo workspace.`);
             }}
           >
@@ -357,7 +390,11 @@ function Workspace() {
               <EventSelect
                 events={state.events}
                 id={event.id}
-                onChange={(id) => setState((s) => ({ ...s, selectedId: id }))}
+                onChange={(id) => {
+                  void slideChange(() => setState((s) => ({ ...s, selectedId: id })), {
+                    kind: 'page',
+                  });
+                }}
               />
               <span className="context-note">Saved in this browser</span>
             </div>
@@ -393,7 +430,17 @@ function Workspace() {
                       key={f}
                       aria-pressed={filter === f}
                       className={filter === f ? 'active' : ''}
-                      onClick={() => setFilter(f)}
+                      onClick={() => {
+                        if (f !== filter)
+                          void slideChange(() => setFilter(f), {
+                            target: '.events-results',
+                            direction:
+                              ['All events', 'In planning', 'Confirmed'].indexOf(f) <
+                              ['All events', 'In planning', 'Confirmed'].indexOf(filter)
+                                ? 'back'
+                                : 'forward',
+                          });
+                      }}
                     >
                       {f}
                     </button>
@@ -409,58 +456,60 @@ function Workspace() {
                   />
                 </label>
               </div>
-              {!filtered.length ? (
-                <Empty
-                  title="No celebrations found."
-                  description="Try another name or filter, or create a new celebration."
-                  action={
-                    <button
-                      className="button secondary"
-                      onClick={() => {
-                        setSearch('');
-                        setFilter('All events');
-                      }}
-                    >
-                      Clear filters
-                    </button>
-                  }
-                />
-              ) : (
-                <div className="celebration-grid">
-                  {filtered.map((e, i) => (
-                    <article className="celebration" key={e.id}>
+              <div className="events-results">
+                {!filtered.length ? (
+                  <Empty
+                    title="No celebrations found."
+                    description="Try another name or filter, or create a new celebration."
+                    action={
                       <button
-                        className={`celebration-image thumb-${i % 3}`}
-                        onClick={() => navigate('studio', e.id)}
-                        aria-label={`Open ${e.name}`}
+                        className="button secondary"
+                        onClick={() => {
+                          setSearch('');
+                          setFilter('All events');
+                        }}
                       >
-                        <EventPhoto type={e.type} />
-                        <span>{e.type}</span>
-                        <small className="photo-placeholder-label">Illustrative photo</small>
+                        Clear filters
                       </button>
-                      <div className="celebration-content">
-                        <Badge tone={e.agreement?.customerSigned ? 'green' : 'gold'}>
-                          {statusLabel(e)}
-                        </Badge>
-                        <h2>{e.name}</h2>
-                        <p>
-                          {dateLabel(e.date)} <span>·</span> {e.guests} guests
-                        </p>
-                        <div className="celebration-footer">
-                          <span>{e.motif}</span>
-                          <button
-                            className="icon-button"
-                            aria-label={`Plan ${e.name}`}
-                            onClick={() => navigate('studio', e.id)}
-                          >
-                            <ArrowUpRight size={20} />
-                          </button>
+                    }
+                  />
+                ) : (
+                  <div className="celebration-grid">
+                    {filtered.map((e, i) => (
+                      <article className="celebration" key={e.id}>
+                        <button
+                          className={`celebration-image thumb-${i % 3}`}
+                          onClick={() => navigate('studio', e.id)}
+                          aria-label={`Open ${e.name}`}
+                        >
+                          <EventPhoto type={e.type} />
+                          <span>{e.type}</span>
+                          <small className="photo-placeholder-label">Illustrative photo</small>
+                        </button>
+                        <div className="celebration-content">
+                          <Badge tone={e.agreement?.customerSigned ? 'green' : 'gold'}>
+                            {statusLabel(e)}
+                          </Badge>
+                          <h2>{e.name}</h2>
+                          <p>
+                            {dateLabel(e.date)} <span>·</span> {e.guests} guests
+                          </p>
+                          <div className="celebration-footer">
+                            <span>{e.motif}</span>
+                            <button
+                              className="icon-button"
+                              aria-label={`Plan ${e.name}`}
+                              onClick={() => navigate('studio', e.id)}
+                            >
+                              <ArrowUpRight size={20} />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
             </>
           )}
           {activeView === 'studio' && (

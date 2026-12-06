@@ -8,6 +8,8 @@ export type Placement = {
   y: number;
   rotation: number;
   customColor?: string;
+  chairColor?: string;
+  cushionColor?: string;
   finish?:
     | 'Ivory'
     | 'Sage'

@@ -1,0 +1,318 @@
+/* Page snapshots slide as a pair. The live room canvas never scales or resizes. */
+:root {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+html[data-slide-state='running'] [data-slide-owner] {
+  pointer-events: none;
+}
+::view-transition-group(handa-surface) {
+  animation: none;
+  overflow: clip;
+  isolation: isolate;
+}
+::view-transition-old(handa-surface),
+::view-transition-new(handa-surface) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+  mix-blend-mode: normal;
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+  animation-fill-mode: both;
+}
+::view-transition-old(handa-surface) {
+  animation-name: slide-out-forward;
+}
+::view-transition-new(handa-surface) {
+  animation-name: slide-in-forward;
+}
+html[data-slide-direction='back']::view-transition-old(handa-surface) {
+  animation-name: slide-out-back;
+}
+html[data-slide-direction='back']::view-transition-new(handa-surface) {
+  animation-name: slide-in-back;
+}
+html[data-slide-kind='panel']::view-transition-old(handa-surface),
+html[data-slide-kind='panel']::view-transition-new(handa-surface) {
+  animation-duration: 440ms;
+}
+.sidebar nav {
+  position: relative;
+  isolation: isolate;
+}
+.nav-item {
+  position: relative;
+  z-index: 1;
+}
+.nav-item.active {
+  background: transparent;
+}
+.sidebar nav::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--nav-height, 0px);
+  transform: translateY(var(--nav-top, 0px));
+  opacity: var(--nav-opacity, 0);
+  z-index: 0;
+  border-radius: 5px;
+  background: #414c40;
+  pointer-events: none;
+  transition:
+    transform 560ms cubic-bezier(0.65, 0, 0.25, 1),
+    opacity 180ms;
+}
+.main-content > .page-heading,
+.report-content {
+  animation: none;
+}
+@keyframes slide-out-forward {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes slide-in-forward {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes slide-out-back {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes slide-in-back {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+/* Flat surfaces with responsive movement, without decorative shading. */
+.button,
+.icon-button,
+.text-button,
+.nav-item,
+.filter-tabs button,
+.tabs button,
+.insight-tabs button,
+.category-tabs button,
+.swatches button,
+.chair-presets button,
+.wizard-progress button,
+.journey-step {
+  transition:
+    background-color 180ms,
+    color 180ms,
+    border-color 180ms,
+    transform 180ms;
+}
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.swatches button:active,
+.chair-presets button:active {
+  transform: translateY(2px);
+}
+.button svg,
+.text-button svg,
+.product-card > svg {
+  transition: transform 220ms;
+}
+.button:hover:not(:disabled) > svg:last-child,
+.text-button:hover > svg:last-child {
+  transform: translateX(3px);
+}
+.celebration .event-photo,
+.product-card .product-plate canvas {
+  transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (hover: hover) {
+  .celebration:hover .event-photo {
+    transform: scale(1.035);
+  }
+  .product-card:hover .product-plate canvas {
+    transform: translateY(-4px);
+  }
+  .product-card:hover > svg {
+    transform: translateX(4px);
+  }
+}
+.modal {
+  animation: dialog-enter 360ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.modal-backdrop {
+  animation: backdrop-enter 220ms ease-out;
+}
+.modal-backdrop.is-closing {
+  animation: backdrop-leave 200ms ease-in both;
+}
+.modal-backdrop.is-closing .modal {
+  animation: dialog-leave 200ms ease-in both;
+}
+.toast {
+  animation: toast-enter 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.canvas-context-menu {
+  animation: menu-enter 180ms ease-out;
+  transform-origin: top left;
+}
+.precision-panel {
+  animation: panel-enter 240ms ease-out;
+}
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(64px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dialog-leave {
+  to {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+}
+@keyframes backdrop-enter {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes backdrop-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+@keyframes menu-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+.studio-panels,
+.analytics-panels {
+  min-width: 0;
+}
+.event-form--page .wizard-fields[data-direction] .create-section,
+.hero .hero-photo,
+.hero .hero-content {
+  animation: none;
+}
+
+.chair-colors {
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border, #dddcd3);
+}
+.chair-colors legend {
+  padding: 0 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.chair-colors > p,
+.chair-colors > small {
+  font-size: 12px;
+  color: var(--muted, #6d716b);
+  line-height: 1.5;
+}
+.chair-presets {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.chair-presets button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  background: #f4f3ed;
+  border: 1px solid #dcded5;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.chair-presets button[aria-pressed='true'] {
+  border-color: #456451;
+  background: #e6ece5;
+}
+.chair-presets i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #828779;
+  border-radius: 50%;
+}
+.chair-color-inputs {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.chair-color-inputs > div > span {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+.chair-theme-colors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.chair-theme-colors > span {
+  width: 100%;
+  font-size: 11px;
+}
+.chair-theme-colors > button {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #858b80;
+  border-radius: 50%;
+}
+.chair-colors > small {
+  display: block;
+  margin-top: 10px;
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    transition:
+      transform 380ms cubic-bezier(0.22, 0.68, 0, 1),
+      visibility 380ms;
+  }
+  .nav-backdrop {
+    animation: backdrop-enter 260ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
