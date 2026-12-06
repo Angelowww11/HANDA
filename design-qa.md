@@ -1,5 +1,17 @@
 # HANDA prototype review
 
+## December 6 occasion design and motion
+
+The interface uses flat ink, linen, brass, and occasion colors. The event picker updates the event form and its preview. Document pages use numbered chapter artwork. The featured event picture loads early.
+
+Page changes use distinct gallery, invitation, unfold, folio, and dissolve effects. The design studio keeps its local plan state when the user changes pages. Reduced-motion settings remove the effects.
+
+The production build passed. All 30 domain checks, 18 browser checks, and 4 hosting checks passed. Browser checks include event selection, page motion, chair colors, planner stability, and the booking flow.
+
+The desktop and phone captures in `qa/theme-refresh/` show the overview, event form, studio, document pages, and owner dashboard. The page has no horizontal overflow at the reviewed phone widths. Timed captures show smooth intermediate reveal frames.
+
+The Vercel build uses `web/vercel.json` and serves `dist/client`. The GitHub Pages build uses the same application output.
+
 ## December 5 redesign
 
 The redesign adds a full-page event brief, saved browser pictures, richer event colors, sample style ideas, and an item menu beside the floor plan. The owner review tasks now appear before detailed reports.

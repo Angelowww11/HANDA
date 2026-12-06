@@ -74,6 +74,8 @@ export function Quotes({
       />
       {!q ? (
         <Empty
+          chapter="02"
+          chapterTitle="Quotation"
           title="Your quotation starts with your design."
           description="Confirm the event brief and save a valid layout with enough seats. We’ll turn your selections into an itemized sample quotation."
           action={

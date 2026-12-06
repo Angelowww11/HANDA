@@ -6,7 +6,15 @@ import { DesignBoard } from './DesignBoard';
 import { PageHeading, Badge } from './ui';
 import { slideChange } from '../services/motion';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
-const FloorPlanner = lazy(() => import('./FloorPlanner'));
+let floorPlannerPromise: Promise<typeof import('./FloorPlanner')> | undefined;
+let floorPlannerModule: typeof import('./FloorPlanner') | undefined;
+const loadFloorPlanner = () =>
+  (floorPlannerPromise ??= import('./FloorPlanner').then((module) => {
+    floorPlannerModule = module;
+    return module;
+  }));
+const FloorPlanner = lazy(loadFloorPlanner);
+export const preloadFloorPlanner = () => loadFloorPlanner();
 type Props = {
   event: EventRecord;
   owner: boolean;
@@ -16,6 +24,7 @@ type Props = {
   notify: (s: string) => void;
 };
 export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Props) {
+  const [Planner] = useState(() => floorPlannerModule?.default ?? FloorPlanner);
   const [tab, setTab] = useState<'brief' | 'floor' | 'board'>(
       event.briefConfirmed ? 'floor' : 'brief',
     ),
@@ -39,6 +48,8 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
       },
       {
         target: '.studio-panels',
+        effect: next === 'floor' ? 'unfold' : 'folio',
+        ready: next === 'floor' ? preloadFloorPlanner() : undefined,
         direction:
           ['brief', 'floor', 'board'].indexOf(next) < ['brief', 'floor', 'board'].indexOf(tab)
             ? 'back'
@@ -49,6 +60,7 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
   return (
     <>
       <PageHeading
+        eyebrow="DESIGN THE ROOM"
         title="Design studio"
         description={event.name + ' · ' + event.guests + ' guests · ' + event.motif}
         action={<Badge tone="neutral">Design V{event.designVersion}</Badge>}
@@ -108,7 +120,7 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
         {opened && (
           <div hidden={tab !== 'floor'}>
             <Suspense fallback={<p>Opening the floor plan…</p>}>
-              <FloorPlanner
+              <Planner
                 event={event}
                 locked={locked}
                 owner={owner}

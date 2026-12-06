@@ -8,4 +8,8 @@ web/.vite/
 qa/
 web/test-results/
 web/playwright-report/
+web/.vercel/
+**/__pycache__/
+.claude/skills/ui-ux-pro-max/
+skills-lock.json
 .superdesign/tmp/

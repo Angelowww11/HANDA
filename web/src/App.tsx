@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
 } from 'react';
 import {
@@ -29,7 +30,7 @@ import {
 } from 'lucide-react';
 import { WorkflowGuide } from './components/WorkflowGuide';
 import { Overview } from './components/Overview';
-import { Studio } from './components/Studio';
+import { Studio, preloadFloorPlanner } from './components/Studio';
 import { Quotes } from './components/Quotes';
 import { Agreements } from './components/Agreements';
 import { Payments } from './components/Payments';
@@ -41,8 +42,20 @@ import { localRepository } from './services/repository';
 import { clearReferencePhotos } from './services/referencePhotos';
 import { slideChange } from './services/motion';
 import { dateLabel, statusLabel } from './domain/engine';
+import { occasionStyle } from './domain/occasion';
 import type { EventRecord, View } from './domain/types';
-const Analytics = lazy(() => import('./components/Analytics'));
+let analyticsPromise: Promise<typeof import('./components/Analytics')> | undefined;
+let analyticsModule: typeof import('./components/Analytics') | undefined;
+const loadAnalytics = () =>
+  (analyticsPromise ??= import('./components/Analytics').then((module) => {
+    analyticsModule = module;
+    return module;
+  }));
+const Analytics = lazy(loadAnalytics);
+function AnalyticsScreen(props: ComponentProps<typeof Analytics>) {
+  const [Insights] = useState(() => analyticsModule?.default ?? Analytics);
+  return <Insights {...props} />;
+}
 const navigation = [
   { view: 'overview', label: 'Overview', icon: LayoutDashboard },
   { view: 'events', label: 'My events', icon: CalendarDays },
@@ -185,6 +198,16 @@ function Workspace() {
     const order = [...views];
     const direction =
       order.indexOf(next) < order.indexOf(requestedView.current) ? 'back' : 'forward';
+    const effect =
+      next === 'create'
+        ? 'invitation'
+        : next === 'studio'
+          ? 'unfold'
+          : ['quotes', 'agreements', 'payments'].includes(next)
+            ? 'folio'
+            : next === 'analytics'
+              ? 'dissolve'
+              : 'gallery';
     requestedView.current = next;
     if (push && location.hash !== '#' + next) history.pushState(null, '', '#' + next);
     void slideChange(
@@ -196,11 +219,12 @@ function Workspace() {
       {
         kind: 'page',
         direction,
+        effect,
         ready:
           next === 'studio'
-            ? import('./components/FloorPlanner')
+            ? preloadFloorPlanner()
             : next === 'analytics'
-              ? import('./components/Analytics')
+              ? loadAnalytics()
               : undefined,
         afterUpdate: () => {
           window.scrollTo({ top: 0, behavior: 'instant' });
@@ -208,6 +232,10 @@ function Workspace() {
         },
       },
     );
+  }
+  function warmView(target: View) {
+    if (target === 'studio') void preloadFloorPlanner();
+    if (target === 'analytics') void loadAnalytics();
   }
   function update(updated: EventRecord, message: string) {
     setState((s) => ({
@@ -236,7 +264,7 @@ function Workspace() {
   );
   const activeView = view === 'analytics' && state.role !== 'owner' ? 'overview' : view;
   return (
-    <div className="app-shell">
+    <div className="app-shell" style={occasionStyle(event)}>
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
@@ -273,6 +301,8 @@ function Workspace() {
               key={n.view}
               className={`nav-item ${activeView === n.view ? 'active' : ''}`}
               aria-current={activeView === n.view ? 'page' : undefined}
+              onMouseEnter={() => warmView(n.view)}
+              onFocus={() => warmView(n.view)}
               onClick={() => navigate(n.view)}
             >
               <n.icon size={18} strokeWidth={1.5} />
@@ -284,6 +314,8 @@ function Workspace() {
             <button
               className={`nav-item ${activeView === 'analytics' ? 'active' : ''}`}
               aria-current={activeView === 'analytics' ? 'page' : undefined}
+              onMouseEnter={() => warmView('analytics')}
+              onFocus={() => warmView('analytics')}
               onClick={() => navigate('analytics')}
             >
               <BarChart3 size={18} strokeWidth={1.5} />
@@ -301,6 +333,8 @@ function Workspace() {
           </div>
           <button
             className="workspace-switch"
+            onMouseEnter={() => state.role === 'customer' && warmView('analytics')}
+            onFocus={() => state.role === 'customer' && warmView('analytics')}
             onClick={() => {
               const role = state.role === 'customer' ? 'owner' : 'customer';
               navigate(role === 'owner' ? 'analytics' : 'overview', undefined, role);
@@ -383,19 +417,39 @@ function Workspace() {
         >
           {['studio', 'quotes', 'agreements', 'payments'].includes(activeView) && (
             <div className="event-context">
-              <button className="text-button" onClick={() => navigate('events')}>
-                My events
-              </button>
-              <ChevronRight size={13} />
-              <EventSelect
-                events={state.events}
-                id={event.id}
-                onChange={(id) => {
-                  void slideChange(() => setState((s) => ({ ...s, selectedId: id })), {
-                    kind: 'page',
-                  });
-                }}
-              />
+              <div className="context-art">
+                <EventPhoto type={event.type} />
+              </div>
+              <div className="context-identity">
+                <span className="context-kicker">EVENT FILE · {event.type.toUpperCase()}</span>
+                <div className="context-choice">
+                  <button className="text-button" onClick={() => navigate('events')}>
+                    My events
+                  </button>
+                  <ChevronRight size={13} aria-hidden="true" />
+                  <EventSelect
+                    events={state.events}
+                    id={event.id}
+                    onChange={(id) => {
+                      void slideChange(() => setState((s) => ({ ...s, selectedId: id })), {
+                        kind: 'page',
+                        effect: 'dissolve',
+                      });
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="context-summary">
+                <strong>{dateLabel(event.date)}</strong>
+                <span>
+                  {event.guests} guests · {event.motif}
+                </span>
+              </div>
+              <div className="context-palette" aria-label="Event colors">
+                <i />
+                <i />
+                <i />
+              </div>
               <span className="context-note">Saved in this browser</span>
             </div>
           )}
@@ -414,6 +468,7 @@ function Workspace() {
           {activeView === 'events' && (
             <>
               <PageHeading
+                eyebrow="THE OCCASION COLLECTION"
                 title="Your celebrations, together."
                 description="A place for every occasion and everything that makes it yours."
                 action={
@@ -434,6 +489,7 @@ function Workspace() {
                         if (f !== filter)
                           void slideChange(() => setFilter(f), {
                             target: '.events-results',
+                            effect: 'dissolve',
                             direction:
                               ['All events', 'In planning', 'Confirmed'].indexOf(f) <
                               ['All events', 'In planning', 'Confirmed'].indexOf(filter)
@@ -486,6 +542,15 @@ function Workspace() {
                           <span>{e.type}</span>
                           <small className="photo-placeholder-label">Illustrative photo</small>
                         </button>
+                        <div
+                          className="occasion-stripe"
+                          style={occasionStyle(e)}
+                          aria-hidden="true"
+                        >
+                          <i />
+                          <i />
+                          <i />
+                        </div>
                         <div className="celebration-content">
                           <Badge tone={e.agreement?.customerSigned ? 'green' : 'gold'}>
                             {statusLabel(e)}
@@ -566,7 +631,7 @@ function Workspace() {
           )}
           {activeView === 'analytics' && (
             <Suspense fallback={<div className="empty">Preparing your insights…</div>}>
-              <Analytics
+              <AnalyticsScreen
                 onUpdate={update}
                 state={state}
                 onNavigate={navigate}

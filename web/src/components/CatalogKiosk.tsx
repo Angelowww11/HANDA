@@ -50,7 +50,7 @@ export function CatalogKiosk({
                 setChosen(undefined);
                 setError('');
               },
-              { target: '.catalog-content', direction: 'back' },
+              { target: '.catalog-content', effect: 'unfold', direction: 'back' },
             );
           }}
         >
@@ -184,7 +184,10 @@ export function CatalogKiosk({
             aria-pressed={category === c}
             onClick={() => {
               if (c !== category)
-                void slideChange(() => setCategory(c), { target: '.product-grid' });
+                void slideChange(() => setCategory(c), {
+                  target: '.product-grid',
+                  effect: 'dissolve',
+                });
             }}
           >
             {c}
@@ -204,7 +207,7 @@ export function CatalogKiosk({
                   setFinish('Ivory');
                   setChairStyle({});
                 },
-                { target: '.catalog-content' },
+                { target: '.catalog-content', effect: 'unfold' },
               );
             }}
           >

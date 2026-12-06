@@ -20,25 +20,77 @@ html[data-slide-state='running'] [data-slide-owner] {
   object-fit: none;
   object-position: left top;
   mix-blend-mode: normal;
-  animation-duration: 560ms;
-  animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
   animation-fill-mode: both;
 }
 ::view-transition-old(handa-surface) {
-  animation-name: slide-out-forward;
+  animation: 340ms cubic-bezier(0.42, 0, 1, 1) both gallery-out-forward;
 }
 ::view-transition-new(handa-surface) {
-  animation-name: slide-in-forward;
+  animation: 520ms cubic-bezier(0.16, 1, 0.3, 1) both gallery-in-forward;
+}
+html[data-slide-kind='panel']::view-transition-old(handa-surface) {
+  animation-duration: 250ms;
+}
+html[data-slide-kind='panel']::view-transition-new(handa-surface) {
+  animation-duration: 400ms;
 }
 html[data-slide-direction='back']::view-transition-old(handa-surface) {
-  animation-name: slide-out-back;
+  animation-name: gallery-out-back;
 }
 html[data-slide-direction='back']::view-transition-new(handa-surface) {
-  animation-name: slide-in-back;
+  animation-name: gallery-in-back;
 }
-html[data-slide-kind='panel']::view-transition-old(handa-surface),
-html[data-slide-kind='panel']::view-transition-new(handa-surface) {
-  animation-duration: 440ms;
+html[data-slide-effect='invitation']::view-transition-old(handa-surface) {
+  animation-name: invitation-out;
+  animation-duration: 230ms;
+}
+html[data-slide-effect='invitation']::view-transition-new(handa-surface) {
+  animation-name: invitation-in;
+  animation-duration: 600ms;
+}
+html[data-slide-effect='invitation'][data-slide-direction='back']::view-transition-old(
+    handa-surface
+  ) {
+  animation-name: invitation-out-back;
+}
+html[data-slide-effect='invitation'][data-slide-direction='back']::view-transition-new(
+    handa-surface
+  ) {
+  animation-name: invitation-in-back;
+}
+html[data-slide-effect='unfold']::view-transition-old(handa-surface) {
+  animation-name: unfold-out;
+}
+html[data-slide-effect='unfold']::view-transition-new(handa-surface) {
+  animation-name: unfold-in;
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.42, 0, 0.2, 1);
+}
+html[data-slide-effect='unfold'][data-slide-kind='panel']::view-transition-new(handa-surface) {
+  animation-duration: 430ms;
+}
+html[data-slide-effect='folio']::view-transition-old(handa-surface) {
+  animation-name: folio-out;
+}
+html[data-slide-effect='folio']::view-transition-new(handa-surface) {
+  animation-name: folio-in;
+}
+html[data-slide-effect='folio'][data-slide-direction='back']::view-transition-old(handa-surface) {
+  animation-name: folio-out-back;
+}
+html[data-slide-effect='folio'][data-slide-direction='back']::view-transition-new(handa-surface) {
+  animation-name: folio-in-back;
+}
+html[data-slide-effect='dissolve']::view-transition-old(handa-surface) {
+  animation-name: dissolve-out;
+  animation-duration: 230ms;
+}
+html[data-slide-effect='dissolve'][data-slide-kind='panel']::view-transition-old(handa-surface) {
+  animation-duration: 200ms;
+}
+html[data-slide-effect='dissolve']::view-transition-new(handa-surface) {
+  animation-name: dissolve-in;
+  animation-duration: 340ms;
 }
 .sidebar nav {
   position: relative;
@@ -70,24 +122,105 @@ html[data-slide-kind='panel']::view-transition-new(handa-surface) {
 .report-content {
   animation: none;
 }
-@keyframes slide-out-forward {
+@keyframes gallery-out-forward {
   to {
-    transform: translateX(-100%);
+    transform: translateX(-18%);
   }
 }
-@keyframes slide-in-forward {
+@keyframes gallery-in-forward {
   from {
-    transform: translateX(100%);
+    transform: translateX(42%);
   }
 }
-@keyframes slide-out-back {
+@keyframes gallery-out-back {
   to {
-    transform: translateX(100%);
+    transform: translateX(18%);
   }
 }
-@keyframes slide-in-back {
+@keyframes gallery-in-back {
   from {
-    transform: translateX(-100%);
+    transform: translateX(-42%);
+  }
+}
+@keyframes invitation-out {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    transform: translateY(-32px);
+    opacity: 0;
+    clip-path: inset(0 0 24% 0);
+  }
+}
+@keyframes invitation-in {
+  from {
+    transform: translateY(70px);
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes invitation-out-back {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    transform: translateY(32px);
+    opacity: 0;
+    clip-path: inset(24% 0 0 0);
+  }
+}
+@keyframes invitation-in-back {
+  from {
+    transform: translateY(-70px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes unfold-out {
+  to {
+    transform: translateY(-18px);
+  }
+}
+@keyframes unfold-in {
+  from {
+    clip-path: inset(0 50% 0 50%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes folio-out {
+  to {
+    transform: translateY(-28px);
+  }
+}
+@keyframes folio-in {
+  from {
+    transform: translateY(50px);
+  }
+}
+@keyframes folio-out-back {
+  to {
+    transform: translateY(28px);
+  }
+}
+@keyframes folio-in-back {
+  from {
+    transform: translateY(-50px);
+  }
+}
+@keyframes dissolve-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dissolve-in {
+  from {
+    opacity: 0;
   }
 }
 

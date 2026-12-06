@@ -10,13 +10,19 @@ async function observeSlides(page) {
         .then(() => {
           window.observedSlides.push({
             direction: document.documentElement.dataset.slideDirection,
+            effect: document.documentElement.dataset.slideEffect,
+            floorFallback: document
+              .getElementById('main-content')
+              ?.innerText.includes('Opening the floor plan'),
             animations: document
               .getAnimations()
               .filter((a) => a.effect?.pseudoElement?.includes('handa-surface'))
               .map((a) => ({
                 pseudo: a.effect.pseudoElement,
+                name: a.animationName,
                 duration: a.effect.getTiming().duration,
                 transforms: a.effect.getKeyframes().map((frame) => frame.transform),
+                clips: a.effect.getKeyframes().map((frame) => frame.clipPath),
               })),
           });
         })
@@ -26,26 +32,35 @@ async function observeSlides(page) {
   });
 }
 
-async function expectSlide(page, action, direction = 'forward') {
+async function expectSlide(page, action, direction = 'forward', effect = 'gallery') {
   const count = await page.evaluate(() => window.observedSlides.length);
   await action();
   await expect.poll(() => page.evaluate(() => window.observedSlides.length)).toBeGreaterThan(count);
   const entry = await page.evaluate(() => window.observedSlides.at(-1));
   expect(entry.direction).toBe(direction);
+  expect(entry.effect).toBe(effect);
+  if (effect === 'unfold') expect(entry.floorFallback).toBe(false);
   const outgoing = entry.animations.find(
     (a) => a.pseudo === '::view-transition-old(handa-surface)',
   );
   const incoming = entry.animations.find(
     (a) => a.pseudo === '::view-transition-new(handa-surface)',
   );
-  expect(outgoing.duration).toBeGreaterThanOrEqual(400);
-  expect(incoming.duration).toBeGreaterThanOrEqual(400);
-  expect(outgoing.transforms.map((value) => value?.replace('translate(', 'translateX('))).toContain(
-    direction === 'forward' ? 'translateX(-100%)' : 'translateX(100%)',
-  );
-  expect(incoming.transforms.map((value) => value?.replace('translate(', 'translateX('))).toContain(
-    direction === 'forward' ? 'translateX(100%)' : 'translateX(-100%)',
-  );
+  expect(outgoing.name).toContain(effect + '-out');
+  expect(incoming.name).toContain(effect + '-in');
+  expect(outgoing.duration).toBeGreaterThanOrEqual(180);
+  expect(incoming.duration).toBeGreaterThanOrEqual(340);
+  expect(outgoing.duration).toBeLessThan(incoming.duration);
+  if (effect === 'gallery') {
+    expect(outgoing.transforms.join(' ')).toContain(direction === 'back' ? '18%' : '-18%');
+    expect(incoming.transforms.join(' ')).toContain(direction === 'back' ? '-42%' : '42%');
+  }
+  if (effect === 'invitation' || effect === 'unfold') {
+    expect(
+      incoming.clips.some((value) => value?.includes(effect === 'unfold' ? '50%' : '100%')),
+    ).toBe(true);
+  }
+  if (effect === 'folio') expect(incoming.transforms.join(' ')).toMatch(/translate.*50px/);
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
 }
 
@@ -60,8 +75,11 @@ test('page navigation slides both views, reverses for Back, and handles rapid na
   await expectSlide(page, () =>
     nav.getByRole('button', { name: 'My events 3', exact: true }).click(),
   );
-  await expectSlide(page, () =>
-    nav.getByRole('button', { name: 'Design studio', exact: true }).click(),
+  await expectSlide(
+    page,
+    () => nav.getByRole('button', { name: 'Design studio', exact: true }).click(),
+    'forward',
+    'unfold',
   );
   await expectSlide(page, () => page.goBack(), 'back');
   await expect(page.getByRole('heading', { name: 'Your celebrations, together.' })).toBeVisible();
@@ -86,8 +104,18 @@ test('studio tabs, catalog, event steps, celebration photos, and owner reports u
   await page.goto('./#studio');
   await expect(page.locator('.room-canvas .konvajs-content')).toBeVisible();
   await page.getByRole('button', { name: 'Measure', exact: true }).click();
-  await expectSlide(page, () => page.getByRole('tab', { name: 'Design board' }).click());
-  await expectSlide(page, () => page.getByRole('tab', { name: 'Floor plan' }).click(), 'back');
+  await expectSlide(
+    page,
+    () => page.getByRole('tab', { name: 'Design board' }).click(),
+    'forward',
+    'folio',
+  );
+  await expectSlide(
+    page,
+    () => page.getByRole('tab', { name: 'Floor plan' }).click(),
+    'back',
+    'unfold',
+  );
   await expect(page.getByRole('button', { name: 'Measure', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -97,12 +125,17 @@ test('studio tabs, catalog, event steps, celebration photos, and owner reports u
     page,
     () => page.getByRole('button', { name: 'All items', exact: true }).click(),
     'back',
+    'unfold',
   );
-  await expectSlide(page, () =>
-    page
-      .getByRole('dialog')
-      .getByRole('button', { name: /Chiavari chair/ })
-      .click(),
+  await expectSlide(
+    page,
+    () =>
+      page
+        .getByRole('dialog')
+        .getByRole('button', { name: /Chiavari chair/ })
+        .click(),
+    'forward',
+    'unfold',
   );
   await page.getByRole('button', { name: 'Close dialog' }).click();
   await page
@@ -111,20 +144,37 @@ test('studio tabs, catalog, event steps, celebration photos, and owner reports u
     .click();
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
   await expectSlide(page, () => page.getByRole('button', { name: 'Next celebration' }).click());
-  await page.getByRole('button', { name: 'Create an event', exact: true }).click();
+  await expectSlide(
+    page,
+    () => page.getByRole('button', { name: 'Create an event', exact: true }).click(),
+    'forward',
+    'invitation',
+  );
   await page.getByLabel('Event name').fill('Our celebration');
   await page.getByLabel('Event date').fill('2027-08-12');
-  await expectSlide(page, () => page.getByRole('button', { name: 'Continue to style' }).click());
+  await expectSlide(
+    page,
+    () => page.getByRole('button', { name: 'Continue to style' }).click(),
+    'forward',
+    'folio',
+  );
   await expectSlide(
     page,
     () => page.getByRole('button', { name: '01 Occasion', exact: true }).click(),
     'back',
+    'folio',
   );
-  await expectSlide(page, () =>
-    page.getByRole('button', { name: /Owner workspace Switch demo role/ }).click(),
+  await expectSlide(
+    page,
+    () => page.getByRole('button', { name: /Owner workspace Switch demo role/ }).click(),
+    'forward',
+    'dissolve',
   );
-  await expectSlide(page, () =>
-    page.getByRole('button', { name: 'Cost scenario', exact: true }).click(),
+  await expectSlide(
+    page,
+    () => page.getByRole('button', { name: 'Cost scenario', exact: true }).click(),
+    'forward',
+    'dissolve',
   );
 });
 

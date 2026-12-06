@@ -6,7 +6,7 @@ HANDA connects event requests, room layouts, quotations, agreements, receipts an
 
 ## Explore the studio
 
-1. Open **Create an event** to enter the details, exact colors and reference pictures on a full page.
+1. Open **Create an event** to choose an occasion picture and enter the details, exact colors and reference pictures.
 2. Open **Design studio** for Maya & Luis.
 3. Select **Round dining set**.
 4. Choose a fabric finish and chair colors.
@@ -21,7 +21,9 @@ Use **Advanced tools** for grid spacing, snapping, free rotation, exact coordina
 
 Use **Chair colors** to change frames and cushions separately. Dining sets apply these colors to every included chair. Saved layouts, duplicates, material lists and quotation PDFs retain the colors.
 
-Page changes use visible slideshow transitions. Backward navigation reverses the slide. Studio tabs, event steps, catalog views, celebration photos and owner reports use the same transition system. The application obeys the device's reduced-motion setting.
+Page changes use different effects. The event gallery moves sideways. The event form opens like an invitation. The studio unfolds from the center. Quotations, agreements and payments turn vertically. Reports and filters dissolve. Backward navigation reverses directional effects. The application obeys the device's reduced-motion setting.
+
+The selected event shows its picture, date and colors across the workspace. Choose an occasion picture to set the new event's type and preview. Empty document pages show their stage in the event file. The interface uses flat ink, linen, brass and muted event colors.
 
 Open **Design board** to choose a sample style idea or describe an event in English or Filipino. Each result identifies its catalog item. Up to five reference pictures stay in this browser and reappear after a reload. Reviewed tags help the local search. Sample style ideas do not claim to use historical customer records.
 
@@ -51,7 +53,11 @@ Open **Prototype features and integrations** in the footer for the functions tha
 
 ## Implementation
 
-The application uses React, TypeScript, Konva, Recharts and Vite. It includes the original supplied business logo and an illustrative reception image. Real venue measurements, stock and prices require owner verification.
+The application uses React, TypeScript, Konva, Recharts and Vite. It includes the original supplied business logo and illustrative occasion pictures. Real venue measurements, stock and prices require owner verification. To install the optional design guidance locally, run `npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max --plugin --agent claude-code`.
+
+The floor planner and owner reports load when needed. Hover over or focus their navigation buttons to load them before opening the page. The featured event picture loads with high priority.
+
+`web/vercel.json` sets the Vercel build and static output directory. Run `npx vercel deploy --prod` from `web/` after you sign in to a Vercel account. The GitHub Pages build remains available from the link above.
 
 - The [architecture](docs/architecture.md) describes the current modules, proposed server, interfaces and rollout.
 - The [requirements and KPI guide](docs/requirements-and-kpis.md) maps the study functions to screens and defines each measure.

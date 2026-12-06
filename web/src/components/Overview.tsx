@@ -13,6 +13,7 @@ import { Badge, PageHeading } from './ui';
 import { EventPhoto } from './EventPhoto';
 import { slideChange } from '../services/motion';
 import { dateLabel, statusLabel, quoteCurrent } from '../domain/engine';
+import { occasionStyle } from '../domain/occasion';
 import type { EventRecord, View } from '../domain/types';
 type Props = {
   events: EventRecord[];
@@ -27,7 +28,7 @@ export function Overview({ events, event: selectedEvent, onNavigate, onCreate }:
   const changeFeatured = (direction: number) => {
     void slideChange(
       () => setFeaturedId(events[(featuredIndex + direction + events.length) % events.length].id),
-      { target: '.hero', direction: direction < 0 ? 'back' : 'forward' },
+      { target: '.hero', effect: 'gallery', direction: direction < 0 ? 'back' : 'forward' },
     );
   };
   const [month, setMonth] = useState(() => {
@@ -59,6 +60,7 @@ export function Overview({ events, event: selectedEvent, onNavigate, onCreate }:
   return (
     <>
       <PageHeading
+        eyebrow="ALBERTO’S BANQUET HALL · YOUR OCCASIONS"
         title="Beautiful events start here."
         description="Plan, design, quote, and manage your event with Alberto’s Banquet Hall."
         action={
@@ -69,9 +71,10 @@ export function Overview({ events, event: selectedEvent, onNavigate, onCreate }:
       />
       <div className="overview-grid">
         <div>
-          <div className="hero">
-            <EventPhoto key={event.id} type={event.type} className="hero-photo" />
+          <div className="hero" style={occasionStyle(event)}>
+            <EventPhoto key={event.id} type={event.type} className="hero-photo" priority />
             <div className="hero-content" key={'copy-' + event.id}>
+              <span className="hero-kicker">AN OCCASION TO REMEMBER</span>
               <h2>
                 {event.name}
                 <br />
@@ -90,6 +93,22 @@ export function Overview({ events, event: selectedEvent, onNavigate, onCreate }:
               <button className="button primary" onClick={() => onNavigate('studio', event.id)}>
                 Continue planning <ArrowRight size={17} />
               </button>
+            </div>
+            <div className="hero-date-stamp" aria-label={`Event date: ${dateLabel(event.date)}`}>
+              <small>SAVE THE DATE</small>
+              <strong>{event.date.slice(8, 10)}</strong>
+              <span>
+                {new Date(event.date + 'T12:00:00Z').toLocaleDateString('en-PH', {
+                  month: 'short',
+                  year: 'numeric',
+                  timeZone: 'UTC',
+                })}
+              </span>
+            </div>
+            <div className="occasion-stripe" aria-hidden="true">
+              <i />
+              <i />
+              <i />
             </div>
             <span className="image-caption">Illustrative venue imagery</span>
             {events.length > 1 && (
@@ -121,14 +140,26 @@ export function Overview({ events, event: selectedEvent, onNavigate, onCreate }:
               <span />
             </div>
             {events.slice(0, 4).map((e, i) => (
-              <button className="event-row" key={e.id} onClick={() => onNavigate('studio', e.id)}>
+              <button
+                className="event-row"
+                key={e.id}
+                style={occasionStyle(e)}
+                onClick={() => onNavigate('studio', e.id)}
+              >
                 <div className="event-name">
                   <div className={`event-thumb thumb-${i % 3}`}>
                     <EventPhoto type={e.type} />
                   </div>
                   <div>
                     <strong>{e.name}</strong>
-                    <small>{e.type}</small>
+                    <small>
+                      {e.type}{' '}
+                      <i className="event-palette-dots" aria-hidden="true">
+                        <b />
+                        <b />
+                        <b />
+                      </i>
+                    </small>
                   </div>
                 </div>
                 <div className="event-date">

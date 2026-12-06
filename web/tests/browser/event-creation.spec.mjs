@@ -1,5 +1,25 @@
 import { test, expect } from '@playwright/test';
 
+test('occasion pictures select the form type and keep the preview in sync', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#create');
+  const occasion = page.getByRole('combobox', { name: 'Occasion', exact: true });
+  await page.getByRole('button', { name: 'Choose Debut' }).click();
+  await expect(occasion).toHaveValue('Debut');
+  await expect(page.getByRole('button', { name: 'Choose Debut' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('.preview-occasion')).toHaveText('Debut');
+  await occasion.selectOption('Corporate');
+  await expect(page.getByRole('button', { name: 'Choose Debut' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(page.locator('.preview-occasion')).toHaveText('Corporate');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+});
+
 test('a customer creates an event with a saved reference picture', async ({ page }) => {
   await page.goto('./#create');
   await expect(page.getByRole('heading', { name: 'Tell us what you imagine.' })).toBeVisible();

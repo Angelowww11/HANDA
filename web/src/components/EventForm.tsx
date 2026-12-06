@@ -41,9 +41,18 @@ type Props = {
   onSave: (event: EventRecord) => void;
   isNew?: boolean;
   variant?: 'page' | 'compact';
+  selectedOccasion?: string;
+  onOccasionChange?: (occasion: string) => void;
 };
 
-export function EventForm({ event, onSave, isNew = false, variant = 'compact' }: Props) {
+export function EventForm({
+  event,
+  onSave,
+  isNew = false,
+  variant = 'compact',
+  selectedOccasion,
+  onOccasionChange,
+}: Props) {
   const [draft, setDraft] = useState<EventRecord>(() =>
     event
       ? structuredClone(event)
@@ -72,6 +81,13 @@ export function EventForm({ event, onSave, isNew = false, variant = 'compact' }:
   const pictureUrls = useRef(new Set<string>());
   const set = (key: keyof EventRecord, value: unknown) =>
     setDraft((current) => ({ ...current, [key]: value }));
+
+  useEffect(() => {
+    if (selectedOccasion !== undefined)
+      setDraft((current) =>
+        current.type === selectedOccasion ? current : { ...current, type: selectedOccasion },
+      );
+  }, [selectedOccasion]);
 
   useEffect(() => {
     if (!wizard || !hasNavigated.current) return;
@@ -131,6 +147,7 @@ export function EventForm({ event, onSave, isNew = false, variant = 'compact' }:
     }
     return slideChange(apply, {
       target: '.wizard-fields',
+      effect: 'folio',
       direction: next < step ? 'back' : 'forward',
     });
   }
@@ -356,7 +373,13 @@ export function EventForm({ event, onSave, isNew = false, variant = 'compact' }:
               </label>
               <label>
                 Occasion
-                <select value={draft.type} onChange={(input) => set('type', input.target.value)}>
+                <select
+                  value={draft.type}
+                  onChange={(input) => {
+                    set('type', input.target.value);
+                    onOccasionChange?.(input.target.value);
+                  }}
+                >
                   {['Wedding', 'Debut', 'Birthday', 'Corporate', 'Family gathering', 'Other'].map(
                     (type) => (
                       <option key={type}>{type}</option>

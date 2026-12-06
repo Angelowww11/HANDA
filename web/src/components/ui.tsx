@@ -53,13 +53,24 @@ export function Empty({
   title,
   description,
   action,
+  chapter,
+  chapterTitle,
 }: {
   title: string;
   description: string;
   action?: ReactNode;
+  chapter?: string;
+  chapterTitle?: string;
 }) {
   return (
-    <div className="empty">
+    <div className={`empty ${chapter ? 'empty--chapter' : ''}`}>
+      {chapter && (
+        <div className="empty-chapter" aria-hidden="true">
+          <span>THE EVENT FILE</span>
+          <strong>{chapter}</strong>
+          <span>{chapterTitle}</span>
+        </div>
+      )}
       <div className="empty-mark">
         <ArrowUpRight size={28} />
       </div>

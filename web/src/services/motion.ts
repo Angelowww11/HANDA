@@ -4,6 +4,7 @@ type SlideOptions = {
   target?: string;
   direction?: 'forward' | 'back';
   kind?: 'page' | 'panel';
+  effect?: 'gallery' | 'invitation' | 'unfold' | 'folio' | 'dissolve';
   ready?: Promise<unknown>;
   afterUpdate?: () => void;
 };
@@ -33,14 +34,17 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     const root = document.documentElement;
     const direction = options.direction ?? 'forward';
     const kind = options.kind ?? 'panel';
+    const effect = options.effect ?? (kind === 'page' ? 'gallery' : 'folio');
     root.dataset.slideDirection = direction;
     root.dataset.slideKind = kind;
+    root.dataset.slideEffect = effect;
     root.dataset.slideState = 'running';
     root.dataset.slideSequence = String(ticket);
     const clean = () => {
       if (root.dataset.slideSequence !== String(ticket)) return;
       delete root.dataset.slideDirection;
       delete root.dataset.slideKind;
+      delete root.dataset.slideEffect;
       delete root.dataset.slideState;
       delete root.dataset.slideSequence;
       stopActive = undefined;
@@ -99,16 +103,53 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
       return;
     }
 
-    // Older browsers get an exit followed by an entrance. Translation cannot resize Konva.
+    // Older browsers get the same spatial intent with a short exit and entrance.
     const sign = direction === 'forward' ? 1 : -1;
+    const exit: Keyframe[] =
+      effect === 'invitation'
+        ? [
+            { opacity: 1, transform: 'translateY(0)' },
+            { opacity: 0, transform: 'translateY(-32px)' },
+          ]
+        : effect === 'unfold' || effect === 'dissolve'
+          ? [{ opacity: 1 }, { opacity: 0 }]
+          : effect === 'folio'
+            ? [
+                { opacity: 1, transform: 'translateY(0)' },
+                { opacity: 0, transform: 'translateY(-28px)' },
+              ]
+            : [
+                { opacity: 1, transform: 'translateX(0)' },
+                { opacity: 0, transform: `translateX(${-sign * 48}px)` },
+              ];
+    const enter: Keyframe[] =
+      effect === 'invitation'
+        ? [
+            { opacity: 0, transform: 'translateY(64px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ]
+        : effect === 'unfold'
+          ? [
+              { opacity: 0, clipPath: 'inset(0 50% 0 50%)' },
+              { opacity: 1, clipPath: 'inset(0)' },
+            ]
+          : effect === 'dissolve'
+            ? [{ opacity: 0 }, { opacity: 1 }]
+            : effect === 'folio'
+              ? [
+                  { opacity: 0, transform: 'translateY(54px)' },
+                  { opacity: 1, transform: 'translateY(0)' },
+                ]
+              : [
+                  { opacity: 0, transform: `translateX(${sign * 72}px)` },
+                  { opacity: 1, transform: 'translateX(0)' },
+                ];
     let cancelled = false;
-    let animation = before.animate(
-      [
-        { transform: 'translateX(0)', opacity: 1 },
-        { transform: `translateX(${-sign * 60}px)`, opacity: 0 },
-      ],
-      { duration: 180, easing: 'ease-in', fill: 'forwards' },
-    );
+    let animation = before.animate(exit, {
+      duration: 170,
+      easing: 'cubic-bezier(.4,0,1,1)',
+      fill: 'forwards',
+    });
     stopActive = () => {
       cancelled = true;
       animation.cancel();
@@ -122,13 +163,7 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
       clean();
       return;
     }
-    animation = after.animate(
-      [
-        { transform: `translateX(${sign * 80}px)`, opacity: 0 },
-        { transform: 'translateX(0)', opacity: 1 },
-      ],
-      { duration: 300, easing: 'cubic-bezier(.22,.68,0,1)' },
-    );
+    animation = after.animate(enter, { duration: 360, easing: 'cubic-bezier(.16,1,.3,1)' });
     void animation.finished.then(clean, clean);
   });
   pendingUpdate = task.catch(() => undefined);

@@ -129,6 +129,8 @@ export function Payments({
       </details>
       {!eligible && !event.payments.length ? (
         <Empty
+          chapter="04"
+          chapterTitle="Payment"
           title="Confirm the details first."
           description="Approve and accept a quotation to record a sample deposit. You can record it before the agreement is signed."
           action={

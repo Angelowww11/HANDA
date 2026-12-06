@@ -6,7 +6,15 @@ const photoSlots: Record<string, string> = {
 };
 
 /** Local, illustrative photographs. These do not depict the business's actual venues. */
-export function EventPhoto({ type, className = '' }: { type: string; className?: string }) {
+export function EventPhoto({
+  type,
+  className = '',
+  priority = false,
+}: {
+  type: string;
+  className?: string;
+  priority?: boolean;
+}) {
   const slot = photoSlots[type];
   return (
     <div
@@ -15,7 +23,8 @@ export function EventPhoto({ type, className = '' }: { type: string; className?:
       <img
         src={slot ? './images/occasion-photos.png' : './images/wedding-hero.png'}
         alt={`Illustrative ${type.toLowerCase()} setting`}
-        loading="lazy"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
         decoding="async"
       />
     </div>

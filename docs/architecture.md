@@ -24,7 +24,9 @@ The catalog defines full-size furniture, included materials and source reference
 
 Each placement can store separate `chairColor` and `cushionColor` values. Both fields accept six-digit hex colors. Earlier saved placements use gold frames and ivory cushions. The furniture renderer uses these values in individual chairs and dining sets. Material lists, quotation snapshots, PDFs and delivery comparisons retain the values. Color preferences share the same physical chair inventory.
 
-`services/motion.ts` coordinates page and panel changes. The browser View Transition API captures the outgoing and incoming views. Directional slides use these captures without changing the live canvas dimensions. The service preserves mounted planner state during tab changes. It serializes state updates when customers navigate quickly. Older browsers use a translated exit and entrance. Reduced-motion mode applies the state change without spatial animation.
+`services/motion.ts` coordinates page and panel changes. The browser View Transition API captures both views. `motion.css` assigns gallery, invitation, unfold, folio and dissolve effects by destination. The snapshots use opaque paper surfaces to keep text from overlapping. The service preserves planner state and cancels interrupted animations. It loads the floor planner and owner reports before their page transition starts. Older browsers use short exit and entrance animations. Reduced-motion mode changes the state without spatial animation.
+
+The navigation preloads the floor planner and owner reports on hover or keyboard focus. Both modules remain separate bundles. The featured event picture uses eager loading and high fetch priority. `web/vercel.json` publishes `dist/client` from the existing Vite build. Hash routes need no server rewrite.
 
 The local reporting module combines fictional archive records with events completed in this browser. It keeps inquiry dates, completion dates and receipt dates separate. The owner can follow a pattern back to its sample event references.
 
@@ -174,7 +176,9 @@ The layer list lets customers select covered items. Layer order does not remove 
 The canvas measures a separate, non-scrolling frame. Canvas scrollbars cannot change that measurement.
 The measurement tool accepts two points or a drag. Its result remains outside the canvas scroll area. Room coordinates always use meters.
 
-The interface uses short step, photo, and progress transitions. Reduced-motion preferences remove spatial animation.
+The interface uses short step, photo, and progress transitions. Page effects match the destination. Reduced-motion preferences remove spatial animation.
+`domain/occasion.ts` selects muted fallback colors for each occasion. A customer's saved palette takes precedence. `occasion-theme.css` applies these colors to the invitation details, event cards and selected-event ribbon.
+The event creation pictures set the occasion field and update the preview. The document empty states use numbered event-file chapters.
 Event photo placeholders are local assets. Their source and generation prompt are in `web/public/images/README.md`.
 
 These interactions use the existing repository and event records. Future server adapters must preserve palette colors, layer order, and versioned design snapshots.

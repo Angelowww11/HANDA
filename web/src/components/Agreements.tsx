@@ -140,6 +140,8 @@ export function Agreements({
       />
       {!agreement ? (
         <Empty
+          chapter="03"
+          chapterTitle="Agreement"
           title="Good plans begin with agreement."
           description="Once the owner approves your quotation and you accept the same version, prepare your sample agreement here."
           action={
