@@ -10,7 +10,7 @@ The production build passed. All 30 domain checks, 18 browser checks, and 4 host
 
 The desktop and phone captures in `qa/theme-refresh/` show the overview, event form, studio, document pages, and owner dashboard. The page has no horizontal overflow at the reviewed phone widths. Timed captures show smooth intermediate reveal frames.
 
-The Vercel build uses `web/vercel.json` and serves `dist/client`. The GitHub Pages build uses the same application output.
+The Vercel build uses `web/vercel.json` and serves `dist/client`. The branded public address loads the current assets without sign-in. The GitHub Pages build uses the same application output.
 
 ## December 5 redesign
 

@@ -1,6 +1,6 @@
 # HANDA for Alberto’s Banquet Hall
 
-[Open the public prototype](https://angelowww11.github.io/HANDA/)
+[Open the public prototype on Vercel](https://handa-albertos.vercel.app/) · [GitHub Pages mirror](https://angelowww11.github.io/HANDA/)
 
 HANDA connects event requests, room layouts, quotations, agreements, receipts and owner reports. The prototype saves changes in the current browser. Use fictional information for demonstrations.
 
@@ -57,7 +57,7 @@ The application uses React, TypeScript, Konva, Recharts and Vite. It includes th
 
 The floor planner and owner reports load when needed. Hover over or focus their navigation buttons to load them before opening the page. The featured event picture loads with high priority.
 
-`web/vercel.json` sets the Vercel build and static output directory. Run `npx vercel deploy --prod` from `web/` after you sign in to a Vercel account. The GitHub Pages build remains available from the link above.
+`web/vercel.json` sets the Vercel build and static output directory. The Vercel project uses `web/` as its root directory and deploys the `main` branch. For a manual production deploy, run `npx vercel deploy . --project handa --prod --yes` from the repository folder after you sign in. The GitHub Pages mirror remains available from the link above.
 
 - The [architecture](docs/architecture.md) describes the current modules, proposed server, interfaces and rollout.
 - The [requirements and KPI guide](docs/requirements-and-kpis.md) maps the study functions to screens and defines each measure.
