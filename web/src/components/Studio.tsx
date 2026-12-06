@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from 'react';
+import { useState, useRef, lazy, Suspense } from 'react';
 import { LayoutGrid, ClipboardList, Palette } from 'lucide-react';
 import { EventForm } from './EventForm';
 import { EventPhoto } from './EventPhoto';
@@ -29,6 +29,7 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
       event.briefConfirmed ? 'floor' : 'brief',
     ),
     [opened, setOpened] = useState(event.briefConfirmed);
+  const requestedTab = useRef(tab);
   const [request, setRequest] = useState<{
     id: string;
     serial: number;
@@ -36,10 +37,12 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
   }>();
   const locked = !!event.agreement?.customerSigned && !!event.agreement?.ownerSigned;
   function changeTab(next: typeof tab, prepare?: () => void) {
-    if (next === tab) {
+    const previousRequest = requestedTab.current;
+    if (next === previousRequest) {
       prepare?.();
       return;
     }
+    requestedTab.current = next;
     void slideChange(
       () => {
         prepare?.();
@@ -48,10 +51,11 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
       },
       {
         target: '.studio-panels',
-        effect: next === 'floor' ? 'unfold' : 'folio',
+        effect: 'swap',
         ready: next === 'floor' ? preloadFloorPlanner() : undefined,
         direction:
-          ['brief', 'floor', 'board'].indexOf(next) < ['brief', 'floor', 'board'].indexOf(tab)
+          ['brief', 'floor', 'board'].indexOf(next) <
+          ['brief', 'floor', 'board'].indexOf(previousRequest)
             ? 'back'
             : 'forward',
       },

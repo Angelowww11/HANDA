@@ -1,5 +1,15 @@
 # HANDA prototype review
 
+## December 6 panel repair and sample packages
+
+The event form and studio fade out the old panel before new content appears. The text stays still. Rapid tab changes keep the last selection and the floor plan width. Page changes retain their distinct effects.
+
+Event creation offers Custom, Celebration, Signature, and Venue styling sample packages. A selection updates the preview and saves a starter brief. Customer edits remain intact. The owner checks package fit, stock, and prices before an offer.
+
+The production build passed. All 30 domain checks, 19 browser checks, and 4 hosting checks passed. Browser checks cover package selection, rapid studio tabs, and panel motion.
+
+Desktop and phone captures in `qa/` show the package picker and transition frames. The reviewed phone screens have no horizontal overflow.
+
 ## December 6 occasion design and motion
 
 The interface uses flat ink, linen, brass, and occasion colors. The event picker updates the event form and its preview. Document pages use numbered chapter artwork. The featured event picture loads early.

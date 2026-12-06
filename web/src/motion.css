@@ -343,7 +343,7 @@ html[data-slide-effect='dissolve']::view-transition-new(handa-surface) {
 .analytics-panels {
   min-width: 0;
 }
-.event-form--page .wizard-fields[data-direction] .create-section,
+.event-form--page .create-section,
 .hero .hero-photo,
 .hero .hero-content {
   animation: none;

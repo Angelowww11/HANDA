@@ -13,6 +13,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { briefSchema, dateLabel, money } from '../domain/engine';
+import { itemById } from '../domain/catalog';
+import { packageTemplate, packageTemplates, type PackageTemplate } from '../domain/packages';
 import { EventPhoto } from './EventPhoto';
 import { ColorPaletteEditor } from './ColorPaletteEditor';
 import { createEvent } from '../domain/seed';
@@ -74,10 +76,10 @@ export function EventForm({
   const [error, setError] = useState('');
   const [step, setStep] = useState(0);
   const [furthestStep, setFurthestStep] = useState(0);
-  const [direction, setDirection] = useState('next');
   const formRef = useRef<HTMLFormElement>(null);
-  const hasNavigated = useRef(false);
+  const requestedStep = useRef(0);
   const wizard = variant === 'page';
+  const selectedPackage = packageTemplate(draft.packageName);
   const pictureUrls = useRef(new Set<string>());
   const set = (key: keyof EventRecord, value: unknown) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -89,16 +91,16 @@ export function EventForm({
       );
   }, [selectedOccasion]);
 
-  useEffect(() => {
-    if (!wizard || !hasNavigated.current) return;
-    formRef.current
-      ?.querySelector<HTMLElement>(`[data-step="${step}"] h2`)
-      ?.focus({ preventScroll: true });
-    formRef.current?.scrollIntoView({
-      block: 'start',
-      behavior: 'instant',
+  function choosePackage(next: PackageTemplate) {
+    setDraft((current) => {
+      const previousRequest = packageTemplate(current.packageName).request;
+      const request =
+        !current.designRequest || current.designRequest === previousRequest
+          ? next.request
+          : current.designRequest;
+      return { ...current, packageName: next.name, designRequest: request };
     });
-  }, [step, wizard]);
+  }
 
   function stepError(index: number) {
     const fields = formRef.current?.querySelectorAll<HTMLInputElement>(
@@ -135,20 +137,26 @@ export function EventForm({
     return '';
   }
   function goToStep(next: number, message = '') {
+    const previousRequest = requestedStep.current;
+    requestedStep.current = next;
     const apply = () => {
-      setDirection(next < step ? 'back' : 'next');
-      hasNavigated.current = true;
       setStep(next);
       setError(message);
     };
-    if (next === step || !wizard) {
+    if (!wizard || (next === step && next === previousRequest)) {
       apply();
       return Promise.resolve();
     }
     return slideChange(apply, {
       target: '.wizard-fields',
-      effect: 'folio',
+      effect: 'swap',
       direction: next < step ? 'back' : 'forward',
+      afterUpdate: () => {
+        formRef.current
+          ?.querySelector<HTMLElement>(`[data-step="${next}"] h2`)
+          ?.focus({ preventScroll: true });
+        formRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      },
     });
   }
   function reportStep(index: number, message: string) {
@@ -341,7 +349,7 @@ export function EventForm({
         </nav>
       )}
       <div className={wizard ? 'wizard-layout' : 'brief-fields-layout'}>
-        <div className="wizard-fields" data-direction={direction}>
+        <div className="wizard-fields">
           <section
             data-step="0"
             hidden={wizard && step !== 0}
@@ -419,17 +427,64 @@ export function EventForm({
                   onChange={(input) => set('budget', Number(input.target.value))}
                 />
               </label>
-              <label className="span-2">
-                Service interest
-                <select
-                  value={draft.packageName ?? 'Custom'}
-                  onChange={(input) => set('packageName', input.target.value)}
-                >
-                  {['Custom', 'Celebration', 'Signature', 'Venue styling'].map((packageName) => (
-                    <option key={packageName}>{packageName}</option>
-                  ))}
-                </select>
-              </label>
+              {wizard ? (
+                <div className="span-2 package-picker">
+                  <div className="package-heading">
+                    <div>
+                      <strong>Choose a starting package</strong>
+                      <p>Pick a sample setup or make your own. You can change every detail later.</p>
+                    </div>
+                    <span>OPTIONAL</span>
+                  </div>
+                  <div className="package-options" role="group" aria-label="Premade packages">
+                    {packageTemplates.map((choice, index) => (
+                      <button
+                        type="button"
+                        key={choice.name}
+                        aria-label={`Choose ${choice.name} package`}
+                        aria-pressed={selectedPackage.name === choice.name}
+                        onClick={() => choosePackage(choice)}
+                      >
+                        <span className="package-index">{String(index + 1).padStart(2, '0')}</span>
+                        <strong>{choice.name}</strong>
+                        <small>{choice.lead}</small>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="package-detail" aria-live="polite">
+                    <div>
+                      <span>YOUR STARTING POINT</span>
+                      <strong>{selectedPackage.name}</strong>
+                      <p>{selectedPackage.summary}</p>
+                    </div>
+                    {selectedPackage.items.length ? (
+                      <ul>
+                        {selectedPackage.items.map((id) => (
+                          <li key={id}>
+                            {itemById(id).name}
+                            {id === 'round-set' ? ' · sized to your guest count' : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>Start with your own ideas and choose items in the design studio.</p>
+                    )}
+                    <small>The owner checks the room, stock, and prices before an offer.</small>
+                  </div>
+                </div>
+              ) : (
+                <label className="span-2">
+                  Service interest
+                  <select
+                    value={selectedPackage.name}
+                    onChange={(input) => choosePackage(packageTemplate(input.target.value))}
+                  >
+                    {packageTemplates.map((choice) => (
+                      <option key={choice.name}>{choice.name}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
           </section>
 
@@ -841,6 +896,7 @@ export function EventForm({
                     ['Date', draft.date ? dateLabel(draft.date) : 'Not set'],
                     ['Guests', String(draft.guests)],
                     ['Budget', money(draft.budget)],
+                    ['Package', selectedPackage.name],
                   ],
                 },
                 {
@@ -963,6 +1019,10 @@ export function EventForm({
               </div>
               <p>{draft.motif || 'Your style, your way.'}</p>
               <dl>
+                <div>
+                  <dt>Starting package</dt>
+                  <dd>{selectedPackage.name}</dd>
+                </div>
                 <div>
                   <dt>Venue</dt>
                   <dd>

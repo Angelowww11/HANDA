@@ -489,7 +489,7 @@ function Workspace() {
                         if (f !== filter)
                           void slideChange(() => setFilter(f), {
                             target: '.events-results',
-                            effect: 'dissolve',
+                            effect: 'swap',
                             direction:
                               ['All events', 'In planning', 'Confirmed'].indexOf(f) <
                               ['All events', 'In planning', 'Confirmed'].indexOf(filter)

@@ -4,7 +4,7 @@ type SlideOptions = {
   target?: string;
   direction?: 'forward' | 'back';
   kind?: 'page' | 'panel';
-  effect?: 'gallery' | 'invitation' | 'unfold' | 'folio' | 'dissolve';
+  effect?: 'gallery' | 'invitation' | 'unfold' | 'folio' | 'dissolve' | 'swap';
   ready?: Promise<unknown>;
   afterUpdate?: () => void;
 };
@@ -25,7 +25,8 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     await options.ready?.catch(() => undefined);
     const selector = options.target ?? '#main-content';
     const before = document.querySelector<HTMLElement>(selector);
-    if (ticket !== sequence || !before || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (ticket !== sequence) return;
+    if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       update();
       return;
     }
@@ -50,7 +51,8 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
       stopActive = undefined;
     };
 
-    if (document.startViewTransition) {
+    // Text-heavy panels change in sequence. Two live snapshots would overlap.
+    if (document.startViewTransition && effect !== 'swap') {
       const previousName = before.style.viewTransitionName;
       before.style.viewTransitionName = 'handa-surface';
       before.dataset.slideOwner = String(ticket);
@@ -106,7 +108,9 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     // Older browsers get the same spatial intent with a short exit and entrance.
     const sign = direction === 'forward' ? 1 : -1;
     const exit: Keyframe[] =
-      effect === 'invitation'
+      effect === 'swap'
+        ? [{ opacity: 1 }, { opacity: 0 }]
+        : effect === 'invitation'
         ? [
             { opacity: 1, transform: 'translateY(0)' },
             { opacity: 0, transform: 'translateY(-32px)' },
@@ -123,7 +127,9 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
                 { opacity: 0, transform: `translateX(${-sign * 48}px)` },
               ];
     const enter: Keyframe[] =
-      effect === 'invitation'
+      effect === 'swap'
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : effect === 'invitation'
         ? [
             { opacity: 0, transform: 'translateY(64px)' },
             { opacity: 1, transform: 'translateY(0)' },
@@ -146,7 +152,7 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
                 ];
     let cancelled = false;
     let animation = before.animate(exit, {
-      duration: 170,
+      duration: effect === 'swap' ? 125 : 170,
       easing: 'cubic-bezier(.4,0,1,1)',
       fill: 'forwards',
     });
@@ -157,13 +163,20 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     };
     await animation.finished.catch(() => undefined);
     animation.cancel();
+    if (cancelled || ticket !== sequence) {
+      clean();
+      return;
+    }
     update();
     const after = document.querySelector<HTMLElement>(selector);
     if (cancelled || ticket !== sequence || !after) {
       clean();
       return;
     }
-    animation = after.animate(enter, { duration: 360, easing: 'cubic-bezier(.16,1,.3,1)' });
+    animation = after.animate(enter, {
+      duration: effect === 'swap' ? 230 : 360,
+      easing: 'cubic-bezier(.16,1,.3,1)',
+    });
     void animation.finished.then(clean, clean);
   });
   pendingUpdate = task.catch(() => undefined);

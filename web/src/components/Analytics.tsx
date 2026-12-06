@@ -293,7 +293,7 @@ export default function Analytics({
               if (t !== tab)
                 void slideChange(() => setTab(t), {
                   target: '.analytics-panels',
-                  effect: 'dissolve',
+                  effect: 'swap',
                   direction: tabs.indexOf(t) < tabs.indexOf(tab) ? 'back' : 'forward',
                 });
             }}

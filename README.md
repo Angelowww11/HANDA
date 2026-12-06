@@ -7,13 +7,14 @@ HANDA connects event requests, room layouts, quotations, agreements, receipts an
 ## Explore the studio
 
 1. Open **Create an event** to choose an occasion picture and enter the details, exact colors and reference pictures.
-2. Open **Design studio** for Maya & Luis.
-3. Select **Round dining set**.
-4. Choose a fabric finish and chair colors.
-5. Set the quantity to two.
-6. Select **Add to floor plan**.
-7. Right-click a placed item to rotate, duplicate, remove or recolor it. Tap an item on a touch screen.
-8. Select **Save layout**.
+2. Choose **Custom**, **Celebration**, **Signature**, or **Venue styling** as the starting package.
+3. Open **Design studio** for Maya & Luis.
+4. Select **Round dining set**.
+5. Choose a fabric finish and chair colors.
+6. Set the quantity to two.
+7. Select **Add to floor plan**.
+8. Right-click a placed item to rotate, duplicate, remove or recolor it. Tap an item on a touch screen.
+9. Select **Save layout**.
 
 The starting plan seats 80 of 100 guests. Two round dining sets add 20 seats. The updated sample quotation totals ₱45,500.
 
@@ -21,9 +22,11 @@ Use **Advanced tools** for grid spacing, snapping, free rotation, exact coordina
 
 Use **Chair colors** to change frames and cushions separately. Dining sets apply these colors to every included chair. Saved layouts, duplicates, material lists and quotation PDFs retain the colors.
 
-Page changes use different effects. The event gallery moves sideways. The event form opens like an invitation. The studio unfolds from the center. Quotations, agreements and payments turn vertically. Reports and filters dissolve. Backward navigation reverses directional effects. The application obeys the device's reduced-motion setting.
+Page changes use different effects. The event gallery moves sideways. The event form opens like an invitation. The studio unfolds from the center. Quotations, agreements and payments turn vertically. Text-heavy panels fade out before new content appears. The application obeys the device's reduced-motion setting.
 
 The selected event shows its picture, date and colors across the workspace. Choose an occasion picture to set the new event's type and preview. Empty document pages show their stage in the event file. The interface uses flat ink, linen, brass and muted event colors.
+
+Premade packages save a starting setup request in the event brief. The cards show sample catalog items. The owner checks the final layout, stock, and prices before an offer.
 
 Open **Design board** to choose a sample style idea or describe an event in English or Filipino. Each result identifies its catalog item. Up to five reference pictures stay in this browser and reappear after a reload. Reviewed tags help the local search. Sample style ideas do not claim to use historical customer records.
 

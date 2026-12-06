@@ -20,6 +20,32 @@ test('occasion pictures select the form type and keep the preview in sync', asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
 
+test('sample packages update the starter brief and keep customer edits', async ({ page }) => {
+  await page.goto('./#create');
+  const progress = page.getByRole('progressbar', { name: 'Event creation progress' });
+  const request = page.getByLabel('What would you like in the setup?');
+  await page.getByLabel('Event name').fill('Garden celebration');
+  await page.getByLabel('Event date').fill('2027-08-12');
+  await page.getByRole('button', { name: 'Choose Celebration package' }).click();
+  await page.getByRole('button', { name: 'Continue to style' }).click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '2');
+  await expect(request).toHaveValue(/Celebration sample package/);
+
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '1');
+  await page.getByRole('button', { name: 'Choose Signature package' }).click();
+  await page.getByRole('button', { name: 'Continue to style' }).click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '2');
+  await expect(request).toHaveValue(/Signature sample package/);
+
+  await request.fill('Use my own floral plan.');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '1');
+  await page.getByRole('button', { name: 'Choose Custom package' }).click();
+  await page.getByRole('button', { name: 'Continue to style' }).click();
+  await expect(request).toHaveValue('Use my own floral plan.');
+});
+
 test('a customer creates an event with a saved reference picture', async ({ page }) => {
   await page.goto('./#create');
   await expect(page.getByRole('heading', { name: 'Tell us what you imagine.' })).toBeVisible();
@@ -31,7 +57,17 @@ test('a customer creates an event with a saved reference picture', async ({ page
   await page.getByLabel('Event name').fill('Ariana’s 18th birthday');
   await page.getByRole('combobox', { name: 'Occasion', exact: true }).selectOption('Debut');
   await page.getByLabel('Event date').fill('2027-01-15');
+  await page.getByRole('button', { name: 'Choose Signature package' }).click();
+  await expect(page.getByRole('button', { name: 'Choose Signature package' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('.package-detail')).toContainText('Modular stage');
+  await expect(page.locator('.event-preview')).toContainText('Signature');
   await page.getByRole('button', { name: 'Continue to style' }).click();
+  await expect(page.getByLabel('What would you like in the setup?')).toHaveValue(
+    /Signature sample package/,
+  );
   await page.getByRole('button', { name: 'Rose & mauve' }).click();
   await page
     .getByLabel('What would you like in the setup?')
@@ -62,19 +98,26 @@ test('a customer creates an event with a saved reference picture', async ({ page
     .check();
   await page.getByRole('button', { name: 'Continue to review' }).click();
   await expect(progress).toHaveAttribute('aria-valuenow', '6');
+  await expect(page.locator('.review-group').first()).toContainText('Signature');
   await page.getByRole('button', { name: 'Edit style', exact: true }).click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '2');
   await expect(page.getByLabel('Palette color 1 hex code')).toHaveValue('#687c65');
   await page.getByRole('button', { name: '06 Review', exact: true }).click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '6');
   await page.getByRole('button', { name: 'Edit occasion' }).click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '1');
   await page.getByLabel('Event name').fill(' ');
   await page.getByRole('button', { name: '06 Review', exact: true }).click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '6');
   await page.getByRole('button', { name: 'Create event and open studio' }).click();
   await expect(progress).toHaveAttribute('aria-valuenow', '1');
   await page.getByLabel('Event name').fill('Ariana’s 18th birthday');
   await page.getByRole('button', { name: '06 Review', exact: true }).click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '6');
   await page.getByRole('button', { name: 'Create event and open studio' }).click();
   await expect(page.getByRole('heading', { name: 'Design studio' })).toBeVisible();
   await page.getByRole('tab', { name: 'Event brief' }).click();
+  await expect(page.getByLabel('Service interest')).toHaveValue('Signature');
   await expect(page.getByAltText('Reference: inspiration.png')).toBeVisible();
   await expect(page.getByLabel('Palette color 1 hex code')).toHaveValue('#687c65');
   await page.reload();

@@ -24,7 +24,7 @@ The catalog defines full-size furniture, included materials and source reference
 
 Each placement can store separate `chairColor` and `cushionColor` values. Both fields accept six-digit hex colors. Earlier saved placements use gold frames and ivory cushions. The furniture renderer uses these values in individual chairs and dining sets. Material lists, quotation snapshots, PDFs and delivery comparisons retain the values. Color preferences share the same physical chair inventory.
 
-`services/motion.ts` coordinates page and panel changes. The browser View Transition API captures both views. `motion.css` assigns gallery, invitation, unfold, folio and dissolve effects by destination. The snapshots use opaque paper surfaces to keep text from overlapping. The service preserves planner state and cancels interrupted animations. It loads the floor planner and owner reports before their page transition starts. Older browsers use short exit and entrance animations. Reduced-motion mode changes the state without spatial animation.
+`services/motion.ts` coordinates page and panel changes. The browser View Transition API captures page changes. `motion.css` assigns each page effect. Text-heavy panels fade out before new content appears. The service keeps planner state and stops interrupted animations. It loads heavy pages before their transitions start. Reduced-motion mode changes the state without spatial animation.
 
 The navigation preloads the floor planner and owner reports on hover or keyboard focus. Both modules remain separate bundles. The featured event picture uses eager loading and high fetch priority. `web/vercel.json` publishes `dist/client` from the existing Vite build. Hash routes need no server rewrite.
 
@@ -62,7 +62,7 @@ Keep the React components and pure domain functions whether the host remains Vit
 | --- | --- | --- |
 | `catalog.ts`, `inventory.ts`, `geometry.ts`, `planning.ts` | Catalog dimensions, material counts, shared stock, rotated footprints and scenario rules | Version owner-approved stock, prices, venue restrictions and policies |
 | `RoomCanvas`, `FloorPlanner`, `CatalogKiosk` | Physical drawing, optional precision controls, selections, finishes and draft history | Save authenticated design revisions |
-| `CreateEventPage`, `EventForm`, `referencePhotos.ts` | Full-page brief, contact consent, exact color preferences, restrictions and browser-only reference pictures | Store consented files privately, with authorized access, retention rules and validated uploads |
+| `CreateEventPage`, `EventForm`, `packages.ts`, `referencePhotos.ts` | Full-page brief, sample package requests, contact consent, exact colors, restrictions and browser-only reference pictures | Version approved package contents and prices; store consented files with authorized access and retention rules |
 | `DesignBoard`, `inspiration.ts`, `assistant.ts`, `requests.ts` | Catalog-based sample style ideas, local retrieval, manual tags, saved pictures and owner review | Connect text and image providers, private evidence and permission-filtered vector search |
 | `engine.ts`, `Quotes`, `Agreements`, `pdf.ts` | Freeze quote details, validate scope, track confirmations, calculate accepted additions and credits | Persist each immutable version, hash documents and apply transactions with idempotency keys |
 | `Payments`, `reservations.ts` | Record receipt references, verify balances and manage a separate date hold | Connect payment evidence, settlement, booking locks and official receipts |
@@ -70,7 +70,7 @@ Keep the React components and pure domain functions whether the host remains Vit
 | `associations.ts`, `options.ts`, `Analytics`, `ReportParts` | Calculate Apriori, costs and KPIs. Offer a priced plan and bind its discount to the accepted design revision. Track guidance and recurrence | Aggregate authorized records and schedule reviewed guidance updates |
 | `repository.ts`, `storage-schema.ts` | Validate browser records and migrate earlier saved layouts | Provide authenticated access, row policies, backups and transactional writes |
 | `services/contracts.ts` | Define asynchronous adapter interfaces | Implement event, intelligence, reporting, reservation, receipt and private-file services |
-| `services/motion.ts`, `motion.css` | Page slides, panel slides, dialog movement, interruption handling and reduced-motion support | Retain browser behavior when server adapters replace local storage |
+| `services/motion.ts`, `motion.css` | Page effects, sequential panel changes, dialog movement, interruption handling and reduced-motion support | Retain browser behavior when server adapters replace local storage |
 
 ## Data model and invariants
 
