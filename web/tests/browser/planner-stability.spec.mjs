@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './auth.fixture.mjs';
 
 async function canvasGeometry(page) {
   const canvas = page.locator('.room-canvas').first();

@@ -2,7 +2,26 @@
 
 [Open the public prototype on Vercel](https://handa-albertos.vercel.app/) · [GitHub Pages mirror](https://angelowww11.github.io/HANDA/)
 
+Alberto’s public website introduces the venue, occasions, inspiration gallery, and contact information. It connects to the HANDA planning workspace through prototype sign-in.
+
 HANDA connects event requests, room layouts, quotations, agreements, receipts and owner reports. The prototype saves changes in the current browser. Use fictional information for demonstrations.
+
+## Explore the venue
+
+1. Open the public website.
+2. Scroll through the venue introduction and four occasion scenes.
+3. Open a gallery picture to inspect its event style.
+4. Select **Plan this occasion**.
+5. Select **Continue with demo account** on the sign-in page.
+6. Complete the six-step event brief.
+
+The selected occasion appears in the brief. Direct workspace links also require prototype sign-in. The sign-in page preserves the requested destination.
+
+The website adapts the Capezzone reference’s scroll motion with Alberto’s branding and illustrative venue pictures. The footer includes a reduced-motion control.
+
+The contact form saves an enquiry draft in this browser. It does not send a message. Contact details and venue photographs remain placeholders.
+
+[Public website research and architecture](docs/public-website.md) explains the motion measurements, route boundaries, and future authentication and enquiry services.
 
 ## Explore the studio
 
@@ -22,7 +41,7 @@ Use **Advanced tools** for grid spacing, snapping, free rotation, exact coordina
 
 Use **Chair colors** to change frames and cushions separately. Dining sets apply these colors to every included chair. Saved layouts, duplicates, material lists and quotation PDFs retain the colors.
 
-Page changes use different effects. The event gallery moves sideways. The event form opens like an invitation. The studio unfolds from the center. Quotations, agreements and payments turn vertically. Text-heavy panels fade out before new content appears. The application obeys the device's reduced-motion setting.
+Page changes use different effects. The event gallery moves sideways. The event form opens through an invitation mask. The studio unfolds from the center. Quotations, agreements and payments turn vertically. The old page disappears before the new page appears. Text-heavy panels fade without moving the text. The application obeys the device's reduced-motion setting.
 
 The selected event shows its picture, date and colors across the workspace. Choose an occasion picture to set the new event's type and preview. Empty document pages show their stage in the event file. The interface uses flat ink, linen, brass and muted event colors.
 

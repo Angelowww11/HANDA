@@ -41,6 +41,7 @@ import { Badge, Empty, EventSelect, Modal, PageHeading } from './components/ui';
 import { localRepository } from './services/repository';
 import { clearReferencePhotos } from './services/referencePhotos';
 import { slideChange } from './services/motion';
+import { demoAuth, sessionSnapshot, type DemoSession } from './services/auth';
 import { dateLabel, statusLabel } from './domain/engine';
 import { occasionStyle } from './domain/occasion';
 import type { EventRecord, View } from './domain/types';
@@ -106,6 +107,8 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 function Workspace() {
+  const plannerName =
+    (JSON.parse(sessionSnapshot() ?? 'null') as DemoSession | null)?.name ?? 'Guest planner';
   const [state, setState] = useState(() => localRepository.load());
   const [view, setView] = useState<View>(() =>
     views.has(location.hash.slice(1) as View) ? (location.hash.slice(1) as View) : 'overview',
@@ -189,7 +192,8 @@ function Workspace() {
     return () => window.removeEventListener('hashchange', change);
   }, []);
   useEffect(() => {
-    document.title = `${view === 'studio' ? 'Design studio' : view.charAt(0).toUpperCase() + view.slice(1)} · HANDA`;
+    if (view !== 'create')
+      document.title = `${view === 'studio' ? 'Design studio' : view.charAt(0).toUpperCase() + view.slice(1)} · HANDA`;
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [view]);
   function navigate(next: View, id?: string, role?: 'owner' | 'customer', push = true) {
@@ -265,7 +269,15 @@ function Workspace() {
   const activeView = view === 'analytics' && state.role !== 'owner' ? 'overview' : view;
   return (
     <div className="app-shell" style={occasionStyle(event)}>
-      <a className="skip-link" href="#main-content">
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus({ preventScroll: true });
+          mainRef.current?.scrollIntoView({ behavior: 'instant' });
+        }}
+      >
         Skip to main content
       </a>
       {mobileOpen && (
@@ -324,6 +336,19 @@ function Workspace() {
           )}
         </nav>
         <div className="sidebar-bottom">
+          <div className="workspace-public-links">
+            <a href="#home">
+              Visit the venue website <ArrowUpRight size={13} />
+            </a>
+            <button
+              onClick={async () => {
+                await demoAuth.signOut();
+                location.hash = 'home';
+              }}
+            >
+              Sign out of demo
+            </button>
+          </div>
           <div className="sidebar-occasion">
             <span>
               A LITTLE PLANNING.
@@ -396,9 +421,11 @@ function Workspace() {
               <span />
             </button>
             <div className="profile">
-              <span className="profile-avatar">{state.role === 'owner' ? 'AB' : 'ML'}</span>
+              <span className="profile-avatar">
+                {state.role === 'owner' ? 'AB' : plannerName.slice(0, 2).toUpperCase()}
+              </span>
               <span>
-                {state.role === 'owner' ? 'Alberto’s' : 'Maya & Luis'}
+                {state.role === 'owner' ? 'Alberto’s' : plannerName}
                 <small>{state.role === 'owner' ? 'Owner' : 'Event planner'}</small>
               </span>
             </div>

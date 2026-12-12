@@ -1,5 +1,79 @@
 # HANDA prototype review
 
+## December 12 public venue website
+
+final result: passed
+
+No actionable P0, P1, or P2 visual findings remain in the reviewed prototype. The website focuses on the events venue.
+
+### Visual evidence and normalization
+
+- Source visual truth: [Capezzone Architecture](https://www.capezzonearchitecture.com/), inspected live on December 12, 2026.
+- Implementation: `http://127.0.0.1:5174/`, using the production build. The public destination is [Alberto’s](https://handa-albertos.vercel.app/).
+- Screenshot evidence: the browser captures appear inline in this task. The browser provides no local screenshot path for these captures.
+- Desktop CSS viewport: 1440 × 900. Source and implementation captures: 1425 × 891 pixels. Reported density: 1.0000000149011612.
+- Phone CSS viewport: 390 × 844. Captures: 375 × 811 pixels. The same browser capture scaling applies to both sites.
+- The comparison uses content screenshots without browser chrome. Both desktop views use the same viewport, scroll position, and density.
+- Full comparison: source and implementation hero screenshots appear together in the tool result titled “Reviewing the finished visual comparison.”
+- Focused comparison: earlier paired captures show the introduction’s headline, portrait grid, text column, and spacing at the same section position.
+- Additional captures show the pinned occasion gallery, mobile hero, mobile menu, gallery, contact section, sign-in, and booking form.
+- The corrected contact capture appears under “Comparing the final reference proportions.” Its label starts at 109.96 pixels, below the 82-pixel header.
+- Transient captures during viewport changes are excluded. The final hero comparison uses settled animation states.
+
+### Comparison history
+
+| Priority | Finding and impact | Fix | Post-fix evidence |
+| --- | --- | --- | --- |
+| P1 | Old page text remained visible beneath the incoming page. | Finish the 180ms exit before the incoming page begins. Remove invitation text translation. | Motion tests inspect animation timing and opacity. Settled booking captures show one readable page. |
+| P2 | React updates removed the solid header state. | Use a separate data attribute and a passive scroll listener. | Header remains readable after gallery and contact navigation. |
+| P2 | The fixed header covered the gallery controls. | Move the gallery count and controls below the header. | Desktop and phone gallery checks preserve visible controls. |
+| P2 | Repeated Home links did not return to the top. | Handle clicks when the target hash already matches. | Repeated Home navigation passes the browser regression check. |
+| P2 | The first hero heading was too large and too high. | Use the measured 5.4vw heading size and 94px bottom placement. | The final paired hero capture preserves the reference’s hierarchy and lower-left placement. |
+| P2 | The phone contact label sat behind the header. | Set a 110px minimum contact top padding. | The final phone capture shows the complete label below the header. |
+| P2 | The parent page replaced the first booking step’s title. | Let the event form own the Create page title. | The browser check confirms “Step 1 of 6: Occasion”. |
+
+### Required fidelity surfaces
+
+| Surface | Result |
+| --- | --- |
+| Fonts and typography | Cormorant Garamond uses the reference’s declared fallback direction. Thin serif headlines, italic accents, line heights, and wrapping retain the measured hierarchy. |
+| Spacing and layout | Full-height photographs, a 12-column introduction, pinned scenes, generous section gaps, and a dark contact section retain the reference composition. |
+| Colors and tokens | Neutral ink and linen surfaces use restrained image saturation. Flat buttons and separators obey the user’s request to remove edge shading. |
+| Image quality | The original Alberto’s logo remains unchanged. Local illustrative event photographs replace unrelated architecture media. Labels identify the placeholders. |
+| Copy and content | Venue, occasion, visit, and event-planning language replaces architecture copy. Food receives one short supporting paragraph. Contact details remain explicit placeholders. |
+
+The website adapts the reference to Alberto’s. It does not claim a literal pixel-identical copy of the source.
+
+The prototype uses a photograph instead of the source’s hero video. It uses the open-source fallback instead of proprietary font files.
+
+The public gallery uses the measured 0.6-second scrub, 1.15-viewport transition distance, bottom-up masks, image scaling, and title timing. [Research and architecture](docs/public-website.md).
+
+### Functional and accessibility checks
+
+- The full suite passes 30 domain tests, 25 browser tests, and 4 hosting tests.
+- Targeted checks cover the final contact spacing, step title, page transitions, and chair colors.
+- The sign-in gate preserves direct workspace destinations and selected occasions.
+- The gallery dialog supports arrow keys and Escape. The mobile menu contains keyboard focus and closes with Escape.
+- Reduced motion removes pinned scenes and keeps all four occasions available.
+- Enquiry drafts save and restore locally. The interface confirms that no message is sent.
+- The existing suite checks booking progress, package choices, canvas stability, measurements, layer controls, and saved chair colors.
+- Desktop and phone checks show no horizontal page overflow.
+- The production build and TypeScript checks pass. The final local browser console contains no application warnings or errors.
+
+Real authentication, shared records, enquiry delivery, live reservations, and AI remain future integrations. Their adapters and boundaries appear in the architecture documents.
+
+### Implementation checklist
+
+- [x] Inspect the live reference at desktop and phone widths.
+- [x] Compare source and implementation captures together.
+- [x] Review all five fidelity surfaces.
+- [x] Correct the recorded P1 and P2 findings.
+- [x] Verify the corrected desktop and phone layouts.
+- [x] Verify the primary interactions, reduced motion, and console output.
+- [x] Document the prototype boundaries and future integrations.
+
+The entries below describe earlier versions.
+
 ## December 6 panel repair and sample packages
 
 The event form and studio fade out the old panel before new content appears. The text stays still. Rapid tab changes keep the last selection and the floor plan width. Page changes retain their distinct effects.

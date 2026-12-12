@@ -12,7 +12,17 @@ export function CreateEventPage({
   onSave: (event: EventRecord) => void;
   onCancel: () => void;
 }) {
-  const [occasion, setOccasion] = useState('Wedding');
+  const [occasion, setOccasion] = useState(() => {
+    try {
+      const selected = sessionStorage.getItem('handa.occasion-intent');
+      return selected &&
+        ['Wedding', 'Debut', 'Birthday', 'Corporate', 'Family gathering'].includes(selected)
+        ? selected
+        : 'Wedding';
+    } catch {
+      return 'Wedding';
+    }
+  });
   return (
     <div className="create-event-page">
       <div className="create-topline">

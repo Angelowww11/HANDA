@@ -1,10 +1,12 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App.tsx';
+import { SiteApp } from './SiteApp.tsx';
 import '@fontsource/dm-sans/400.css';
 import '@fontsource/dm-sans/500.css';
 import '@fontsource/dm-sans/600.css';
 import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/300.css';
+import '@fontsource/cormorant-garamond/300-italic.css';
 import '@fontsource/cormorant-garamond/500.css';
 import '@fontsource/cormorant-garamond/500-italic.css';
 import './styles.css';
@@ -16,9 +18,10 @@ import './owner.css';
 import './event-refresh.css';
 import './motion.css';
 import './occasion-theme.css';
+import './public/booking-polish.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <SiteApp />
   </React.StrictMode>,
 );

@@ -26,7 +26,13 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     const selector = options.target ?? '#main-content';
     const before = document.querySelector<HTMLElement>(selector);
     if (ticket !== sequence) return;
-    if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let manualReduced = false;
+    try {
+      manualReduced = localStorage.getItem('handa.reduce-motion') === 'true';
+    } catch {
+      /* System preference remains available. */
+    }
+    if (!before || manualReduced || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       update();
       return;
     }
@@ -111,45 +117,42 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
       effect === 'swap'
         ? [{ opacity: 1 }, { opacity: 0 }]
         : effect === 'invitation'
-        ? [
-            { opacity: 1, transform: 'translateY(0)' },
-            { opacity: 0, transform: 'translateY(-32px)' },
-          ]
-        : effect === 'unfold' || effect === 'dissolve'
           ? [{ opacity: 1 }, { opacity: 0 }]
-          : effect === 'folio'
-            ? [
-                { opacity: 1, transform: 'translateY(0)' },
-                { opacity: 0, transform: 'translateY(-28px)' },
-              ]
-            : [
-                { opacity: 1, transform: 'translateX(0)' },
-                { opacity: 0, transform: `translateX(${-sign * 48}px)` },
-              ];
+          : effect === 'unfold' || effect === 'dissolve'
+            ? [{ opacity: 1 }, { opacity: 0 }]
+            : effect === 'folio'
+              ? [
+                  { opacity: 1, transform: 'translateY(0)' },
+                  { opacity: 0, transform: 'translateY(-28px)' },
+                ]
+              : [
+                  { opacity: 1, transform: 'translateX(0)' },
+                  { opacity: 0, transform: `translateX(${-sign * 48}px)` },
+                ];
     const enter: Keyframe[] =
       effect === 'swap'
         ? [{ opacity: 0 }, { opacity: 1 }]
         : effect === 'invitation'
-        ? [
-            { opacity: 0, transform: 'translateY(64px)' },
-            { opacity: 1, transform: 'translateY(0)' },
-          ]
-        : effect === 'unfold'
           ? [
-              { opacity: 0, clipPath: 'inset(0 50% 0 50%)' },
+              { opacity: 0, clipPath: 'inset(100% 0 0 0)' },
               { opacity: 1, clipPath: 'inset(0)' },
             ]
-          : effect === 'dissolve'
-            ? [{ opacity: 0 }, { opacity: 1 }]
-            : effect === 'folio'
-              ? [
-                  { opacity: 0, transform: 'translateY(54px)' },
-                  { opacity: 1, transform: 'translateY(0)' },
-                ]
-              : [
-                  { opacity: 0, transform: `translateX(${sign * 72}px)` },
-                  { opacity: 1, transform: 'translateX(0)' },
-                ];
+          : effect === 'unfold'
+            ? [
+                { opacity: 0, clipPath: 'inset(0 50% 0 50%)' },
+                { opacity: 1, clipPath: 'inset(0)' },
+              ]
+            : effect === 'dissolve'
+              ? [{ opacity: 0 }, { opacity: 1 }]
+              : effect === 'folio'
+                ? [
+                    { opacity: 0, transform: 'translateY(54px)' },
+                    { opacity: 1, transform: 'translateY(0)' },
+                  ]
+                : [
+                    { opacity: 0, transform: `translateX(${sign * 72}px)` },
+                    { opacity: 1, transform: 'translateX(0)' },
+                  ];
     let cancelled = false;
     let animation = before.animate(exit, {
       duration: effect === 'swap' ? 125 : 170,

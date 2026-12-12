@@ -1,0 +1,778 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Minus,
+  Plus,
+  X,
+} from 'lucide-react';
+import { EventPhoto } from '../components/EventPhoto';
+import { useVenueMotion } from './useVenueMotion';
+import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
+
+const occasions = [
+  {
+    type: 'Wedding',
+    title: 'Weddings',
+    line: 'THE START OF YOUR FOREVER',
+    description:
+      'An aisle, your favourite people, and a room that feels like you. Imagine your ceremony and reception in one beautifully considered setting.',
+  },
+  {
+    type: 'Debut',
+    title: 'Debuts',
+    line: 'A NEW CHAPTER, BEAUTIFULLY YOURS',
+    description:
+      'From the first entrance to the final dance. Bring your colours, your personality, and your biggest ideas to your eighteenth.',
+  },
+  {
+    type: 'Birthday',
+    title: 'Celebrations',
+    line: 'MAKE THE EVERYDAY EXTRAORDINARY',
+    description:
+      'Birthdays, anniversaries, and family milestones. Make space for the people who turn an occasion into a memory.',
+  },
+  {
+    type: 'Corporate',
+    title: 'Gatherings',
+    line: 'A PLACE FOR PEOPLE & POSSIBILITIES',
+    description:
+      'A fresh setting for your next company gathering. Plan the seating, the programme, and the moments between.',
+  },
+];
+const links = [
+  ['venue', 'The venue'],
+  ['occasions', 'Occasions'],
+  ['gallery', 'Gallery'],
+  ['contact', 'Contact'],
+] as const;
+const story =
+  'A place is only the beginning. It is the people, the little details, and the moments you share that make it yours.';
+const faqs = [
+  [
+    'Can I visit the venue first?',
+    'Yes—prepare a visit enquiry below. The venue team will confirm the address, available visit times, and arrangements when the live service launches.',
+  ],
+  [
+    'Can I choose a premade package?',
+    'The planner includes Celebration, Signature, and Venue styling sample packages. You can also start with Custom. The owner confirms the final inclusions and price.',
+  ],
+  [
+    'Can I design my own room layout?',
+    'Yes. Sign in to the prototype, create your event, and open the design studio. Arrange tables and chairs, explore colours, and save your layout in this browser.',
+  ],
+  [
+    'Does submitting a brief reserve my date?',
+    'No. Your brief is a planning request. The venue must confirm availability, the agreement, and the required payment before your booking becomes official.',
+  ],
+];
+
+function readMotionChoice() {
+  try {
+    return localStorage.getItem('handa.reduce-motion') === 'true';
+  } catch {
+    return false;
+  }
+}
+function goPlan(type?: string) {
+  if (type) {
+    try {
+      sessionStorage.setItem('handa.occasion-intent', type);
+    } catch {
+      /* The planner still opens without a preset. */
+    }
+  }
+  location.hash = 'create';
+}
+
+export function VenueWebsite({ section, signedIn }: { section: string; signedIn: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [manualReduced, setManualReduced] = useState(readMotionChoice);
+  const [systemReduced, setSystemReduced] = useState(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  const [activeExperience, setActiveExperience] = useState<number | null>(null);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [enquirySaved, setEnquirySaved] = useState(false);
+  const [enquiryDraft] = useState(loadEnquiryDraft);
+  const [enquiryError, setEnquiryError] = useState('');
+  const reduced = manualReduced || systemReduced;
+  const jumpGallery = useVenueMotion(root, reduced);
+  useEffect(() => {
+    document.title = 'Alberto’s Banquet Hall · A place to come together';
+    const query = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setSystemReduced(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    setMenuOpen(false);
+    if (section === 'home') window.scrollTo({ top: 0, behavior: 'instant' });
+    else
+      root.current
+        ?.querySelector<HTMLElement>(
+          `[data-section="${['venue', 'occasions', 'experience', 'gallery', 'contact'].includes(section) ? section : 'home'}"]`,
+        )
+        ?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
+  }, [section, reduced]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const controls = () =>
+      [
+        menuButton.current,
+        ...Array.from(menuRef.current?.querySelectorAll<HTMLAnchorElement>('a') ?? []),
+      ].filter(Boolean) as HTMLElement[];
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Tab') {
+        const items = controls(),
+          first = items[0],
+          last = items.at(-1);
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+  useEffect(() => {
+    const box = dialog.current;
+    if (lightbox !== null && !box?.open) box?.showModal();
+    if (lightbox === null && box?.open) box.close();
+  }, [lightbox]);
+  return (
+    <div
+      ref={root}
+      className={`venue-site ${reduced ? 'venue-reduced' : ''}`}
+      onClickCapture={(event) => {
+        const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+        const id = anchor?.hash.slice(1);
+        if (!id || !['home', 'venue', 'occasions', 'experience', 'gallery', 'contact'].includes(id))
+          return;
+        if (location.hash !== anchor?.hash && !(id === 'home' && !location.hash)) return;
+        event.preventDefault();
+        setMenuOpen(false);
+        root.current
+          ?.querySelector<HTMLElement>(`[data-section="${id}"]`)
+          ?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
+      }}
+    >
+      <a className="venue-skip" href="#venue">
+        Skip to venue information
+      </a>
+      <header className={`venue-header ${menuOpen ? 'menu-open' : ''}`}>
+        <a className="venue-brand" href="#home" aria-label="Alberto’s Banquet Hall home">
+          <img src="./images/albertos-logo.png" alt="" />
+          <span>
+            ALBERTO’S<small>BANQUET HALL</small>
+          </span>
+        </a>
+        <nav className="venue-desktop-nav" aria-label="Website navigation">
+          {links.map(([id, label]) => (
+            <a key={id} href={`#${id}`}>
+              {label}
+            </a>
+          ))}
+          <a className="venue-signin" href={signedIn ? '#overview' : '#signin'}>
+            {signedIn ? 'My workspace' : 'Sign in'}
+            <ArrowUpRight size={13} />
+          </a>
+        </nav>
+        <button
+          ref={menuButton}
+          type="button"
+          className="venue-menu-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="venue-mobile-nav"
+          aria-label={menuOpen ? 'Close website menu' : 'Open website menu'}
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          {menuOpen ? (
+            <X size={25} strokeWidth={1} />
+          ) : (
+            <>
+              <span />
+              <span />
+            </>
+          )}
+        </button>
+      </header>
+      <nav
+        ref={menuRef}
+        id="venue-mobile-nav"
+        className={`venue-mobile-nav ${menuOpen ? 'is-open' : ''}`}
+        aria-label="Mobile website navigation"
+        inert={!menuOpen}
+      >
+        {links.map(([id, label], index) => (
+          <a href={`#${id}`} key={id} onClick={() => setMenuOpen(false)}>
+            <small>0{index + 1}</small>
+            {label}
+            <ArrowUpRight size={22} />
+          </a>
+        ))}
+        <a href={signedIn ? '#overview' : '#signin'} onClick={() => setMenuOpen(false)}>
+          {signedIn ? 'My workspace' : 'Sign in'}
+          <ArrowUpRight size={22} />
+        </a>
+      </nav>
+      <main inert={menuOpen}>
+        <section className="venue-hero" data-section="home" aria-labelledby="venue-hero-title">
+          <div className="venue-hero-parallax">
+            <div className="venue-hero-image">
+              <img
+                src="./images/wedding-hero.png"
+                alt="Illustrative banquet hall setting with ivory flowers and candlelit tables"
+                fetchPriority="high"
+              />
+            </div>
+          </div>
+          <div className="venue-hero-veil" />
+          <div className="venue-hero-copy">
+            <span className="venue-kicker">A SETTING FOR LIFE’S OCCASIONS</span>
+            <h1 id="venue-hero-title">
+              <span className="venue-line">
+                <span>A PLACE TO</span>
+              </span>
+              <span className="venue-line">
+                <span>
+                  <em>come</em> TOGETHER.
+                </span>
+              </span>
+            </h1>
+          </div>
+          <div className="venue-hero-foot">
+            <span>
+              ALBERTO’S BANQUET HALL
+              <br />
+              <small>Concept imagery · venue photographs coming soon</small>
+            </span>
+            <a href="#venue">
+              EXPLORE THE VENUE
+              <ArrowDown size={17} />
+            </a>
+          </div>
+        </section>
+
+        <section
+          className="venue-manifesto"
+          data-section="venue"
+          aria-labelledby="venue-about-title"
+        >
+          <div className="venue-section-top">
+            <span className="venue-kicker">THE VENUE</span>
+            <span className="venue-kicker">MADE FOR YOUR OCCASION</span>
+          </div>
+          <h2 id="venue-about-title" className="venue-manifesto-title">
+            <span className="row-one">FROM A LITTLE IDEA</span>
+            <em className="row-two">to a lasting memory.</em>
+          </h2>
+          <div className="venue-manifesto-grid">
+            <figure className="venue-portrait" data-venue-reveal>
+              <EventPhoto type="Family gathering" />
+              <figcaption>SPACE TO GATHER. ROOM TO CELEBRATE.</figcaption>
+            </figure>
+            <div className="venue-manifesto-copy">
+              <p className="venue-lead" data-venue-words>
+                {story.split(' ').map((word, i) => (
+                  <span key={i}>{word} </span>
+                ))}
+              </p>
+              <p data-venue-reveal>
+                Welcome to Alberto’s Banquet Hall. Picture your wedding, debut, or next celebration
+                here. Explore a setting, find a style, and bring your vision into focus.
+              </p>
+              <p className="venue-subtle" data-venue-reveal>
+                These images show possible event styles. Official venue photographs, capacity, and
+                facility details will be added after verification.
+              </p>
+              <a className="venue-pill" href="#occasions" data-venue-reveal>
+                Find your occasion
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+            <figure className="venue-detail" data-venue-reveal>
+              <EventPhoto type="Wedding" />
+              <figcaption>THE LITTLE DETAILS MAKE IT YOURS.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section
+          className="venue-occasions"
+          data-section="occasions"
+          aria-labelledby="venue-occasions-title"
+        >
+          <div className="venue-gallery-intro">
+            <div>
+              <span className="venue-kicker">YOUR NEXT CHAPTER</span>
+              <h2 id="venue-occasions-title" data-venue-reveal>
+                EXTRAORDINARY MOMENTS.
+                <br />
+                <em>Beautifully personal.</em>
+              </h2>
+            </div>
+            <p data-venue-reveal>
+              One place. So many possibilities.
+              <br />
+              Explore a few ways to make it yours.
+            </p>
+          </div>
+          <div className="venue-gallery-stage">
+            {occasions.map((occasion, i) => (
+              <article
+                key={occasion.type}
+                className="venue-slide"
+                aria-label={`${i + 1} of 4: ${occasion.title}`}
+              >
+                <div className="venue-slide-media">
+                  <EventPhoto type={occasion.type} />
+                </div>
+                <div className="venue-slide-veil" />
+                <div className="venue-slide-copy">
+                  <div>
+                    <span className="venue-kicker">{occasion.line}</span>
+                    <h3 className="venue-line">
+                      <span>{occasion.title.toUpperCase()}</span>
+                    </h3>
+                  </div>
+                  <div className="venue-slide-meta">
+                    <span>ILLUSTRATIVE EVENT SETTING</span>
+                    <button
+                      className="venue-pill venue-pill--light"
+                      onClick={() => goPlan(occasion.type)}
+                    >
+                      Plan this occasion
+                      <ArrowUpRight size={16} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+            <div className="venue-gallery-hud">
+              <span>
+                <b className="venue-gallery-count">01</b> / 04
+              </span>
+              <span className="venue-gallery-bar">
+                <i />
+              </span>
+            </div>
+            <div className="venue-gallery-controls" aria-label="Occasion gallery controls">
+              <button onClick={() => jumpGallery(0)} aria-label="Show weddings">
+                01
+              </button>
+              <button onClick={() => jumpGallery(1)} aria-label="Show debuts">
+                02
+              </button>
+              <button onClick={() => jumpGallery(2)} aria-label="Show celebrations">
+                03
+              </button>
+              <button onClick={() => jumpGallery(3)} aria-label="Show gatherings">
+                04
+              </button>
+              <a href="#experience">
+                Skip gallery
+                <ArrowDown size={12} />
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="venue-details" aria-labelledby="venue-details-title">
+          <div className="venue-section-top">
+            <span className="venue-kicker" id="venue-details-title">
+              A LITTLE MORE POSSIBILITY
+            </span>
+            <p>
+              Your celebration begins with a clear plan.
+              <br />
+              Shape the details at your own pace.
+            </p>
+          </div>
+          <div className="venue-detail-columns">
+            {[
+              [
+                '01',
+                'YOUR OCCASION',
+                'A wedding, a debut, a milestone. Begin with the people and the moment you want to celebrate.',
+              ],
+              [
+                '02',
+                'YOUR SETTING',
+                'Explore table arrangements, chair colours, and your own palette in the interactive design studio.',
+              ],
+              [
+                '03',
+                'YOUR PLAN',
+                'Keep your event brief, quotation, agreement, and payment records together in HANDA.',
+              ],
+            ].map(([number, title, copy]) => (
+              <div key={number} data-venue-reveal>
+                <span className="venue-large-number">{number}</span>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="venue-experience"
+          data-section="experience"
+          aria-label="Explore your event experience"
+        >
+          <div className="venue-experience-stage">
+            <div className="venue-experience-images" aria-hidden="true">
+              {['Wedding', 'Debut', 'Corporate'].map((type, i) => (
+                <div key={type} className={activeExperience === i ? 'is-active' : ''}>
+                  <EventPhoto type={type} />
+                </div>
+              ))}
+            </div>
+            <span className="venue-experience-word venue-experience-word--one">YOUR</span>
+            <div className="venue-experience-list">
+              {['CELEBRATION', 'SETTING', 'STORY'].map((word, i) => (
+                <a
+                  href={i === 0 ? '#occasions' : i === 1 ? '#studio' : '#create'}
+                  key={word}
+                  onMouseEnter={() => setActiveExperience(i)}
+                  onMouseLeave={() => setActiveExperience(null)}
+                  onFocus={() => setActiveExperience(i)}
+                  onBlur={() => setActiveExperience(null)}
+                >
+                  {word}
+                </a>
+              ))}
+            </div>
+            <span className="venue-experience-word venue-experience-word--two">WAY</span>
+            <a className="venue-pill venue-pill--light venue-experience-action" href="#create">
+              Begin your event
+              <ArrowUpRight size={16} />
+            </a>
+          </div>
+        </section>
+
+        <section className="venue-statement" aria-label="Our invitation">
+          <div className="venue-statement-photo">
+            <EventPhoto type="Family gathering" />
+          </div>
+          <div className="venue-statement-veil" />
+          <div data-venue-reveal>
+            <span className="venue-kicker">MORE THAN A DATE ON THE CALENDAR</span>
+            <p>
+              Some days
+              <br />
+              stay with you.
+              <br />
+              <em>Make this one yours.</em>
+            </p>
+          </div>
+        </section>
+
+        <section
+          className="venue-photo-journal"
+          data-section="gallery"
+          aria-labelledby="venue-journal-title"
+        >
+          <div className="venue-section-top">
+            <div>
+              <span className="venue-kicker">THE MOODBOARD</span>
+              <h2 id="venue-journal-title">
+                A glimpse of <em>what could be.</em>
+              </h2>
+            </div>
+            <span className="venue-subtle">Illustrative settings · tap to explore</span>
+          </div>
+          <div className="venue-journal-grid">
+            {occasions.map((occasion, i) => (
+              <button
+                key={occasion.type}
+                type="button"
+                onClick={() => setLightbox(i)}
+                data-venue-reveal
+                aria-label={`View ${occasion.title.toLowerCase()} inspiration`}
+              >
+                <div>
+                  <EventPhoto type={occasion.type} />
+                  <span className="venue-image-open">
+                    <Plus size={24} strokeWidth={1} />
+                  </span>
+                </div>
+                <span className="venue-journal-label">
+                  <small>0{i + 1}</small>
+                  <span>{occasion.title}</span>
+                  <ArrowUpRight size={16} />
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="venue-faq" aria-labelledby="venue-faq-title">
+          <div data-venue-reveal>
+            <span className="venue-kicker">BEFORE YOU BEGIN</span>
+            <h2 id="venue-faq-title">
+              A few
+              <br />
+              <em>good questions.</em>
+            </h2>
+            <p>
+              Catering can be discussed with your event package. The setting and your celebration
+              come first.
+            </p>
+          </div>
+          <div>
+            {faqs.map(([question, answer]) => (
+              <details key={question}>
+                <summary>
+                  {question}
+                  <Plus className="faq-plus" size={17} />
+                  <Minus className="faq-minus" size={17} />
+                </summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="venue-contact"
+          data-section="contact"
+          aria-labelledby="venue-contact-title"
+        >
+          <div className="venue-contact-head">
+            <div>
+              <span className="venue-kicker">LET’S MAKE IT HAPPEN</span>
+              <h2 id="venue-contact-title">
+                Let’s <em>celebrate.</em>
+              </h2>
+            </div>
+            <a className="venue-pill venue-pill--light" href="#create">
+              Start planning
+              <ArrowUpRight size={16} />
+            </a>
+          </div>
+          <div className="venue-contact-grid">
+            <div>
+              <p className="venue-contact-intro">
+                Tell us what you have in mind.
+                <br />
+                We’ll make room for the possibilities.
+              </p>
+              <dl>
+                <div>
+                  <dt>COME SAY HELLO</dt>
+                  <dd>
+                    Alberto’s Banquet Hall
+                    <br />
+                    <span>Venue address coming soon</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>GET IN TOUCH</dt>
+                  <dd>
+                    Phone & email coming soon
+                    <br />
+                    <span>Official contact details await confirmation</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>VISIT THE VENUE</dt>
+                  <dd>
+                    By confirmed appointment
+                    <br />
+                    <span>Visit times will be published here</span>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+            <form
+              className="venue-enquiry"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setEnquiryError('');
+                const form = e.currentTarget;
+                try {
+                  saveEnquiryDraft(new FormData(form));
+                  setEnquirySaved(true);
+                } catch {
+                  setEnquiryError(
+                    'The browser could not save your draft. Keep a copy of your message.',
+                  );
+                }
+              }}
+              onChange={() => setEnquirySaved(false)}
+            >
+              <span className="venue-kicker">PREPARE AN ENQUIRY</span>
+              <div className="venue-enquiry-row">
+                <label>
+                  Your name
+                  <input
+                    name="name"
+                    defaultValue={enquiryDraft.name}
+                    autoComplete="name"
+                    required
+                    maxLength={100}
+                    placeholder="Name"
+                  />
+                </label>
+                <label>
+                  Email address
+                  <input
+                    name="email"
+                    defaultValue={enquiryDraft.email}
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={254}
+                    placeholder="you@example.com"
+                  />
+                </label>
+              </div>
+              <label>
+                Your occasion
+                <select name="occasion" defaultValue={enquiryDraft.occasion}>
+                  <option>Wedding</option>
+                  <option>Debut</option>
+                  <option>Birthday</option>
+                  <option>Corporate gathering</option>
+                  <option>Venue visit</option>
+                  <option>Another occasion</option>
+                </select>
+              </label>
+              <label>
+                A little about your plans
+                <textarea
+                  name="message"
+                  defaultValue={enquiryDraft.message}
+                  required
+                  maxLength={2000}
+                  rows={3}
+                  placeholder="Your date, guest count, and what you imagine…"
+                />
+              </label>
+              <button className="venue-pill venue-pill--light" type="submit">
+                {enquirySaved ? (
+                  <>
+                    <Check size={15} />
+                    Draft saved
+                  </>
+                ) : (
+                  <>
+                    Save enquiry draft
+                    <ArrowUpRight size={16} />
+                  </>
+                )}
+              </button>
+              <p className="venue-enquiry-note" role="status">
+                {enquirySaved
+                  ? 'Your enquiry is saved in this browser. It has not been sent to the venue.'
+                  : 'Prototype form. Your draft stays in this browser. Nothing is sent to the venue.'}
+              </p>
+              {enquiryError && <p role="alert">{enquiryError}</p>}
+            </form>
+          </div>
+        </section>
+      </main>
+      <footer className="venue-footer" inert={menuOpen}>
+        <a href="#home" className="venue-footer-wordmark">
+          ALBERTO’S
+        </a>
+        <div className="venue-footer-bottom">
+          <span>BANQUET HALL · HANDA PROTOTYPE</span>
+          <div>
+            <button
+              aria-pressed={reduced}
+              onClick={() => {
+                const next = !manualReduced;
+                setManualReduced(next);
+                try {
+                  localStorage.setItem('handa.reduce-motion', String(next));
+                } catch {
+                  /* Preference remains in memory. */
+                }
+              }}
+            >
+              {reduced ? 'Reduced motion on' : 'Reduce motion'}
+            </button>
+            <a href={signedIn ? '#overview' : '#signin'}>{signedIn ? 'My workspace' : 'Sign in'}</a>
+            <a href="#home">
+              Back to top
+              <ArrowUpRight size={13} />
+            </a>
+          </div>
+          <small>© {new Date().getFullYear()} Alberto’s Banquet Hall</small>
+        </div>
+      </footer>
+      <dialog
+        ref={dialog}
+        className="venue-lightbox"
+        aria-labelledby="venue-lightbox-title"
+        onClose={() => setLightbox(null)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setLightbox(null);
+        }}
+        onKeyDown={(e) => {
+          if (lightbox === null) return;
+          if (e.key === 'ArrowRight') setLightbox((lightbox + 1) % 4);
+          if (e.key === 'ArrowLeft') setLightbox((lightbox + 3) % 4);
+        }}
+      >
+        {lightbox !== null && (
+          <>
+            <button
+              className="venue-lightbox-close"
+              onClick={() => setLightbox(null)}
+              aria-label="Close inspiration"
+            >
+              <X />
+            </button>
+            <div className="venue-lightbox-image">
+              <EventPhoto type={occasions[lightbox].type} />
+            </div>
+            <div className="venue-lightbox-copy">
+              <span className="venue-kicker">ILLUSTRATIVE INSPIRATION · {lightbox + 1} / 4</span>
+              <h2 id="venue-lightbox-title">{occasions[lightbox].title}</h2>
+              <p>{occasions[lightbox].description}</p>
+              <div className="venue-lightbox-actions">
+                <button className="venue-pill" onClick={() => goPlan(occasions[lightbox].type)}>
+                  Plan this occasion
+                  <ArrowUpRight size={15} />
+                </button>
+                <button
+                  onClick={() => setLightbox((lightbox + 3) % 4)}
+                  aria-label="Previous inspiration"
+                >
+                  <ArrowLeft />
+                </button>
+                <button
+                  onClick={() => setLightbox((lightbox + 1) % 4)}
+                  aria-label="Next inspiration"
+                >
+                  <ArrowRight />
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </dialog>
+    </div>
+  );
+}

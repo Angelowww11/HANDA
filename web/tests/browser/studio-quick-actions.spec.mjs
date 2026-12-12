@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './auth.fixture.mjs';
 
 test('the floor plan stays measured and edits an item beside the pointer', async ({ page }) => {
   await page.goto('./#studio');
@@ -30,15 +30,19 @@ test('the floor plan stays measured and edits an item beside the pointer', async
   for (let i = 0; i < 3; i++) {
     await page.getByRole('tab', { name: 'Design board' }).click();
     await page.getByRole('tab', { name: 'Floor plan' }).click();
-    await expect.poll(async () => {
-      const width = await stageWidth();
-      return Math.abs(width.stage - width.host);
-    }).toBeLessThan(2);
+    await expect
+      .poll(async () => {
+        const width = await stageWidth();
+        return Math.abs(width.stage - width.host);
+      })
+      .toBeLessThan(2);
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(async () => {
-    const width = await stageWidth();
-    return Math.abs(width.stage - width.host);
-  }).toBeLessThan(2);
+  await expect
+    .poll(async () => {
+      const width = await stageWidth();
+      return Math.abs(width.stage - width.host);
+    })
+    .toBeLessThan(2);
 });

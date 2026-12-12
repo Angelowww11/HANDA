@@ -1,0 +1,215 @@
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { VenueWebsite } from './public/VenueWebsite';
+import {
+  demoAuth,
+  sessionSnapshot,
+  subscribeSession,
+  workspaceDestination,
+  workspaceRoutes,
+} from './services/auth';
+import { slideChange } from './services/motion';
+import './public/public.css';
+
+let workspacePromise: Promise<typeof import('./App')> | undefined;
+export const preloadWorkspace = () =>
+  (workspacePromise ??= import('./App').catch((error) => {
+    workspacePromise = undefined;
+    throw error;
+  }));
+const warmWorkspace = () => {
+  void preloadWorkspace().catch(() => undefined);
+};
+const WorkspaceApp = lazy(() => preloadWorkspace().then((module) => ({ default: module.App })));
+const routeOf = (hash: string) => hash.replace(/^#/, '').split('?')[0];
+
+class SiteBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <main className="site-loading">
+        <h1>Let’s try that again.</h1>
+        <p>Your saved plans stay in this browser.</p>
+        <button className="venue-pill" onClick={() => location.reload()}>
+          Reload the website
+        </button>
+      </main>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+function SignIn({ destination }: { destination: string }) {
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    document.title = 'Sign in · Alberto’s Banquet Hall';
+    window.scrollTo(0, 0);
+  }, []);
+  return (
+    <main className="venue-auth">
+      <div className="venue-auth-image">
+        <img
+          src="./images/wedding-hero.png"
+          alt="Illustrative wedding setting with ivory flowers"
+        />
+        <div className="venue-auth-caption">
+          <span className="venue-kicker">YOUR OCCASION, YOUR WAY</span>
+          <p>
+            A little planning.
+            <br />
+            <em>A lifetime of memories.</em>
+          </p>
+          <small>Concept imagery · actual venue photographs coming soon</small>
+        </div>
+      </div>
+      <div className="venue-auth-panel">
+        <a href="#home" className="venue-back">
+          <ArrowLeft size={16} /> Back to Alberto’s
+        </a>
+        <img
+          className="venue-auth-logo"
+          src="./images/albertos-logo.png"
+          alt="Alberto’s Banquet Hall"
+        />
+        <span className="venue-kicker">WELCOME TO HANDA</span>
+        <h1>
+          Make room
+          <br />
+          for <em>your moment.</em>
+        </h1>
+        <p>Sign in to create your event brief, explore layouts, and keep your ideas together.</p>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            setError('');
+            try {
+              await preloadWorkspace();
+            } catch {
+              setError('The workspace could not load. Check the connection and try again.');
+              setBusy(false);
+              return;
+            }
+            try {
+              await demoAuth.signIn(name);
+              location.hash = destination;
+            } catch {
+              setError(
+                'Your browser could not save the demo session. Allow browser storage and try again.',
+              );
+              setBusy(false);
+            }
+          }}
+        >
+          <label htmlFor="planner-name">
+            What should we call you? <span>(optional)</span>
+          </label>
+          <input
+            id="planner-name"
+            name="name"
+            autoComplete="given-name"
+            maxLength={60}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your first name"
+          />
+          <button
+            className="venue-pill venue-pill--dark"
+            disabled={busy}
+            onPointerEnter={warmWorkspace}
+            onFocus={warmWorkspace}
+          >
+            {busy ? 'Opening your workspace…' : 'Continue with demo account'}
+            <ArrowUpRight size={17} />
+          </button>
+          {error && <p role="alert">{error}</p>}
+        </form>
+        <div className="venue-auth-note">
+          <strong>Prototype sign-in</strong>
+          <p>
+            No password or real account is required. Plans stay in this browser. This session ends
+            when you close this tab.
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function Site() {
+  const [hash, setHash] = useState(location.hash);
+  const rawSession = useSyncExternalStore(subscribeSession, sessionSnapshot, () => null);
+  const route = routeOf(hash);
+  const workspace = workspaceRoutes.has(route);
+  const signin = route === 'signin' || (workspace && !rawSession);
+  const mode = signin ? 'signin' : workspace ? 'workspace' : 'public';
+  useEffect(() => {
+    const update = () => {
+      const next = location.hash;
+      const nextRoute = routeOf(next);
+      const nextMode =
+        nextRoute === 'signin' || (workspaceRoutes.has(nextRoute) && !sessionSnapshot())
+          ? 'signin'
+          : workspaceRoutes.has(nextRoute)
+            ? 'workspace'
+            : 'public';
+      if (nextMode === mode) setHash(next);
+      else
+        void slideChange(() => setHash(next), {
+          target: '#site-stage',
+          kind: 'page',
+          effect: nextMode === 'signin' ? 'unfold' : 'dissolve',
+          afterUpdate: () => window.scrollTo({ top: 0, behavior: 'instant' }),
+        });
+    };
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, [mode]);
+  useEffect(() => {
+    document.body.dataset.siteMode = mode;
+    return () => {
+      delete document.body.dataset.siteMode;
+    };
+  }, [mode]);
+  return (
+    <div id="site-stage">
+      <Suspense
+        fallback={
+          <main className="site-loading" role="status">
+            <img src="./images/albertos-logo.png" alt="" />
+            <p>Opening your planning space…</p>
+          </main>
+        }
+      >
+        {signin ? (
+          <SignIn destination={workspaceDestination(hash)} />
+        ) : workspace ? (
+          <WorkspaceApp />
+        ) : (
+          <VenueWebsite section={route || 'home'} signedIn={!!rawSession} />
+        )}
+      </Suspense>
+    </div>
+  );
+}
+export function SiteApp() {
+  return (
+    <SiteBoundary>
+      <Site />
+    </SiteBoundary>
+  );
+}

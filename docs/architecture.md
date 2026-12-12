@@ -2,7 +2,9 @@
 
 ## Current application
 
-GitHub Pages serves the React and TypeScript application. The browser saves a versioned workspace locally. IndexedDB stores up to five reference pictures for each event in the same browser. The application requires no AI credentials.
+Vercel serves the React and TypeScript application. GitHub Pages provides a mirror. The public venue website opens before the planning workspace. A prototype sign-in gate preserves the requested workspace destination. The browser saves a versioned workspace locally. IndexedDB stores up to five reference pictures for each event. The application requires no AI credentials.
+
+The [public website architecture](public-website.md) records the reference research, scroll behavior, route boundaries, and planned production adapters.
 
 ```mermaid
 flowchart LR

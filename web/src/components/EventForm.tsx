@@ -79,6 +79,9 @@ export function EventForm({
   const formRef = useRef<HTMLFormElement>(null);
   const requestedStep = useRef(0);
   const wizard = variant === 'page';
+  useEffect(() => {
+    if (wizard) document.title = `Step ${step + 1} of 6: ${steps[step]} · Alberto’s event planner`;
+  }, [wizard, step]);
   const selectedPackage = packageTemplate(draft.packageName);
   const pictureUrls = useRef(new Set<string>());
   const set = (key: keyof EventRecord, value: unknown) =>
@@ -432,7 +435,9 @@ export function EventForm({
                   <div className="package-heading">
                     <div>
                       <strong>Choose a starting package</strong>
-                      <p>Pick a sample setup or make your own. You can change every detail later.</p>
+                      <p>
+                        Pick a sample setup or make your own. You can change every detail later.
+                      </p>
                     </div>
                     <span>OPTIONAL</span>
                   </div>

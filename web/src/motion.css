@@ -125,6 +125,7 @@ html[data-slide-effect='dissolve']::view-transition-new(handa-surface) {
 @keyframes gallery-out-forward {
   to {
     transform: translateX(-18%);
+    opacity: 0;
   }
 }
 @keyframes gallery-in-forward {
@@ -135,6 +136,7 @@ html[data-slide-effect='dissolve']::view-transition-new(handa-surface) {
 @keyframes gallery-out-back {
   to {
     transform: translateX(18%);
+    opacity: 0;
   }
 }
 @keyframes gallery-in-back {
@@ -147,14 +149,12 @@ html[data-slide-effect='dissolve']::view-transition-new(handa-surface) {
     clip-path: inset(0 0 0 0);
   }
   to {
-    transform: translateY(-32px);
     opacity: 0;
     clip-path: inset(0 0 24% 0);
   }
 }
 @keyframes invitation-in {
   from {
-    transform: translateY(70px);
     clip-path: inset(100% 0 0 0);
   }
   to {
@@ -166,14 +166,12 @@ html[data-slide-effect='dissolve']::view-transition-new(handa-surface) {
     clip-path: inset(0 0 0 0);
   }
   to {
-    transform: translateY(32px);
     opacity: 0;
     clip-path: inset(24% 0 0 0);
   }
 }
 @keyframes invitation-in-back {
   from {
-    transform: translateY(-70px);
     clip-path: inset(0 0 100% 0);
   }
   to {
@@ -182,7 +180,7 @@ html[data-slide-effect='dissolve']::view-transition-new(handa-surface) {
 }
 @keyframes unfold-out {
   to {
-    transform: translateY(-18px);
+    opacity: 0;
   }
 }
 @keyframes unfold-in {
@@ -196,6 +194,7 @@ html[data-slide-effect='dissolve']::view-transition-new(handa-surface) {
 @keyframes folio-out {
   to {
     transform: translateY(-28px);
+    opacity: 0;
   }
 }
 @keyframes folio-in {
@@ -206,6 +205,7 @@ html[data-slide-effect='dissolve']::view-transition-new(handa-surface) {
 @keyframes folio-out-back {
   to {
     transform: translateY(28px);
+    opacity: 0;
   }
 }
 @keyframes folio-in-back {
@@ -222,6 +222,16 @@ html[data-slide-effect='dissolve']::view-transition-new(handa-surface) {
   from {
     opacity: 0;
   }
+}
+
+/* Finish the exit before revealing new page text. Keep each route's reveal effect. */
+html[data-slide-kind='page']::view-transition-old(handa-surface) {
+  animation-duration: 180ms;
+  animation-fill-mode: both;
+}
+html[data-slide-kind='page']::view-transition-new(handa-surface) {
+  animation-delay: 180ms;
+  animation-fill-mode: both;
 }
 
 /* Flat surfaces with responsive movement, without decorative shading. */

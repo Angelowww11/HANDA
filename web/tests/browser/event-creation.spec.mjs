@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './auth.fixture.mjs';
 
 test('occasion pictures select the form type and keep the preview in sync', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

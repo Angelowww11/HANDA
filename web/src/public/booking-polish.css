@@ -1,0 +1,193 @@
+/* Carry the venue's quieter editorial treatment into the existing planning tools. */
+.app-shell {
+  --paper: #f3f2ef;
+  --white: #faf9f6;
+  --ink: #292d27;
+  --line: #d9dbd2;
+  --gold: #b4a88d;
+  --gold-dark: #665e49;
+  --gold-pale: #eae7dd;
+  --charcoal: #252724;
+  --plum: #434a40;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+}
+.app-shell .sidebar {
+  background: #252724;
+  border-right: 0;
+}
+.app-shell .main-content {
+  background: #f3f2ef;
+}
+.workspace-public-links {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ffffff26;
+}
+.workspace-public-links a,
+.workspace-public-links button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  color: #d4d9ce;
+  padding: 8px 0;
+  text-decoration: none;
+  text-align: left;
+}
+.workspace-public-links a:hover,
+.workspace-public-links button:hover {
+  color: #fff;
+}
+.create-event-page {
+  padding-top: 4px;
+}
+.create-event-page .create-intro {
+  gap: 36px;
+  margin: 34px 0 44px;
+  padding-bottom: 36px;
+  border-bottom: 1px solid #d9dbd2;
+}
+.create-event-page .create-intro h1 {
+  font-weight: 400;
+  font-size: clamp(43px, 4.4vw, 67px);
+  line-height: 1.03;
+  max-width: 10ch;
+  letter-spacing: -0.04em;
+}
+.create-event-page .create-intro .eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+.create-event-page .create-intro .eyebrow:before {
+  display: none;
+}
+.create-event-page .create-intro p {
+  font-size: 13px;
+  max-width: 33ch;
+  color: #687061;
+}
+.create-event-page .create-photo-strip {
+  height: 205px;
+  gap: 8px;
+}
+.create-event-page .create-photo-strip > button {
+  border-radius: 0;
+}
+.create-event-page .create-photo-strip > button:nth-child(even) {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+.create-event-page .create-photo-strip .event-photo img {
+  filter: saturate(0.64);
+}
+.create-event-page .create-photo-strip > button > span {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 9px 4px;
+  text-align: center;
+  background: #f3f2ef;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+.create-event-page .wizard-progress {
+  border-top: 0;
+  padding-top: 0;
+  margin-bottom: 35px;
+}
+.create-event-page .wizard-progress-caption strong {
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 500;
+}
+.create-event-page .wizard-track {
+  height: 2px;
+  margin: 20px 0 14px;
+  border-radius: 0;
+}
+.create-event-page .wizard-track > span {
+  background: #6a735e;
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.create-event-page .wizard-progress li button span {
+  border-radius: 0;
+  border: 0;
+  color: #6a735e;
+  font-size: 13px;
+  font-family: var(--serif);
+  background: transparent;
+}
+.create-event-page .wizard-progress li button[aria-current] span {
+  color: #fff;
+  background: #434a40;
+  border-radius: 50%;
+}
+.create-event-page .event-form--page .create-section {
+  animation: none !important;
+  min-height: 420px;
+}
+.create-event-page .create-section-head h2 {
+  font-size: 38px;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+.create-event-page .event-preview {
+  border-radius: 0;
+  border-color: #d9dbd2;
+  background: #eaece5;
+}
+.create-event-page .event-preview-photo {
+  border-radius: 0;
+}
+.create-event-page .event-preview .event-photo img {
+  filter: saturate(0.65);
+}
+.create-event-page .event-preview-details h2 {
+  font-weight: 400;
+}
+.app-shell .button {
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+}
+.app-shell .studio-tabs button {
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+}
+@media (max-width: 700px) {
+  .create-event-page .create-intro {
+    gap: 22px;
+    margin: 24px 0 32px;
+    padding-bottom: 24px;
+  }
+  .create-event-page .create-intro h1 {
+    font-size: 44px;
+    max-width: 13ch;
+  }
+  .create-event-page .create-photo-strip {
+    height: 150px;
+  }
+  .create-event-page .wizard-progress-caption strong {
+    font-size: 20px;
+  }
+  .create-event-page .create-section-head h2 {
+    font-size: 33px;
+  }
+  .create-event-page .wizard-progress {
+    margin-bottom: 24px;
+  }
+  .create-event-page .event-form--page .create-section {
+    min-height: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .create-event-page .wizard-track > span {
+    transition: none;
+  }
+}

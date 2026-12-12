@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './auth.fixture.mjs';
 
 async function observeSlides(page) {
   await page.addInitScript(() => {
@@ -7,10 +7,20 @@ async function observeSlides(page) {
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const animation = animate.call(this, frames, options);
-      if (this.matches('.studio-panels, .wizard-fields, .catalog-content, .analytics-panels, .product-grid')) {
+      if (
+        this.matches(
+          '.studio-panels, .wizard-fields, .catalog-content, .analytics-panels, .product-grid',
+        )
+      ) {
         window.observedSwaps.push({
           target: [...this.classList].find((name) =>
-            ['studio-panels', 'wizard-fields', 'catalog-content', 'analytics-panels', 'product-grid'].includes(name),
+            [
+              'studio-panels',
+              'wizard-fields',
+              'catalog-content',
+              'analytics-panels',
+              'product-grid',
+            ].includes(name),
           ),
           frames,
           duration: options.duration,
@@ -26,6 +36,7 @@ async function observeSlides(page) {
           window.observedSlides.push({
             direction: document.documentElement.dataset.slideDirection,
             effect: document.documentElement.dataset.slideEffect,
+            kind: document.documentElement.dataset.slideKind,
             floorFallback: document
               .getElementById('main-content')
               ?.innerText.includes('Opening the floor plan'),
@@ -36,6 +47,8 @@ async function observeSlides(page) {
                 pseudo: a.effect.pseudoElement,
                 name: a.animationName,
                 duration: a.effect.getTiming().duration,
+                delay: a.effect.getTiming().delay,
+                opacities: a.effect.getKeyframes().map((frame) => frame.opacity),
                 transforms: a.effect.getKeyframes().map((frame) => frame.transform),
                 clips: a.effect.getKeyframes().map((frame) => frame.clipPath),
               })),
@@ -51,8 +64,13 @@ async function expectSwap(page, action, target) {
   const count = await page.evaluate(() => window.observedSwaps.length);
   const viewCount = await page.evaluate(() => window.observedSlides.length);
   await action();
-  await expect.poll(() => page.evaluate(() => window.observedSwaps.length)).toBeGreaterThan(count + 1);
-  const animations = await page.evaluate((start) => window.observedSwaps.slice(start, start + 2), count);
+  await expect
+    .poll(() => page.evaluate(() => window.observedSwaps.length))
+    .toBeGreaterThan(count + 1);
+  const animations = await page.evaluate(
+    (start) => window.observedSwaps.slice(start, start + 2),
+    count,
+  );
   expect(animations.map((entry) => entry.target)).toEqual([target, target]);
   expect(animations.map((entry) => entry.duration)).toEqual([125, 230]);
   expect(animations.every((entry) => entry.frames.every((frame) => !frame.transform))).toBe(true);
@@ -79,6 +97,10 @@ async function expectSlide(page, action, direction = 'forward', effect = 'galler
   expect(outgoing.duration).toBeGreaterThanOrEqual(180);
   expect(incoming.duration).toBeGreaterThanOrEqual(340);
   expect(outgoing.duration).toBeLessThan(incoming.duration);
+  if (entry.kind === 'page') {
+    expect(incoming.delay).toBeGreaterThanOrEqual(outgoing.duration);
+    expect(Number(outgoing.opacities.at(-1))).toBe(0);
+  }
   if (effect === 'gallery') {
     expect(outgoing.transforms.join(' ')).toContain(direction === 'back' ? '18%' : '-18%');
     expect(incoming.transforms.join(' ')).toContain(direction === 'back' ? '-42%' : '42%');
@@ -98,7 +120,7 @@ test('page navigation slides both views, reverses for Back, and handles rapid na
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await observeSlides(page);
-  await page.goto('./');
+  await page.goto('./#overview');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await expectSlide(page, () =>
     nav.getByRole('button', { name: 'My events 3', exact: true }).click(),
@@ -205,7 +227,7 @@ test('reduced motion and older browsers keep navigation and the canvas usable', 
   await page.addInitScript(() => {
     document.startViewTransition = undefined;
   });
-  await page.goto('./');
+  await page.goto('./#overview');
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name: 'Design studio', exact: true })

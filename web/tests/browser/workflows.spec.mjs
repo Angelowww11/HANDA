@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './auth.fixture.mjs';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 const button = (page, name) => page.getByRole('button', { name, exact: true });
@@ -64,7 +64,7 @@ test('the drawing canvas snaps a dragged table and rotates it with the on-canvas
 test('the owner offers a priced floor plan and the customer applies the exact discount', async ({
   page,
 }) => {
-  await page.goto('./');
+  await page.goto('./#overview');
   await role(page, 'Owner');
   await open(page, 'Cost scenario');
   await page.getByLabel('Quantity', { exact: true }).fill('2');
@@ -141,7 +141,9 @@ test('an event moves from a measured design to an accepted quote, deposit, late 
   const canvas = page.getByRole('region', { name: 'Measured room plan' }).locator('canvas').first();
   await canvas.click({ position: { x: 135, y: 122 } });
   await canvas.click({ position: { x: 235, y: 122 } });
-  await expect(page.locator('.measure-result')).toContainText('Select a new start point to measure again.');
+  await expect(page.locator('.measure-result')).toContainText(
+    'Select a new start point to measure again.',
+  );
   await open(page, 'Move');
   await open(page, 'Save layout');
   await page.reload();
@@ -217,7 +219,7 @@ test('an event moves from a measured design to an accepted quote, deposit, late 
 test('owner reports reconcile, explain rules, publish guidance and filter empty groups', async ({
   page,
 }, info) => {
-  await page.goto('./');
+  await page.goto('./#overview');
   await role(page, 'Owner');
   await expect(page.getByRole('heading', { name: 'Owner dashboard' })).toBeVisible();
   await expect(page.getByText('₱970,500', { exact: true }).first()).toBeVisible();
@@ -284,7 +286,7 @@ test('mobile navigation, catalog, accessibility and layout stay within the viewp
   page,
 }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('./');
+  await page.goto('./#overview');
   await expect(page.getByRole('button', { name: 'Open navigation' })).toBeVisible();
   await open(page, 'Open navigation');
   await open(page, 'Design studio');
