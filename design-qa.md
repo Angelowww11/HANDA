@@ -60,6 +60,10 @@ The production build and TypeScript checks pass. The checks cover 50 browser sce
 
 The motion regressions cover startup continuity, the visible loader hold, moving and offscreen lines, interrupted image changes, stable text, and operating system preference changes. The planner regressions cover scrolling, field validation, direct saving, duplication, undo, reload, stock, and PDF quantities.
 
+All 18 published-site checks pass on Vercel. They cover desktop, phone, landscape, public navigation, event creation, motion, planner controls, and PDF exports.
+
+The loader test samples native opacity at 150ms and checks recorded blend frames. Scroll tests wait for the font-aware destination. Export tests use the rendered navigation after reload.
+
 The local scroll sample records a 16.7ms 95th-percentile frame interval. [The research record](docs/motion-research.md) contains the figures and their limits. [The choreography record](docs/motion-choreography.md) contains the complete timelines.
 
 ## December 15 motion continuity after the BBF review

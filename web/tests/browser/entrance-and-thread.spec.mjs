@@ -48,6 +48,14 @@ test('the celebration thread flows in view and stops outside the scene and under
   page,
 }) => {
   await page.goto('./#venue');
+  // Finish the font-aware deep link before testing a separate manual scroll.
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-section="venue"]')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(2);
   const heritage = page.locator('.venue-heritage');
   const path = page.locator('.celebration-thread .thread-draw');
   await heritage.evaluate((el) =>
@@ -71,6 +79,13 @@ test('the celebration thread flows in view and stops outside the scene and under
   await page.evaluate(() => {
     location.hash = 'venue';
   });
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-section="venue"]')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(2);
   await heritage.evaluate((el) =>
     window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 80, behavior: 'instant' }),
   );

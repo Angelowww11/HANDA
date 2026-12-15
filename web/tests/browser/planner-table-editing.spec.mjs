@@ -148,7 +148,11 @@ test('the exported design sheet includes table numbers and edited chair quantiti
     localStorage.setItem('handa.prototype.v1', JSON.stringify(state));
   });
   await page.reload();
-  await page.goto('./#quotes');
+  await expect(page.locator('.room-canvas .konvajs-content')).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Quotations' })
+    .click();
   await page.getByRole('button', { name: 'Generate quotation' }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download PDF' }).click();

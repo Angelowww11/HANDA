@@ -5,6 +5,25 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(() => {
       window.introFrames = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        const animation = animate.apply(this, args);
+        if (this.classList.contains('venue-intro') && this.dataset.phase === 'handover') {
+          // Sample native interpolation without depending on a RAF in a narrow time window.
+          // Restore the animation within this task, before the browser paints.
+          const time = animation.currentTime;
+          const playing = animation.playState === 'running';
+          try {
+            animation.pause();
+            animation.currentTime = 150;
+            window.introHoldOpacity = Number(getComputedStyle(this).opacity);
+          } finally {
+            animation.currentTime = time;
+            if (playing) animation.play();
+          }
+        }
+        return animation;
+      };
       const sample = () => {
         const intro = document.querySelector('.venue-intro');
         if (intro?.dataset.phase === 'handover') {
@@ -49,9 +68,7 @@ for (const width of [1440, 390]) {
     ).toBe(true);
     const frames = await page.evaluate(() => window.introFrames);
     const blendFrames = frames.filter((frame) => frame.opacity > 0.05 && frame.opacity < 0.95);
-    expect(
-      frames.some((frame) => frame.time > 40 && frame.time < 200 && frame.opacity > 0.98),
-    ).toBe(true);
+    expect(await page.evaluate(() => window.introHoldOpacity)).toBeGreaterThan(0.98);
     expect(blendFrames.length).toBeGreaterThan(2);
     expect(frames.every((frame) => frame.ready && frame.assetsReady)).toBe(true);
     // The hidden hero can prepare while the loader is opaque. Check actual overlap frames.
