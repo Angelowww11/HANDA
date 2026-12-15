@@ -18,10 +18,14 @@ export function EventPhoto({
   const slot = photoSlots[type];
   return (
     <div
-      className={`event-photo ${slot ? `event-photo--${slot}` : 'event-photo--wedding'} ${className}`}
+      className={`event-photo event-photo--optimized ${slot ? `event-photo--${slot}` : 'event-photo--wedding'} ${className}`}
     >
       <img
-        src={slot ? './images/occasion-photos.png' : './images/wedding-hero.png'}
+        src={slot ? `./images/occasion-${slot}.webp` : './images/wedding-1440.webp'}
+        srcSet={
+          slot ? undefined : './images/wedding-768.webp 768w, ./images/wedding-1440.webp 1440w'
+        }
+        sizes={slot ? undefined : '(max-width: 767px) 100vw, 85vw'}
         alt={`Illustrative ${type.toLowerCase()} setting`}
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : undefined}

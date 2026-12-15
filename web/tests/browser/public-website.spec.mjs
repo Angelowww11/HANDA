@@ -7,9 +7,11 @@ test('public home gates direct studio access and preserves the destination', asy
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('A PLACE TOcome TOGETHER.');
   await expect(page.locator('.app-shell')).toHaveCount(0);
   await page.mouse.wheel(0, 1500);
+  await page.getByRole('button', { name: 'Show website navigation' }).hover();
   await page.getByRole('link', { name: 'Alberto’s Banquet Hall home', exact: true }).click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await page.mouse.wheel(0, 1200);
+  await page.getByRole('button', { name: 'Show website navigation' }).hover();
   await page.getByRole('link', { name: 'Alberto’s Banquet Hall home', exact: true }).click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await page.goto('./#studio');
@@ -113,6 +115,7 @@ test('scroll gallery wipes, reverses, and cleans up when the route changes', asy
         .evaluate((el) => parseFloat(getComputedStyle(el).clipPath.match(/[\d.]+/)[0])),
     )
     .toBeGreaterThan(95);
+  await page.getByRole('button', { name: 'Show website navigation' }).hover();
   await page.locator('.venue-desktop-nav').getByRole('link', { name: 'Sign in' }).click();
   await expect(page.locator('.venue-auth')).toBeVisible();
   await expect(page.locator('.pin-spacer')).toHaveCount(0);

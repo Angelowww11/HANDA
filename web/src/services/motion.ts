@@ -65,6 +65,13 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     curtain.dataset.effect = effect;
     curtain.dataset.target = selector;
     curtain.setAttribute('aria-hidden', 'true');
+    if (selector === '#site-stage') {
+      const photograph = document.createElement('img');
+      photograph.className = 'motion-curtain-photograph';
+      photograph.src = './images/wedding-1440.webp';
+      photograph.alt = '';
+      curtain.append(photograph);
+    }
     const underlay = document.createElement('div');
     underlay.className = 'motion-curtain-underlay';
     underlay.dataset.effect = effect;

@@ -1,0 +1,219 @@
+import { test, expect } from '@playwright/test';
+
+for (const width of [1440, 390]) {
+  test(`the loader waits and keeps both photographs aligned at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(() => {
+      window.introFrames = [];
+      const sample = () => {
+        const intro = document.querySelector('.venue-intro');
+        if (intro?.dataset.phase === 'handover') {
+          const photo = document.querySelector('.venue-hero-image img');
+          const overlay = document.querySelector('.venue-intro-photo img');
+          const heroBox = photo?.getBoundingClientRect();
+          const overlayBox = overlay?.getBoundingClientRect();
+          window.introFrames.push({
+            opacity: Number(getComputedStyle(intro).opacity),
+            ready: photo?.complete && photo.naturalWidth > 0,
+            alignment:
+              heroBox && overlayBox
+                ? Math.max(
+                    Math.abs(heroBox.x - overlayBox.x),
+                    Math.abs(heroBox.y - overlayBox.y),
+                    Math.abs(heroBox.width - overlayBox.width),
+                    Math.abs(heroBox.height - overlayBox.height),
+                  )
+                : Infinity,
+          });
+        }
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    await page.route('**/images/wedding-*.webp', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1700));
+      await route.continue();
+    });
+    await page.goto('./');
+    const intro = page.getByRole('dialog', { name: 'Welcome to Alberto’s' });
+    await expect(intro).toBeVisible();
+    await page.getByRole('button', { name: 'Skip introduction' }).click();
+    await expect(intro).toHaveAttribute('data-assets-ready', 'true');
+    await expect(intro).toHaveAttribute('data-phase', 'handover');
+    expect(
+      await page
+        .locator('.venue-hero-image img')
+        .evaluate((img) => img.complete && img.naturalWidth > 0),
+    ).toBe(true);
+    await expect(intro).toHaveCount(0);
+    const frames = await page.evaluate(() => window.introFrames);
+    expect(
+      frames.filter((frame) => frame.opacity > 0.05 && frame.opacity < 0.95).length,
+    ).toBeGreaterThan(2);
+    expect(frames.every((frame) => frame.ready)).toBe(true);
+    expect(Math.max(...frames.map((frame) => frame.alignment))).toBeLessThan(1);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+}
+
+test('the introduction keeps text beside the photograph and draws its line gradually', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.lineFrames = [];
+    const sample = () => {
+      const line = document.querySelector('.thread-draw');
+      if (line) window.lineFrames.push(parseFloat(getComputedStyle(line).strokeDashoffset));
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  await page.goto('./#venue');
+  const line = page.locator('.thread-draw');
+  expect(await line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset))).toBe(1);
+  await page.locator('.venue-detail').scrollIntoViewIfNeeded();
+  await expect(page.locator('.venue-manifesto-followup')).toContainText(
+    'Welcome to Alberto’s Banquet Hall.',
+  );
+  await expect
+    .poll(() =>
+      page
+        .locator('.venue-manifesto-followup p')
+        .first()
+        .evaluate((el) => Number(getComputedStyle(el).opacity)),
+    )
+    .toBeGreaterThan(0.98);
+  const text = await page.locator('.venue-manifesto-followup').boundingBox();
+  const photo = await page.locator('.venue-detail').boundingBox();
+  expect(
+    Math.min(text.y + text.height, photo.y + photo.height) - Math.max(text.y, photo.y),
+  ).toBeGreaterThan(150);
+  await page
+    .locator('.venue-heritage')
+    .evaluate((el) =>
+      window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 100, behavior: 'instant' }),
+    );
+  await expect
+    .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
+    .toBeLessThan(0.95);
+  await expect
+    .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
+    .toBeLessThan(0.01);
+  const frames = await page.evaluate(() => window.lineFrames);
+  expect(frames.filter((value) => value > 0.05 && value < 0.95).length).toBeGreaterThan(5);
+  expect(Math.max(...frames.slice(1).map((value, i) => Math.abs(value - frames[i])))).toBeLessThan(
+    0.3,
+  );
+});
+
+test('desktop navigation opens on hover, retracts, and remains available from the keyboard', async ({
+  page,
+}) => {
+  await page.goto('./#venue');
+  const reveal = page.getByRole('button', { name: 'Show website navigation' });
+  const nav = page.locator('.venue-desktop-nav');
+  await expect(nav).toHaveAttribute('inert', '');
+  await reveal.hover();
+  await expect(nav).not.toHaveAttribute('inert', '');
+  await expect
+    .poll(() => nav.evaluate((el) => Number(getComputedStyle(el).opacity)))
+    .toBeGreaterThan(0.98);
+  await page.mouse.move(700, 400);
+  await expect(nav).toHaveAttribute('inert', '');
+  await expect
+    .poll(() => nav.evaluate((el) => Number(getComputedStyle(el).opacity)))
+    .toBeLessThan(0.02);
+  await reveal.focus();
+  await expect(nav).not.toHaveAttribute('inert', '');
+  await page.keyboard.press('Tab');
+  await expect(nav.getByRole('link', { name: 'The venue' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(reveal).toBeFocused();
+  await expect(nav).toHaveAttribute('inert', '');
+  await expect(page.locator('.venue-header')).toHaveAttribute('data-theme', 'paper');
+});
+
+test('the experience text moves with scroll and card photographs respond without moving captions', async ({
+  page,
+}) => {
+  await page.goto('./#venue');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('./#experience');
+  await expect
+    .poll(() =>
+      page
+        .locator('.venue-experience-stage')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(5);
+  await expect(page.getByRole('link', { name: 'Begin your event' })).toBeInViewport();
+  const ink = page.locator('.venue-experience-word--one .experience-word-ink');
+  await expect
+    .poll(() =>
+      page
+        .locator('.venue-experience-list a')
+        .evaluateAll((links) => links.every((el) => Number(getComputedStyle(el).opacity) > 0.98)),
+    )
+    .toBe(true);
+  const before = await ink.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+  await page.mouse.wheel(0, 220);
+  await expect
+    .poll(() => ink.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41))
+    .toBeGreaterThan(before + 4);
+  await page.goto('./#gallery');
+  const card = page.locator('.venue-journal-grid > button').first();
+  await card.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      card.locator('.venue-journal-frame').evaluate((el) => Number(getComputedStyle(el).opacity)),
+    )
+    .toBeGreaterThan(0.98);
+  const box = await card.boundingBox();
+  const caption = await card.locator('.venue-journal-label').boundingBox();
+  await page.mouse.move(box.x + 12, box.y + 70);
+  await expect
+    .poll(() =>
+      card
+        .locator('.event-photo')
+        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41),
+    )
+    .toBeLessThan(-1);
+  await page.mouse.move(box.x + box.width - 12, box.y + 70);
+  await expect
+    .poll(() =>
+      card
+        .locator('.event-photo')
+        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41),
+    )
+    .toBeGreaterThan(1);
+  const after = await card.locator('.venue-journal-label').boundingBox();
+  expect(after.y).toBeCloseTo(caption.y, 0);
+});
+
+test('the mobile menu uses a separate masked entrance and animated close control', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#experience');
+  const button = page.getByRole('button', { name: 'Open website menu' });
+  const before = await button
+    .locator('span')
+    .first()
+    .evaluate((el) => getComputedStyle(el).transform);
+  await button.click();
+  const close = page.getByRole('button', { name: 'Close website menu' });
+  await expect(close).toHaveAttribute('aria-expanded', 'true');
+  await expect
+    .poll(() =>
+      close
+        .locator('span')
+        .first()
+        .evaluate((el) => getComputedStyle(el).transform),
+    )
+    .not.toBe(before);
+  const menu = page.getByRole('navigation', { name: 'Mobile website navigation' });
+  await expect(menu.getByRole('link', { name: /The venue/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toHaveAttribute('inert', '');
+});

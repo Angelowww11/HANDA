@@ -42,7 +42,7 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
         },
       );
     },
-    { scope: root, dependencies: [active, reduced] },
+    { scope: root, dependencies: [active, reduced], revertOnUpdate: true },
   );
   return (
     <div ref={root} className="venue-experience-images" aria-hidden="true">

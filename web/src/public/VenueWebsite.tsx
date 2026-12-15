@@ -13,7 +13,7 @@ import { EventPhoto } from '../components/EventPhoto';
 import { useVenueMotion } from './useVenueMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
 import { setMotionReduced, useMotionPreference } from '../services/motionPreference';
-import { ExperienceImages } from './ExperienceImages';
+import { ExperienceScene } from './ExperienceScene';
 
 const occasions = [
   {
@@ -96,9 +96,30 @@ export function VenueWebsite({
   const menuButton = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const headerTimer = useRef(0);
+  const suppressHeaderFocus = useRef(false);
+  const showNavigation = () => {
+    if (suppressHeaderFocus.current) return;
+    clearTimeout(headerTimer.current);
+    setNavigationOpen(true);
+  };
+  const hideNavigation = () => {
+    clearTimeout(headerTimer.current);
+    headerTimer.current = window.setTimeout(() => {
+      const focused = document.activeElement;
+      if (
+        focused instanceof HTMLElement &&
+        focused.matches(':focus-visible') &&
+        headerRef.current?.contains(focused)
+      )
+        return;
+      setNavigationOpen(false);
+    }, 280);
+  };
+  useEffect(() => () => clearTimeout(headerTimer.current), []);
   const reduced = useMotionPreference();
-  const [activeExperience, setActiveExperience] = useState<number | null>(null);
-  const [idleExperience, setIdleExperience] = useState(0);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [enquirySaved, setEnquirySaved] = useState(false);
@@ -109,23 +130,6 @@ export function VenueWebsite({
   useEffect(() => {
     document.title = 'Alberto’s Banquet Hall · A place to come together';
   }, []);
-  useEffect(() => {
-    const stage = root.current?.querySelector('.venue-experience-stage');
-    if (!stage || reduced) return;
-    let visible = false;
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-    });
-    observer.observe(stage);
-    const timer = window.setInterval(() => {
-      if (visible && !document.hidden && activeExperience === null)
-        setIdleExperience((value) => (value + 1) % 3);
-    }, 4200);
-    return () => {
-      observer.disconnect();
-      clearInterval(timer);
-    };
-  }, [activeExperience, reduced]);
   useEffect(() => {
     setMenuOpen(false);
     if (!ready) return;
@@ -199,25 +203,82 @@ export function VenueWebsite({
         scrollSection(id);
       }}
     >
+      <div className="venue-paper-surface" aria-hidden="true" />
       <a className="venue-skip" href="#venue">
         Skip to venue information
       </a>
-      <header className={`venue-header ${menuOpen ? 'menu-open' : ''}`}>
+      <header
+        ref={headerRef}
+        className={`venue-header ${menuOpen ? 'menu-open' : ''} ${navigationOpen ? 'navigation-open' : ''}`}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'touch') showNavigation();
+        }}
+        onPointerLeave={hideNavigation}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node)) hideNavigation();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && navigationOpen) {
+            setNavigationOpen(false);
+            suppressHeaderFocus.current = true;
+            headerRef.current?.querySelector<HTMLButtonElement>('.venue-nav-reveal')?.focus();
+            queueMicrotask(() => {
+              suppressHeaderFocus.current = false;
+            });
+          }
+        }}
+      >
         <div className="venue-reading-progress" aria-hidden="true" />
-        <a className="venue-brand" href="#home" aria-label="Alberto’s Banquet Hall home">
+        <a
+          className="venue-brand"
+          href="#home"
+          aria-label="Alberto’s Banquet Hall home"
+          onFocus={(event) => {
+            if (event.currentTarget.matches(':focus-visible')) showNavigation();
+          }}
+        >
           <img src="./images/albertos-logo.png" alt="" />
           <span>
             ALBERTO’S<small>BANQUET HALL</small>
           </span>
         </a>
-        <nav className="venue-desktop-nav" aria-label="Website navigation">
+        <button
+          type="button"
+          className="venue-nav-reveal"
+          aria-label="Show website navigation"
+          aria-controls="venue-desktop-nav"
+          aria-expanded={navigationOpen}
+          onFocus={showNavigation}
+          onClick={(event) => setNavigationOpen((open) => event.detail > 0 || !open)}
+        >
+          <span>Menu</span>
+          <span className="venue-menu-lines" aria-hidden="true">
+            <i />
+            <i />
+          </span>
+        </button>
+        <nav
+          id="venue-desktop-nav"
+          className="venue-desktop-nav"
+          aria-label="Website navigation"
+          inert={!navigationOpen}
+          onClick={(event) => {
+            if (event.detail > 0) setNavigationOpen(false);
+          }}
+        >
           {links.map(([id, label]) => (
             <a key={id} href={`#${id}`}>
-              {label}
+              <span className="venue-nav-label">
+                <span>{label}</span>
+                <span aria-hidden="true">{label}</span>
+              </span>
             </a>
           ))}
           <a className="venue-signin" href={signedIn ? '#overview' : '#signin'}>
-            {signedIn ? 'My workspace' : 'Sign in'}
+            <span className="venue-nav-label">
+              <span>{signedIn ? 'My workspace' : 'Sign in'}</span>
+              <span aria-hidden="true">{signedIn ? 'My workspace' : 'Sign in'}</span>
+            </span>
             <ArrowUpRight size={13} />
           </a>
         </nav>
@@ -230,14 +291,8 @@ export function VenueWebsite({
           aria-label={menuOpen ? 'Close website menu' : 'Open website menu'}
           onClick={() => setMenuOpen(!menuOpen)}
         >
-          {menuOpen ? (
-            <X size={25} strokeWidth={1} />
-          ) : (
-            <>
-              <span />
-              <span />
-            </>
-          )}
+          <span />
+          <span />
         </button>
       </header>
       <nav
@@ -250,12 +305,16 @@ export function VenueWebsite({
         {links.map(([id, label], index) => (
           <a href={`#${id}`} key={id} onClick={() => setMenuOpen(false)}>
             <small>0{index + 1}</small>
-            {label}
+            <span className="venue-mobile-label">
+              <span>{label}</span>
+            </span>
             <ArrowUpRight size={22} />
           </a>
         ))}
         <a href={signedIn ? '#overview' : '#signin'} onClick={() => setMenuOpen(false)}>
-          {signedIn ? 'My workspace' : 'Sign in'}
+          <span className="venue-mobile-label">
+            <span>{signedIn ? 'My workspace' : 'Sign in'}</span>
+          </span>
           <ArrowUpRight size={22} />
         </a>
       </nav>
@@ -264,7 +323,9 @@ export function VenueWebsite({
           <div className="venue-hero-parallax">
             <div className="venue-hero-image">
               <img
-                src="./images/wedding-hero.png"
+                src="./images/wedding-1440.webp"
+                srcSet="./images/wedding-768.webp 768w, ./images/wedding-1440.webp 1440w"
+                sizes="100vw"
                 alt="Illustrative banquet hall setting with ivory flowers and candlelit tables"
                 fetchPriority="high"
               />
@@ -325,6 +386,8 @@ export function VenueWebsite({
                   <span key={i}>{word} </span>
                 ))}
               </p>
+            </div>
+            <div className="venue-manifesto-followup">
               <p data-venue-reveal>
                 Welcome to Alberto’s Banquet Hall. Picture your wedding, debut, or next celebration
                 here. Explore a setting, find a style, and bring your vision into focus.
@@ -531,36 +594,7 @@ export function VenueWebsite({
           </div>
         </section>
 
-        <section
-          className="venue-experience"
-          data-section="experience"
-          aria-label="Explore your event experience"
-        >
-          <div className="venue-experience-stage">
-            <ExperienceImages active={activeExperience ?? idleExperience} reduced={reduced} />
-            <span className="venue-experience-word venue-experience-word--one">YOUR</span>
-            <div className="venue-experience-list">
-              {['CELEBRATION', 'SETTING', 'STORY'].map((word, i) => (
-                <a
-                  href={i === 0 ? '#occasions' : i === 1 ? '#studio' : '#create'}
-                  key={word}
-                  className={(activeExperience ?? idleExperience) === i ? 'is-current' : ''}
-                  onMouseEnter={() => setActiveExperience(i)}
-                  onMouseLeave={() => setActiveExperience(null)}
-                  onFocus={() => setActiveExperience(i)}
-                  onBlur={() => setActiveExperience(null)}
-                >
-                  {word}
-                </a>
-              ))}
-            </div>
-            <span className="venue-experience-word venue-experience-word--two">WAY</span>
-            <a className="venue-pill venue-pill--light venue-experience-action" href="#create">
-              Begin your event
-              <ArrowUpRight size={16} />
-            </a>
-          </div>
-        </section>
+        <ExperienceScene reduced={reduced} />
 
         <section className="venue-statement" aria-label="Our invitation">
           <div className="venue-statement-photo">
@@ -602,7 +636,7 @@ export function VenueWebsite({
                 data-venue-reveal
                 aria-label={`View ${occasion.title.toLowerCase()} inspiration`}
               >
-                <div>
+                <div className="venue-journal-frame">
                   <EventPhoto type={occasion.type} />
                   <span className="venue-image-open">
                     <Plus size={24} strokeWidth={1} />

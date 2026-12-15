@@ -58,7 +58,9 @@ function SignIn({ destination }: { destination: string }) {
     <main className="venue-auth">
       <div className="venue-auth-image">
         <img
-          src="./images/wedding-hero.png"
+          src="./images/wedding-1440.webp"
+          srcSet="./images/wedding-768.webp 768w, ./images/wedding-1440.webp 1440w"
+          sizes="(max-width: 767px) 100vw, 50vw"
           alt="Illustrative wedding setting with ivory flowers"
         />
         <div className="venue-auth-caption">

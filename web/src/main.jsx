@@ -20,6 +20,7 @@ import './motion.css';
 import './occasion-theme.css';
 import './public/booking-polish.css';
 import './public/atmosphere.css';
+import './public/continuity.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -300,7 +300,7 @@ export function DesignBoard({
         </details>
       </section>
       <aside className="board-sample">
-        <img src="./images/wedding-hero.png" alt="Illustrative ivory and gold reception setting" />
+        <img src="./images/wedding-1440.webp" alt="Illustrative ivory and gold reception setting" />
         <h3>{event.motif}</h3>
         <p>Sample inspiration · {event.name}</p>
         <div className="board-colors">

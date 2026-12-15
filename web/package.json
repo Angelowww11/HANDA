@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "images:optimize": "node scripts/optimize-venue-images.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/prepare-sites-build.mjs",
     "typecheck": "tsc --noEmit",
@@ -35,6 +36,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "prettier": "^3.10.1",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

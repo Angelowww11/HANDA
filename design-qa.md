@@ -1,5 +1,62 @@
 # HANDA prototype review
 
+## December 15 motion continuity after the BBF review
+
+final result: passed
+
+The reviewed flows have no remaining actionable P0, P1, or P2 findings. All 74 checks pass.
+
+### Source and rendered evidence
+
+- The review inspects [BBF](https://bbf.com/), its menu, and its About page. It also replays [Capezzone Architecture](https://www.capezzonearchitecture.com/) and the earlier [BeeVrac](https://beevrac.fr/) evidence.
+- Source and implementation captures use 1440 × 900 pixels at 1× density. The menu, photographic handover, moving text, and cards receive focused review.
+- The supplied introduction image measures 1865 × 581 pixels. The repaired introduction uses the same viewport and photograph position.
+- The supplied experience image measures 1561 × 671 pixels. The revised experience uses the same viewport and a settled section position.
+- Both supplied images appear beside their revised captures in the same image results. The text, photograph, and caption remain visible.
+- Phone captures use 390 × 844 pixels at 1× density. The review checks the centered experience and the complete mobile menu.
+- The loader review compares BBF and Capezzone handovers with Alberto’s handover. A separate capture checks an actual intermediate crossfade frame.
+- The interactive preview remains unavailable in this chat. The project’s browser runner supplies rendered recordings, screenshots, and frame measurements.
+- Selected captures: [introduction](design/continuity-introduction.png), [experience](design/continuity-experience.png), [loader crossfade](design/continuity-loader-crossfade.png), [phone](design/continuity-mobile.png), and [mobile menu](design/continuity-mobile-menu.png).
+- Raw recordings, frame captures, and performance measurements remain in the ignored `qa/motion-audit` directory.
+
+### Findings and corrections
+
+| Priority | Finding | Correction | Evidence |
+| --- | --- | --- | --- |
+| P1 | The SVG line jumps from hidden to complete. | Disable integer rounding for its normalized dash offset. | Frame samples contain gradual fractional positions. |
+| P1 | The loader exposes the homepage before the photograph is ready. | Wait for decoded photographs and fonts, then overlap the exit and entrance. | Delayed-image checks retain a loaded photograph during the fade. |
+| P1 | Different photograph crops and zoom clocks create a double image. | Match the photograph geometry and use one zoom tween. | Desktop and phone frame samples keep alignment within one pixel. |
+| P1 | An empty grid row appears to contain missing text. | Place the existing welcome text, note, and action beside the detail photograph. | Equal-viewport comparison retains all content. |
+| P1 | Resize restoration overrides a newer section request. | Give recent section navigation priority and clear it after manual scrolling. | The concurrent resize and navigation check reaches the requested section. |
+| P2 | Scroll frames change inherited styles and repeatedly read section geometry. | Cache geometry and update the local progress element and separate background surface. | The measured scroll path uses less layout and style time. |
+| P2 | Header position and colors change abruptly. | Keep fixed geometry and blend local colors. Retract links after pointer departure. | Hover, keyboard, Escape, and theme checks pass. |
+| P2 | Card and experience motion lacks separation and response. | Animate card frames, photographs, and letters separately. | Pointer checks keep captions still while photographs move. |
+| P2 | The loader logo sits off center during the local review. | Center its existing image with automatic inline margins. | The revised loader recording retains the original logo. |
+
+### Fidelity review
+
+| Surface | Result |
+| --- | --- |
+| Typography | Existing Cormorant and DM Sans fonts remain. Separate line and letter masks preserve readable text. |
+| Spacing and layout | Existing text now fills the empty introduction row. Desktop and phone experience groups retain their centers and visible actions. |
+| Colors | Muted linen, sage, brown, and ink remain flat. Header colors blend between sections. No decorative shadows, gradients, or bevels appear. |
+| Images | The original logo remains unchanged. Optimized photographs retain the existing subjects and crops. Both loader photographs use the same geometry. |
+| Content | All supplied content remains. Venue celebrations stay central. Existing captions identify illustrative photographs and unverified venue details. |
+
+The reference comparison uses normal English for its caveats. Alberto’s adapts the references’ timing, continuity, and photographic movement. Its branding, imagery, typography, and venue content intentionally differ from the source websites.
+
+### Performance comparison
+
+The same Chromium scroll path uses a 1440 × 900 viewport without video recording. The final run measures 0.540 seconds of style recalculation, versus 3.437 seconds before. Main-thread task time falls from 4.792 to 1.833 seconds. The sampled 95th-percentile frame interval falls from 33.3 to 16.8 milliseconds.
+
+These development measurements do not guarantee a frame rate on every device. [The research record](docs/motion-research.md) contains the method, full figures, sources, and implementation decisions.
+
+### Validation
+
+The production build and TypeScript checks pass. Frame checks verify the loader alignment, image readiness, crossfade, gradual line drawing, moving words, and card response.
+
+All 40 browser checks, 30 domain checks, and four hosting checks pass. The complete planning workflow retains package choices, stable canvas measurements, chair colors, layers, agreements, and payment demonstrations. Reduced motion, keyboard navigation, phone rotation, and form guidance remain available.
+
 ## December 15 motion polish after reference replay
 
 final result: passed

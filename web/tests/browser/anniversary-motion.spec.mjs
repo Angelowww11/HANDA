@@ -40,7 +40,7 @@ test('15-year counter, drawn thread, color changes, and idle motion work togethe
   await expect(count).toHaveText('0');
   const section = page.locator('.venue-heritage');
   const before = await page
-    .locator('.venue-site')
+    .locator('.venue-paper-surface')
     .evaluate((el) => getComputedStyle(el).backgroundColor);
   await count.scrollIntoViewIfNeeded();
   await expect.poll(async () => Number(await count.textContent())).toBeGreaterThan(0);
@@ -50,7 +50,9 @@ test('15-year counter, drawn thread, color changes, and idle motion work togethe
     window.scrollTo(0, scrollY + el.getBoundingClientRect().top + 150),
   );
   await expect
-    .poll(() => page.locator('.venue-site').evaluate((el) => getComputedStyle(el).backgroundColor))
+    .poll(() =>
+      page.locator('.venue-paper-surface').evaluate((el) => getComputedStyle(el).backgroundColor),
+    )
     .not.toBe(before);
   await expect
     .poll(() =>
@@ -256,6 +258,7 @@ test('sign-in uses a visible ink curtain with no white interval', async ({ page 
     };
   });
   await page.goto('./#venue');
+  await page.getByRole('button', { name: 'Show website navigation' }).hover();
   await page.locator('.venue-desktop-nav').getByRole('link', { name: 'Sign in' }).click();
   await expect(page.locator('.venue-auth')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.curtainFrames.length)).toBe(2);

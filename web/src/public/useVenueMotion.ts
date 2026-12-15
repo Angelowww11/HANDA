@@ -5,6 +5,7 @@ import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
+import { useVenueScrollState } from './useVenueScrollState';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -22,7 +23,12 @@ export function useVenueMotion(
   const scrollTo = useCallback((top: number, immediate = false) => {
     navigationStamp.current = performance.now();
     if (smooth.current)
-      smooth.current.scrollTo(top, { immediate, duration: 1.15, force: true, lock: !immediate });
+      smooth.current.scrollTo(top, {
+        immediate,
+        duration: Math.min(1.55, 0.7 + Math.abs(scrollY - top) / 9000),
+        force: true,
+        lock: top === 0 && !immediate,
+      });
     else window.scrollTo({ top, behavior: immediate ? 'instant' : 'smooth' });
   }, []);
   const scrollSection = useCallback(
@@ -36,6 +42,7 @@ export function useVenueMotion(
     },
     [root, reduced, scrollTo],
   );
+  useVenueScrollState(root, scrollTo, navigationStamp);
 
   useEffect(() => {
     if (reduced || !ready) return;
@@ -69,74 +76,18 @@ export function useVenueMotion(
     };
   }, [ready, reduced]);
 
-  useEffect(() => {
-    const host = root.current;
-    const header = host?.querySelector('.venue-header');
-    const hero = host?.querySelector<HTMLElement>('.venue-hero');
-    let frame = 0;
-    let resizeTimer = 0;
-    let measuredWidth = innerWidth;
-    let anchor: { element: HTMLElement; progress: number } | undefined;
-    const remember = () => {
-      if (innerWidth !== measuredWidth || resizeTimer) return;
-      const sections = [...(host?.querySelectorAll<HTMLElement>('main > section') ?? [])];
-      const element = sections.find((section) => section.getBoundingClientRect().bottom > 85);
-      if (element) {
-        const rect = element.getBoundingClientRect();
-        anchor = { element, progress: Math.max(0, -rect.top / Math.max(1, rect.height)) };
-      }
-    };
-    const update = () => {
-      frame = 0;
-      header?.toggleAttribute('data-solid', scrollY > (hero?.offsetHeight ?? innerHeight) - 90);
-      host?.style.setProperty(
-        '--page-progress',
-        String(
-          Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)),
-        ),
-      );
-      remember();
-    };
-    const queue = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    const resize = () => {
-      if (innerWidth === measuredWidth) {
-        queue();
-        return;
-      }
-      const saved = anchor;
-      const stamp = navigationStamp.current;
-      clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        resizeTimer = 0;
-        measuredWidth = innerWidth;
-        ScrollTrigger.refresh();
-        // A deliberate navigation after the resize takes priority over restoration.
-        if (saved?.element.isConnected && navigationStamp.current === stamp) {
-          const rect = saved.element.getBoundingClientRect();
-          scrollTo(scrollY + rect.top + Math.min(1, saved.progress) * rect.height, true);
-        }
-        update();
-      }, 280);
-    };
-    update();
-    window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', resize);
-    return () => {
-      window.removeEventListener('scroll', queue);
-      window.removeEventListener('resize', resize);
-      clearTimeout(resizeTimer);
-      cancelAnimationFrame(frame);
-    };
-  }, [root, scrollTo]);
-
   useGSAP(
-    () => {
+    (_context, contextSafe) => {
       const host = root.current;
       if (!host || reduced || !ready) return;
       const mm = gsap.matchMedia();
       const splitHeadings: SplitText[] = [];
+      const pointerCleanup: (() => void)[] = [];
+      // Use one zoom clock for the two aligned photographs during the loader crossfade.
+      const heroPhotographs: Element[] = [
+        ...host.querySelectorAll('.venue-hero-image'),
+        ...document.querySelectorAll('.venue-intro-photo img'),
+      ];
       const entrance = gsap.timeline({ defaults: { ease: 'expo.out' } });
       entrance
         .fromTo(
@@ -152,7 +103,7 @@ export function useVenueMotion(
           0.35,
         )
         .fromTo(
-          '.venue-hero-image',
+          heroPhotographs,
           { scale: 1.12 },
           { scale: 1, duration: 2.3, ease: 'power2.out' },
           0,
@@ -204,6 +155,7 @@ export function useVenueMotion(
         },
       );
       gsap.utils.toArray<HTMLElement>('[data-venue-reveal]:not(h2)', host).forEach((element) => {
+        if (element.closest('.venue-journal-grid')) return;
         const photo = element.matches('figure, button');
         gsap.fromTo(element, photo ? { clipPath: 'inset(8% 0% 92% 0%)' } : { opacity: 0 }, {
           ...(photo ? { clipPath: 'inset(0%)' } : { opacity: 1 }),
@@ -277,13 +229,25 @@ export function useVenueMotion(
         { strokeDasharray: 1, strokeDashoffset: 1 },
         {
           strokeDashoffset: 0,
-          ease: 'none',
+          // A pathLength of one needs fractional dash values throughout the draw.
+          autoRound: false,
+          duration: 2.6,
+          ease: 'power2.inOut',
           scrollTrigger: {
             trigger: '.venue-heritage',
-            start: 'top 90%',
-            end: 'bottom 35%',
-            scrub: 0.75,
+            start: 'top 70%',
+            once: true,
           },
+        },
+      );
+      gsap.fromTo(
+        '.thread-traveller',
+        { opacity: 0 },
+        {
+          opacity: 0.65,
+          duration: 0.8,
+          delay: 1.8,
+          scrollTrigger: { trigger: '.venue-heritage', start: 'top 70%', once: true },
         },
       );
       gsap.utils.toArray<HTMLElement>('.venue-memory-card', host).forEach((card, i) => {
@@ -320,10 +284,10 @@ export function useVenueMotion(
       ];
       paperScenes.forEach(([selector, from, to]) =>
         gsap.fromTo(
-          host,
-          { '--venue-paper': from },
+          '.venue-paper-surface',
+          { backgroundColor: from },
           {
-            '--venue-paper': to,
+            backgroundColor: to,
             immediateRender: false,
             ease: 'none',
             scrollTrigger: { trigger: selector, start: 'top 80%', end: 'top 10%', scrub: 0.65 },
@@ -422,16 +386,10 @@ export function useVenueMotion(
           },
         })
         .fromTo(
-          '.venue-experience-word--one',
-          { xPercent: -15, opacity: 0 },
-          { xPercent: 0, opacity: 0.65, duration: 1.25 },
+          '.experience-letter-window > span',
+          { yPercent: 110, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 1.1, stagger: 0.055 },
           0,
-        )
-        .fromTo(
-          '.venue-experience-word--two',
-          { xPercent: 15, opacity: 0 },
-          { xPercent: 0, opacity: 0.65, duration: 1.25 },
-          0.08,
         )
         .fromTo(
           '.venue-experience-list > a',
@@ -440,6 +398,75 @@ export function useVenueMotion(
           0.12,
         )
         .fromTo('.venue-experience-action', { opacity: 0 }, { opacity: 1, duration: 0.65 }, 0.55);
+      ['one', 'two'].forEach((side, i) => {
+        const target = `.venue-experience-word--${side} .experience-word-ink`;
+        gsap
+          .timeline({
+            defaults: { ease: 'none' },
+            scrollTrigger: {
+              trigger: '.venue-experience-stage',
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.65,
+            },
+          })
+          .fromTo(target, { xPercent: i ? 22 : -22 }, { xPercent: 0, duration: 1 })
+          .to(target, { xPercent: i ? -16 : 16, duration: 1 });
+      });
+
+      gsap.utils.toArray<HTMLElement>('.venue-journal-grid > button', host).forEach((card, i) => {
+        const frame = card.querySelector('.venue-journal-frame');
+        const photo = card.querySelector<HTMLElement>('.event-photo');
+        gsap.fromTo(
+          frame,
+          { y: 64, scale: 0.93, rotation: i % 2 ? 2 : -2, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            rotation: 0,
+            opacity: 1,
+            duration: 1.2,
+            delay: (i % 2) * 0.12,
+            ease: 'expo.out',
+            scrollTrigger: { trigger: card, start: 'top 94%', once: true },
+          },
+        );
+        gsap.fromTo(
+          photo,
+          { scale: 1.16 },
+          {
+            scale: 1.06,
+            duration: 1.6,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: card, start: 'top 94%', once: true },
+          },
+        );
+        if (!photo || !contextSafe || !matchMedia('(hover:hover) and (pointer:fine)').matches)
+          return;
+        const moveX = gsap.quickTo(photo, 'x', { duration: 0.7, ease: 'power3.out' });
+        const moveY = gsap.quickTo(photo, 'y', { duration: 0.7, ease: 'power3.out' });
+        let rect: DOMRect;
+        const enter = () => {
+          rect = card.getBoundingClientRect();
+        };
+        const move = contextSafe((event: PointerEvent) => {
+          if (!rect) return;
+          moveX((event.clientX - rect.left - rect.width / 2) * 0.035);
+          moveY((event.clientY - rect.top - rect.height / 2) * 0.035);
+        });
+        const leave = contextSafe(() => {
+          moveX(0);
+          moveY(0);
+        });
+        card.addEventListener('pointerenter', enter);
+        card.addEventListener('pointermove', move);
+        card.addEventListener('pointerleave', leave);
+        pointerCleanup.push(() => {
+          card.removeEventListener('pointerenter', enter);
+          card.removeEventListener('pointermove', move);
+          card.removeEventListener('pointerleave', leave);
+        });
+      });
       gsap.fromTo(
         '.venue-statement-photo',
         { yPercent: -8 },
@@ -477,6 +504,7 @@ export function useVenueMotion(
         alive = false;
         window.removeEventListener('load', refresh);
         ambient.disconnect();
+        pointerCleanup.forEach((remove) => remove());
         mm.revert();
         splitHeadings.forEach((split) => split.revert());
         if (counter) counter.textContent = '15';

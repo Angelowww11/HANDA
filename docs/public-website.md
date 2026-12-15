@@ -51,6 +51,8 @@ flowchart LR
 - `SiteApp.tsx` separates public routes from workspace routes. It loads the workspace only when needed.
 - `public/VenueWebsite.tsx` contains the venue information, gallery, contact form, and public navigation.
 - `public/useVenueMotion.ts` owns the public scroll scenes. It cleans up pins before the workspace opens.
+- `public/useVenueScrollState.ts` caches section geometry and updates the header and reading progress.
+- `public/ExperienceScene.tsx` owns experience selection and the visible image cycle.
 - `services/auth.ts` defines the authentication boundary. Its current adapter saves a temporary demo session in session storage.
 - `services/enquiries.ts` saves and restores a local enquiry draft. Its future submission interface has no connected adapter.
 - `services/contracts.ts` retains the planned server boundaries for events, operations, and integrations.
@@ -76,7 +78,7 @@ The current website does not send enquiries, accept live reservations, process p
 
 The user confirmed that Alberto’s has operated for 15 years. The anniversary section counts from zero to 15 when it enters view.
 
-The opening sequence shows the original logo, a photograph, a progress rail, and a counter. A dark curtain reveals the homepage after 1.9 seconds. The reveal takes 900 milliseconds. The skip button uses a shorter 500-millisecond reveal. The sequence plays once per browser session. Reduced motion removes it.
+The opening sequence shows the original logo, a photograph, a progress rail, and a counter. It waits for decoded photographs and the fonts. Its minimum display time is 1.6 seconds. The photograph then brightens as the loader crossfades into the homepage. The automatic crossfade takes 1,100 milliseconds. The skip crossfade takes 680 milliseconds. The skip button still waits for the photographs. The sequence plays once per browser session. Reduced motion removes it.
 
 This paragraph uses normal English for the reference comparison. BeeVrac’s homepage and inner pages use looping paths, moving text bands, image masks, and layered cards. Alberto’s adapts those behaviors with a thin celebration thread, moving occasion names, photographic cards, and muted venue colors. Capezzone’s dark entrance and large photographic scenes remain the other motion reference. The implementation preserves Alberto’s typography and branding; it does not copy either company’s identity or imagery. [BeeVrac](https://beevrac.fr/), [BeeVrac about page](https://beevrac.fr/a-propos-de-beevrac/), [Capezzone](https://www.capezzonearchitecture.com/).
 
@@ -84,14 +86,17 @@ This paragraph uses normal English for the reference comparison. BeeVrac’s hom
 
 | Owner | Behavior |
 | --- | --- |
-| `public/IntroSequence.tsx` | Session entrance, counter, skip button, and exit mask |
+| `public/IntroSequence.tsx` | Decoded-image gate, session entrance, counter, skip button, and overlapping crossfade |
 | `public/useVenueMotion.ts` | Scroll scenes, anniversary count, path drawing, card reveals, and section colors |
-| `public/VenueWebsite.tsx` | Experience image cycle and hover or focus selection |
+| `public/useVenueScrollState.ts` | Cached section geometry, header theme, local reading progress, and resize restoration |
+| `public/ExperienceScene.tsx` | Local experience selection, hover or focus response, and a 4.8-second image cycle |
+| `public/VenueWebsite.tsx` | Public content, accessible navigation, enquiry draft, and gallery dialog |
 | `public/ExperienceImages.tsx` | Photograph layers, circular image reveals, and interrupted image changes |
 | `services/motion.ts` | Opaque route and panel curtains, backward direction, cancellation, and lazy-page readiness |
 | `services/motionPreference.ts` | Shared system preference and persistent customer preference |
 | `components/useWorkspaceMotion.ts` | Visible headings, event cards, reports, quotations, agreements, and payment content |
 | `public/atmosphere.css` | Photo motion, text bands, lines, selection effects, and mobile alignment |
+| `public/continuity.css` | Final loader, navigation, paired introduction, cards, and moving-letter styles |
 
 Page curtains cover the old view for 360 milliseconds. They reveal the new view for 580 milliseconds. Panel timings are 180 and 300 milliseconds. A second muted layer leads the cover and trails the reveal. Its page delays are 55 and 65 milliseconds. Its panel delays are 25 and 30 milliseconds.
 
@@ -125,10 +130,30 @@ The experience section uses a timed entrance. Its links appear when the section 
 
 One tween controls each anniversary card’s position and angle. A separate opacity entrance does not change that position. The moving thread and text band continue while the section remains visible.
 
-Paper sections share the same background variable. Their color changes continue across section boundaries. The fixed header includes a thin reading progress line.
+Paper sections share a separate fixed background surface. Their color changes continue across section boundaries. The animation changes that surface directly. It does not update an inherited variable across the whole website. The fixed header includes a thin reading progress line.
 
 Direct section links wait for the fonts and pin spacing. A width change records the visible section and its relative position. After the layout refresh, the website restores that section. A later deliberate navigation takes priority.
 
 The workspace waits for the curtain reveal before it starts content entrances. It uses short opacity sequences for text and controls. Photographs, selection lines, and the separate curtain provide spatial movement.
 
-The final motion polish build passes 34 browser checks, 30 domain checks, and four hosting checks. The responsive review also checks phone rotation and direct experience links at three widths.
+The earlier motion polish build passes 34 browser checks, 30 domain checks, and four hosting checks. The responsive review also checks phone rotation and direct experience links at three widths.
+
+### Connected motion and lighter scrolling
+
+The latest review adds [BBF](https://bbf.com/) to the Capezzone and BeeVrac references. [The research record](motion-research.md) explains the observations, fixes, and measured performance.
+
+The introduction keeps its existing welcome text beside the detail photograph. The experience section gives each letter an entrance mask. Its large words move in opposite directions during scrolling. Essential links remain available without another pinned sequence.
+
+The desktop navigation retracts behind a visible Menu control. Hover or keyboard focus reveals the links. Escape closes the links and focuses the control. The mobile navigation uses a masked panel and an animated close control. Its focus trap and scroll lock remain active.
+
+The fixed header keeps the same position and height across sections. Its text and surface colors change through CSS transitions. Section geometry updates after layout refreshes. Scroll frames update only the local progress element and necessary header state.
+
+The journal cards have staggered entrances. Their photographs respond to the pointer. Their captions remain still. The shared route curtain includes the venue photograph between the public website, sign-in, and planning workspace.
+
+The image preparation script creates responsive WebP photographs from the existing PNG files. Run `npm run images:optimize` after changing those source photographs. The script keeps the originals and extracts the same occasion crops. The original business logo remains unchanged.
+
+The normalized SVG drawing uses fractional dash offsets. A regression check samples intermediate positions. Another check delays photographs and samples the loader crossfade. The resize check gives a newer section request priority over an older saved position.
+
+The loader and hero share one photograph zoom tween. Their dimensions, image filters, and object positions match throughout the crossfade. Frame checks verify alignment at desktop and phone widths.
+
+The continuity build passes 40 browser checks, 30 domain checks, and four hosting checks. The browser checks include the existing planning workflow and six new motion regressions.
