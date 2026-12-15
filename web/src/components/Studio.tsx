@@ -51,7 +51,7 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
       },
       {
         target: '.studio-panels',
-        effect: 'swap',
+        effect: next === 'floor' ? 'unfold' : next === 'board' ? 'gallery' : 'folio',
         ready: next === 'floor' ? preloadFloorPlanner() : undefined,
         direction:
           ['brief', 'floor', 'board'].indexOf(next) <

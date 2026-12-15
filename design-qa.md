@@ -1,5 +1,73 @@
 # HANDA prototype review
 
+## December 15 anniversary, motion, and form guidance
+
+final result: passed
+
+The current build has no actionable P0, P1, or P2 findings in the reviewed flows.
+
+### Evidence and comparison
+
+- Sources: [BeeVrac](https://beevrac.fr/), its [about page](https://beevrac.fr/a-propos-de-beevrac/), and [Capezzone Architecture](https://www.capezzonearchitecture.com/).
+- The user also supplied mobile layout and form-error screenshots. Their paths end in `8e23d7d2-b82d-42fa-b499-5227c867b909/image-1.png` and `image-2.png`.
+- Implementation: the production build at `http://127.0.0.1:5174/`.
+- The source and implementation appear together in the browser result titled “Reviewing the settled reference comparison.”
+- Both desktop CSS viewports measure 1440 × 900. Both browser captures measure 1425 × 891 pixels. The reported density is 1.0000000149011612.
+- The comparison shows BeeVrac’s moving headline and looping line beside Alberto’s completed anniversary section. It compares motion and composition, not literal branding.
+- [Mobile experience](design/motion-mobile-experience.png) and [mobile field error](design/motion-mobile-field-error.png) use a 390 × 844 viewport and 1× captures.
+- The user’s older mobile image measures 447 × 760 pixels. It provides defect evidence, not an equal-viewport pixel target.
+- The user image and current mobile capture appear together in one image review. The current heading clears the header. Every text group shares the content center.
+- The form capture shows the exact missing field, its message, and its focused border. The full-size capture makes a further crop unnecessary.
+- A browser capture shows the fully opaque green sign-in curtain. A later capture shows the completed overview.
+- The final local overview console contains no application warnings or errors.
+
+### Findings and corrections
+
+| Priority | Earlier finding | Correction | Current evidence |
+| --- | --- | --- | --- |
+| P1 | The light background appeared between sign-in views. | Add an opaque green curtain before the content change. | Browser capture and curtain color/timing assertions. |
+| P1 | Mobile experience links stayed invisible after resizing. | Give the child links explicit starting and ending opacity. | Resize test and current mobile capture. |
+| P1 | Rapid navigation cancelled the selected event or workspace role. | Preserve pending selections and make outgoing content inert during the cover. | Event selection, role changes, owner offers, and complete workflow checks pass. |
+| P2 | The generic field error appeared far from the missing field. | Add specific field messages, linked descriptions, focus, and scrolling. | Phone test covers occasion, date, style, and contact errors. |
+| P2 | Mobile content retained an unnecessary scrollbar gutter. | Remove the reserved gutter at mobile widths. | Center measurements differ by less than three pixels. |
+| P2 | The website lacked the requested anniversary and ambient motion. | Add the 15-year counter, moving thread, photographic cards, text band, and image cycle. | Counter, stroke progress, color changes, and idle cycle checks pass. |
+| P2 | The creation page lacked a direct public website link. | Add Back to Alberto’s website beside My events. | The phone workflow returns to the public homepage. |
+
+### Fidelity review
+
+| Surface | Result |
+| --- | --- |
+| Typography | Thin Cormorant headlines and DM Sans controls retain Alberto’s established hierarchy. Mobile display text clears the fixed header. |
+| Spacing and layout | The anniversary has a large counter, paired photos, and open space. Mobile text and actions share a center. Form guidance remains beside its field. |
+| Colors | Linen, sage, ink, muted brown, and slate remain flat. Curtains use visible solid colors. The implementation adds no gradients, bevels, or decorative shadows. |
+| Images | The original logo remains unchanged. Existing illustrative event photos retain their crops and labels. Photo motion affects the image, not the room canvas. |
+| Content | Venue celebrations remain the focus. The 15-year statement comes from the user. The prototype does not invent a future anniversary date or verified venue details. |
+
+BeeVrac’s heavy display font, orange saturation, grain, and food imagery are intentional exclusions. Alberto’s retains the quieter venue identity requested by the user.
+
+The source’s looping motion becomes a thin animated celebration thread. The source’s architecture and food pictures remain on their source websites.
+
+### Validation
+
+- Production build and TypeScript checks pass.
+- All 30 browser checks, 30 domain checks, and four hosting checks pass.
+- The browser checks cover page and panel curtains, backward navigation, cancellation, lazy-page readiness, and live canvas stability.
+- Mobile checks cover centering, image cycles, field focus, scrolling, menus, and horizontal overflow.
+- Reduced motion removes continuous animations and pinned scenes. The manual preference persists after reload.
+- Existing package selection, custom palettes, chair colors, layers, measurements, quotations, agreements, and payment demonstrations pass.
+
+### Completed checklist
+
+- [x] Inspect both motion references and their inner pages.
+- [x] Compare the source and current implementation together.
+- [x] Add the anniversary counter and opening sequence.
+- [x] Replace white gaps and plain panel changes with distinct curtains.
+- [x] Add motion to public sections and planning pages.
+- [x] Correct mobile alignment and form guidance.
+- [x] Verify the complete planning workflow and reduced motion.
+
+The entries below describe earlier versions.
+
 ## December 12 public venue website
 
 final result: passed

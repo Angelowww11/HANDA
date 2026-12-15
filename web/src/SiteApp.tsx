@@ -1,12 +1,4 @@
-import {
-  Component,
-  lazy,
-  Suspense,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { Component, lazy, Suspense, useEffect, useCallback, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { VenueWebsite } from './public/VenueWebsite';
 import {
@@ -17,6 +9,9 @@ import {
   workspaceRoutes,
 } from './services/auth';
 import { slideChange } from './services/motion';
+import { useMotionPreference } from './services/motionPreference';
+import { MotionControl } from './components/MotionControl';
+import { IntroSequence } from './public/IntroSequence';
 import './public/public.css';
 
 let workspacePromise: Promise<typeof import('./App')> | undefined;
@@ -152,24 +147,62 @@ function SignIn({ destination }: { destination: string }) {
 
 function Site() {
   const [hash, setHash] = useState(location.hash);
-  const rawSession = useSyncExternalStore(subscribeSession, sessionSnapshot, () => null);
+  const reduced = useMotionPreference();
+  const [introRevealing, setIntroRevealing] = useState(false);
+  const revealIntro = useCallback(() => setIntroRevealing(true), []);
+  const [introDone, setIntroDone] = useState(() => {
+    try {
+      return (
+        (!!location.hash && location.hash !== '#home') ||
+        sessionStorage.getItem('handa.intro-seen') === 'true'
+      );
+    } catch {
+      return false;
+    }
+  });
+  const finishIntro = useCallback(() => {
+    try {
+      sessionStorage.setItem('handa.intro-seen', 'true');
+    } catch {
+      /* Continue without storage. */
+    }
+    setIntroDone(true);
+  }, []);
+  const [rawSession, setRawSession] = useState(sessionSnapshot);
   const route = routeOf(hash);
   const workspace = workspaceRoutes.has(route);
   const signin = route === 'signin' || (workspace && !rawSession);
   const mode = signin ? 'signin' : workspace ? 'workspace' : 'public';
+  const introActive = !introDone && !reduced && mode === 'public';
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-reduced-motion', reduced);
+  }, [reduced]);
+  useEffect(() => {
+    if (!introActive) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [introActive]);
   useEffect(() => {
     const update = () => {
       const next = location.hash;
+      const nextSession = sessionSnapshot();
       const nextRoute = routeOf(next);
       const nextMode =
-        nextRoute === 'signin' || (workspaceRoutes.has(nextRoute) && !sessionSnapshot())
+        nextRoute === 'signin' || (workspaceRoutes.has(nextRoute) && !nextSession)
           ? 'signin'
           : workspaceRoutes.has(nextRoute)
             ? 'workspace'
             : 'public';
-      if (nextMode === mode) setHash(next);
+      const apply = () => {
+        setHash(next);
+        setRawSession(nextSession);
+      };
+      if (nextMode === mode) apply();
       else
-        void slideChange(() => setHash(next), {
+        void slideChange(apply, {
           target: '#site-stage',
           kind: 'page',
           effect: nextMode === 'signin' ? 'unfold' : 'dissolve',
@@ -177,7 +210,11 @@ function Site() {
         });
     };
     window.addEventListener('hashchange', update);
-    return () => window.removeEventListener('hashchange', update);
+    const unsubscribe = subscribeSession(update);
+    return () => {
+      window.removeEventListener('hashchange', update);
+      unsubscribe();
+    };
   }, [mode]);
   useEffect(() => {
     document.body.dataset.siteMode = mode;
@@ -186,24 +223,32 @@ function Site() {
     };
   }, [mode]);
   return (
-    <div id="site-stage">
-      <Suspense
-        fallback={
-          <main className="site-loading" role="status">
-            <img src="./images/albertos-logo.png" alt="" />
-            <p>Opening your planning space…</p>
-          </main>
-        }
-      >
-        {signin ? (
-          <SignIn destination={workspaceDestination(hash)} />
-        ) : workspace ? (
-          <WorkspaceApp />
-        ) : (
-          <VenueWebsite section={route || 'home'} signedIn={!!rawSession} />
-        )}
-      </Suspense>
-    </div>
+    <>
+      {introActive && <IntroSequence onComplete={finishIntro} onReveal={revealIntro} />}
+      <div id="site-stage" inert={introActive}>
+        <Suspense
+          fallback={
+            <main className="site-loading" role="status">
+              <img src="./images/albertos-logo.png" alt="" />
+              <p>Opening your planning space…</p>
+            </main>
+          }
+        >
+          {signin ? (
+            <SignIn destination={workspaceDestination(hash)} />
+          ) : workspace ? (
+            <WorkspaceApp />
+          ) : (
+            <VenueWebsite
+              section={route || 'home'}
+              signedIn={!!rawSession}
+              ready={!introActive || introRevealing}
+            />
+          )}
+        </Suspense>
+      </div>
+      {!introActive && <MotionControl />}
+    </>
   );
 }
 export function SiteApp() {

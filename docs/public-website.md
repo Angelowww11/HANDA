@@ -29,7 +29,7 @@ The animation implementation uses transforms, opacity, and clip masks. It avoids
 
 The reduced-motion mode removes pinning and spatial movement. Every occasion remains available in normal document order. A persistent footer control also requests reduced motion for workspace transitions. [Accessible motion guidance](https://web.dev/learn/accessibility/motion).
 
-The booking form retains six named steps, a progress indicator, editable completed steps, and validation. The page title includes the current step. Text panels fade out before replacement. Page snapshots finish their exit before the new page appears. [W3C multi-page form guidance](https://www.w3.org/WAI/tutorials/forms/multi-page/).
+The booking form retains six named steps, a progress indicator, editable completed steps, and validation. The page title includes the current step. A solid curtain covers each panel before its content changes. The live text and canvas stay still. [W3C multi-page form guidance](https://www.w3.org/WAI/tutorials/forms/multi-page/).
 
 The skills search checked the skills.sh leaderboard and official source repositories. The installed GSAP React and ScrollTrigger guides supplement the existing frontend-design and Vercel React guidance. [Official GSAP skills](https://github.com/greensock/gsap-skills), [ScrollTrigger skill listing](https://skills.sh/greensock/gsap-skills/gsap-scrolltrigger).
 
@@ -71,3 +71,45 @@ The demo session is a navigation demonstration. It does not provide server authe
 Keep API keys on the server. Require the owner to confirm package prices, venue availability, agreements, and payment records.
 
 The current website does not send enquiries, accept live reservations, process payments, or make official AI recommendations.
+
+## December 15 motion and form improvements
+
+The user confirmed that Alberto’s has operated for 15 years. The anniversary section counts from zero to 15 when it enters view.
+
+The opening sequence shows the original logo, a photograph, a progress rail, and a counter. A dark curtain reveals the homepage after 1.9 seconds. The reveal takes 650 milliseconds. The sequence plays once per browser session. Customers can skip it. Reduced motion removes it.
+
+This paragraph uses normal English for the reference comparison. BeeVrac’s homepage and inner pages use looping paths, moving text bands, image masks, and layered cards. Alberto’s adapts those behaviors with a thin celebration thread, moving occasion names, photographic cards, and muted venue colors. Capezzone’s dark entrance and large photographic scenes remain the other motion reference. The implementation preserves Alberto’s typography and branding; it does not copy either company’s identity or imagery. [BeeVrac](https://beevrac.fr/), [BeeVrac about page](https://beevrac.fr/a-propos-de-beevrac/), [Capezzone](https://www.capezzonearchitecture.com/).
+
+### Motion ownership
+
+| Owner | Behavior |
+| --- | --- |
+| `public/IntroSequence.tsx` | Session entrance, counter, skip button, and exit mask |
+| `public/useVenueMotion.ts` | Scroll scenes, anniversary count, path drawing, card reveals, and section colors |
+| `public/VenueWebsite.tsx` | Experience image cycle and hover or focus selection |
+| `services/motion.ts` | Opaque route and panel curtains, backward direction, cancellation, and lazy-page readiness |
+| `services/motionPreference.ts` | Shared system preference and persistent customer preference |
+| `components/useWorkspaceMotion.ts` | Visible headings, event cards, reports, quotations, agreements, and payment content |
+| `public/atmosphere.css` | Photo motion, text bands, lines, selection effects, and mobile alignment |
+
+Page curtains cover the old view for 260 milliseconds. They reveal the new view for 520 milliseconds. Panel timings are 170 and 340 milliseconds.
+
+The gallery effect sweeps sideways. The invitation effect sweeps vertically. The unfold effect closes from the sides and opens vertically. The folio effect uses a diagonal mask. The dissolve effect uses a circular mask. Each effect uses a solid, muted color.
+
+The old content becomes inert during the cover. Navigation outside that content remains available. A new request cancels the previous curtain. Pending event and role selections remain intact.
+
+The curtain uses a separate overlay. It does not resize, scale, translate, or remount the room canvas. The browser does not need the View Transition API.
+
+Animations stop when the customer selects Pause motion. The preference applies across public and workspace pages. The system motion preference also applies.
+
+Scroll animation cleanup removes pins, observers, and listeners. The counter does not update React state each frame. Offscreen anniversary and experience animations pause. The experience image cycle stops when the document is hidden.
+
+### Field guidance and mobile layout
+
+Each required field has a specific validation message. An invalid field receives a visible border, `aria-invalid`, and a linked description. The form opens a containing disclosure when needed. It focuses and scrolls to the field. A summary button returns to that field. Editing the field clears its message. [W3C form notification guidance](https://www.w3.org/WAI/tutorials/forms/notifications/).
+
+The creation page has a direct Back to Alberto’s website link. Its existing event list navigation remains available.
+
+The mobile experience section centers each text group and action. It reserves space below the fixed header. Mobile browsers retain image cycles, masked reveals, moving lines, and section color changes. Reduced motion keeps all content available without pinning.
+
+The December 15 build passes 30 domain checks, 30 browser checks, and four hosting checks. Browser checks cover rapid navigation, form guidance, mobile alignment, the anniversary counter, pause behavior, and the complete planning workflow.

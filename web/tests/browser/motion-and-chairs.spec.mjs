@@ -3,118 +3,70 @@ import { test, expect } from './auth.fixture.mjs';
 async function observeSlides(page) {
   await page.addInitScript(() => {
     window.observedSlides = [];
-    window.observedSwaps = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
-      const animation = animate.call(this, frames, options);
-      if (
-        this.matches(
-          '.studio-panels, .wizard-fields, .catalog-content, .analytics-panels, .product-grid',
-        )
-      ) {
-        window.observedSwaps.push({
-          target: [...this.classList].find((name) =>
-            [
-              'studio-panels',
-              'wizard-fields',
-              'catalog-content',
-              'analytics-panels',
-              'product-grid',
-            ].includes(name),
-          ),
+      if (this.matches('.motion-curtain')) {
+        const target = document.querySelector(this.dataset.target);
+        window.observedSlides.push({
+          target: this.dataset.target,
+          phase: this.dataset.phase || 'cover',
+          direction: document.documentElement.dataset.slideDirection,
+          effect: document.documentElement.dataset.slideEffect,
+          kind: document.documentElement.dataset.slideKind,
+          background: getComputedStyle(this).backgroundColor,
+          liveTransform: target ? getComputedStyle(target).transform : 'none',
+          floorFallback: target?.innerText.includes('Opening the floor plan'),
           frames,
           duration: options.duration,
         });
       }
-      return animation;
-    };
-    const start = document.startViewTransition.bind(document);
-    document.startViewTransition = (...args) => {
-      const transition = start(...args);
-      transition.ready
-        .then(() => {
-          window.observedSlides.push({
-            direction: document.documentElement.dataset.slideDirection,
-            effect: document.documentElement.dataset.slideEffect,
-            kind: document.documentElement.dataset.slideKind,
-            floorFallback: document
-              .getElementById('main-content')
-              ?.innerText.includes('Opening the floor plan'),
-            animations: document
-              .getAnimations()
-              .filter((a) => a.effect?.pseudoElement?.includes('handa-surface'))
-              .map((a) => ({
-                pseudo: a.effect.pseudoElement,
-                name: a.animationName,
-                duration: a.effect.getTiming().duration,
-                delay: a.effect.getTiming().delay,
-                opacities: a.effect.getKeyframes().map((frame) => frame.opacity),
-                transforms: a.effect.getKeyframes().map((frame) => frame.transform),
-                clips: a.effect.getKeyframes().map((frame) => frame.clipPath),
-              })),
-          });
-        })
-        .catch(() => {});
-      return transition;
+      return animate.call(this, frames, options);
     };
   });
 }
 
-async function expectSwap(page, action, target) {
-  const count = await page.evaluate(() => window.observedSwaps.length);
-  const viewCount = await page.evaluate(() => window.observedSlides.length);
-  await action();
-  await expect
-    .poll(() => page.evaluate(() => window.observedSwaps.length))
-    .toBeGreaterThan(count + 1);
-  const animations = await page.evaluate(
-    (start) => window.observedSwaps.slice(start, start + 2),
-    count,
-  );
-  expect(animations.map((entry) => entry.target)).toEqual([target, target]);
-  expect(animations.map((entry) => entry.duration)).toEqual([125, 230]);
-  expect(animations.every((entry) => entry.frames.every((frame) => !frame.transform))).toBe(true);
-  expect(await page.evaluate(() => window.observedSlides.length)).toBe(viewCount);
-  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
-}
-
-async function expectSlide(page, action, direction = 'forward', effect = 'gallery') {
+async function expectTransition(page, action, { target, direction, effect, panel } = {}) {
   const count = await page.evaluate(() => window.observedSlides.length);
   await action();
-  await expect.poll(() => page.evaluate(() => window.observedSlides.length)).toBeGreaterThan(count);
-  const entry = await page.evaluate(() => window.observedSlides.at(-1));
-  expect(entry.direction).toBe(direction);
-  expect(entry.effect).toBe(effect);
-  if (effect === 'unfold') expect(entry.floorFallback).toBe(false);
-  const outgoing = entry.animations.find(
-    (a) => a.pseudo === '::view-transition-old(handa-surface)',
+  await expect
+    .poll(() => page.evaluate(() => window.observedSlides.length))
+    .toBeGreaterThan(count + 1);
+  const entries = await page.evaluate(
+    (start) => window.observedSlides.slice(start, start + 2),
+    count,
   );
-  const incoming = entry.animations.find(
-    (a) => a.pseudo === '::view-transition-new(handa-surface)',
+  const [cover, reveal] = entries;
+  expect(cover.phase).toBe('cover');
+  expect(reveal.phase).toBe('reveal');
+  if (target) expect(entries.map((entry) => entry.target)).toEqual([target, target]);
+  if (direction) expect(cover.direction).toBe(direction);
+  if (effect) expect(cover.effect).toBe(effect);
+  if (panel) expect(cover.kind).toBe('panel');
+  expect(entries.map((entry) => entry.duration)).toEqual(
+    cover.kind === 'page' ? [260, 520] : [170, 340],
   );
-  expect(outgoing.name).toContain(effect + '-out');
-  expect(incoming.name).toContain(effect + '-in');
-  expect(outgoing.duration).toBeGreaterThanOrEqual(180);
-  expect(incoming.duration).toBeGreaterThanOrEqual(340);
-  expect(outgoing.duration).toBeLessThan(incoming.duration);
-  if (entry.kind === 'page') {
-    expect(incoming.delay).toBeGreaterThanOrEqual(outgoing.duration);
-    expect(Number(outgoing.opacities.at(-1))).toBe(0);
-  }
-  if (effect === 'gallery') {
-    expect(outgoing.transforms.join(' ')).toContain(direction === 'back' ? '18%' : '-18%');
-    expect(incoming.transforms.join(' ')).toContain(direction === 'back' ? '-42%' : '42%');
-  }
-  if (effect === 'invitation' || effect === 'unfold') {
-    expect(
-      incoming.clips.some((value) => value?.includes(effect === 'unfold' ? '50%' : '100%')),
-    ).toBe(true);
-  }
-  if (effect === 'folio') expect(incoming.transforms.join(' ')).toMatch(/translate.*50px/);
+  // The update happens behind a completely opaque, fully closed curtain.
+  expect(cover.frames.at(-1).clipPath).toBe(reveal.frames[0].clipPath);
+  expect(cover.frames.at(-1).clipPath).toMatch(
+    /inset\(0% 0% 0% 0%\)|circle\(150%|polygon\(0% 0%,100% 0%,100% 100%,0% 100%\)/,
+  );
+  expect(cover.frames[0].clipPath).not.toBe(reveal.frames[0].clipPath);
+  expect(reveal.frames.at(-1).clipPath).not.toBe(reveal.frames[0].clipPath);
+  expect(entries.every((entry) => entry.liveTransform === 'none')).toBe(true);
+  expect(entries.every((entry) => entry.frames.every((frame) => !frame.transform))).toBe(true);
+  expect(cover.background).not.toBe('rgb(255, 255, 255)');
+  if (effect === 'unfold') expect(reveal.floorFallback).toBe(false);
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+  await expect(page.locator('.motion-curtain')).toHaveCount(0);
+}
+async function expectSwap(page, action, target) {
+  await expectTransition(page, action, { target: '.' + target, panel: true });
+}
+async function expectSlide(page, action, direction = 'forward', effect = 'gallery') {
+  await expectTransition(page, action, { direction, effect });
 }
 
-test('page navigation slides both views, reverses for Back, and handles rapid navigation', async ({
+test('page curtains separate both views, reverse for Back, and handle rapid navigation', async ({
   page,
 }) => {
   const errors = [];

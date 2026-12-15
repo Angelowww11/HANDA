@@ -41,6 +41,7 @@ import { Badge, Empty, EventSelect, Modal, PageHeading } from './components/ui';
 import { localRepository } from './services/repository';
 import { clearReferencePhotos } from './services/referencePhotos';
 import { slideChange } from './services/motion';
+import { useWorkspaceMotion } from './components/useWorkspaceMotion';
 import { demoAuth, sessionSnapshot, type DemoSession } from './services/auth';
 import { dateLabel, statusLabel } from './domain/engine';
 import { occasionStyle } from './domain/occasion';
@@ -120,7 +121,9 @@ function Workspace() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All events');
   const mainRef = useRef<HTMLElement>(null);
+  useWorkspaceMotion(mainRef, view);
   const requestedView = useRef(view);
+  const pendingNavigation = useRef<{ id?: string; role?: 'owner' | 'customer' }>({});
   const sidebarRef = useRef<HTMLElement>(null);
   const navigationRef = useRef<HTMLElement>(null);
   const event = state.events.find((e) => e.id === state.selectedId) || state.events[0];
@@ -213,11 +216,19 @@ function Workspace() {
               ? 'dissolve'
               : 'gallery';
     requestedView.current = next;
+    if (id) pendingNavigation.current.id = id;
+    if (role) pendingNavigation.current.role = role;
     if (push && location.hash !== '#' + next) history.pushState(null, '', '#' + next);
     void slideChange(
       () => {
-        if (id || role)
-          setState((s) => ({ ...s, selectedId: id ?? s.selectedId, role: role ?? s.role }));
+        const intent = pendingNavigation.current;
+        pendingNavigation.current = {};
+        if (intent.id || intent.role)
+          setState((s) => ({
+            ...s,
+            selectedId: intent.id ?? s.selectedId,
+            role: intent.role ?? s.role,
+          }));
         setView(next);
       },
       {

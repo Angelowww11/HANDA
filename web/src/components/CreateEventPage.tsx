@@ -26,10 +26,12 @@ export function CreateEventPage({
   return (
     <div className="create-event-page">
       <div className="create-topline">
+        <a className="text-button" href="#home">
+          <ArrowLeft size={16} /> Back to Alberto’s website
+        </a>
         <button className="text-button" type="button" onClick={onCancel}>
-          <ArrowLeft size={16} /> Back to events
+          My events
         </button>
-        <span>Made for your occasion</span>
       </div>
       <header className="create-intro" style={occasionStyle({ type: occasion })}>
         <div className="create-intro-copy">

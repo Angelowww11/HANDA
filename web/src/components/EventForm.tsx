@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { slideChange } from '../services/motion';
+import { motionReduced } from '../services/motionPreference';
 import {
   ArrowRight,
   ArrowLeft,
@@ -36,6 +37,7 @@ const looks = [
   { name: 'Lilac & blush', colors: ['#9b83aa', '#e2b7b7'] },
 ];
 const steps = ['Occasion', 'Style', 'Venue', 'Inspiration', 'Contact', 'Review'];
+type FormIssue = { field: string; message: string };
 type SavedPicture = { id: string; name: string; url: string };
 type QueuedPicture = { file: File; url: string };
 type Props = {
@@ -74,6 +76,7 @@ export function EventForm({
   const [loadingPictures, setLoadingPictures] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [invalidField, setInvalidField] = useState('');
   const [step, setStep] = useState(0);
   const [furthestStep, setFurthestStep] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
@@ -86,6 +89,26 @@ export function EventForm({
   const pictureUrls = useRef(new Set<string>());
   const set = (key: keyof EventRecord, value: unknown) =>
     setDraft((current) => ({ ...current, [key]: value }));
+  const field = (key: string, label: string) => ({
+    id: `event-${draft.id}-${key}`,
+    name: key,
+    'aria-label': label,
+    'data-field-label': label,
+    'aria-invalid': invalidField === key || undefined,
+    'aria-describedby': invalidField === key ? `error-${draft.id}-${key}` : undefined,
+  });
+  const fieldError = (key: string) =>
+    invalidField === key && error ? (
+      <small className="field-error" id={`error-${draft.id}-${key}`}>
+        {error}
+      </small>
+    ) : null;
+  function focusField(key: string) {
+    const input = formRef.current?.elements.namedItem(key) as HTMLElement | null;
+    input?.closest('details')?.setAttribute('open', '');
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: 'center', behavior: motionReduced() ? 'instant' : 'smooth' });
+  }
 
   useEffect(() => {
     if (selectedOccasion !== undefined)
@@ -105,46 +128,70 @@ export function EventForm({
     });
   }
 
-  function stepError(index: number) {
+  function stepError(index: number): FormIssue | null {
     const fields = formRef.current?.querySelectorAll<HTMLInputElement>(
       `[data-step="${index}"] input, [data-step="${index}"] select, [data-step="${index}"] textarea`,
     );
     const invalid = Array.from(fields ?? []).find((field) => !field.checkValidity());
-    if (invalid) return invalid.validationMessage;
+    if (invalid) {
+      const label = invalid.dataset.fieldLabel ?? 'field';
+      const message =
+        invalid.type === 'checkbox'
+          ? 'Confirm how this prototype saves your details.'
+          : invalid.validity.typeMismatch
+            ? `Enter a valid ${label.toLowerCase()}.`
+            : invalid.validity.rangeUnderflow || invalid.validity.rangeOverflow
+              ? `Enter ${label.toLowerCase()} from ${invalid.min || '0'} to ${invalid.max || 'the room limit'}.`
+              : invalid.validity.stepMismatch
+                ? `Use increments of ${invalid.step} for ${label.toLowerCase()}.`
+                : invalid.validity.tooShort
+                  ? `Enter at least ${invalid.minLength} characters for ${label.toLowerCase()}.`
+                  : `Enter the ${label.toLowerCase()}.`;
+      return { field: invalid.name, message };
+    }
     if (index === 0 && draft.name.trim().length < 2)
-      return 'Enter an event name with at least two characters.';
-    if (index === 1 && !draft.motif.trim()) return 'Enter a name for your colors or theme.';
+      return { field: 'name', message: 'Enter an event name with at least two characters.' };
+    if (index === 1 && !draft.motif.trim())
+      return { field: 'motif', message: 'Enter a name for your colors or theme.' };
     if (index === 2) {
       if (draft.venue === 'External venue' && !draft.externalVenue?.trim())
-        return 'Enter the external venue name.';
-      if (
-        draft.zones?.some(
-          (z) =>
-            !z.name.trim() ||
-            z.x < 0 ||
-            z.y < 0 ||
-            z.width <= 0 ||
-            z.height <= 0 ||
-            z.x + z.width > draft.width ||
-            z.y + z.height > draft.height,
-        )
-      )
-        return 'Place every restricted area inside the room.';
+        return { field: 'externalVenue', message: 'Enter the external venue name.' };
+      const invalidZone = draft.zones?.find(
+        (z) =>
+          !z.name.trim() ||
+          z.x < 0 ||
+          z.y < 0 ||
+          z.width <= 0 ||
+          z.height <= 0 ||
+          z.x + z.width > draft.width ||
+          z.y + z.height > draft.height,
+      );
+      if (invalidZone)
+        return {
+          field: `zone-${invalidZone.id}-name`,
+          message: `Place ${invalidZone.name || 'this restricted area'} inside the room. Check its position and dimensions.`,
+        };
     }
     if (index === 4 && isNew) {
-      if (!draft.contactName?.trim()) return 'Enter your contact name.';
+      if (!draft.contactName?.trim())
+        return { field: 'contactName', message: 'Enter your contact name.' };
       if (!draft.contactEmail?.trim() && !draft.contactPhone?.trim())
-        return 'Enter an email address or phone number.';
-      if (!draft.contactConsent) return 'Confirm how this prototype saves your details.';
+        return { field: 'contactEmail', message: 'Enter an email address or phone number.' };
+      if (!draft.contactConsent)
+        return {
+          field: 'contactConsent',
+          message: 'Confirm how this prototype saves your details.',
+        };
     }
-    return '';
+    return null;
   }
-  function goToStep(next: number, message = '') {
+  function goToStep(next: number, issue?: FormIssue) {
     const previousRequest = requestedStep.current;
     requestedStep.current = next;
     const apply = () => {
       setStep(next);
-      setError(message);
+      setError(issue?.message ?? '');
+      setInvalidField(issue?.field ?? '');
     };
     if (!wizard || (next === step && next === previousRequest)) {
       apply();
@@ -152,7 +199,7 @@ export function EventForm({
     }
     return slideChange(apply, {
       target: '.wizard-fields',
-      effect: 'swap',
+      effect: (['invitation', 'gallery', 'unfold', 'folio', 'dissolve', 'gallery'] as const)[next],
       direction: next < step ? 'back' : 'forward',
       afterUpdate: () => {
         formRef.current
@@ -162,19 +209,8 @@ export function EventForm({
       },
     });
   }
-  function reportStep(index: number, message: string) {
-    void goToStep(index, message).then(() =>
-      requestAnimationFrame(() => {
-        const section = formRef.current?.querySelector<HTMLElement>(`[data-step="${index}"]`);
-        const invalid = section?.querySelector<HTMLInputElement>(
-          'input:invalid, select:invalid, textarea:invalid',
-        );
-        invalid?.closest('details')?.setAttribute('open', '');
-        (invalid ?? formRef.current?.querySelector<HTMLElement>('[role="alert"]'))?.focus({
-          preventScroll: true,
-        });
-      }),
-    );
+  function reportStep(index: number, issue: FormIssue) {
+    void goToStep(index, issue).then(() => requestAnimationFrame(() => focusField(issue.field)));
   }
   function nextStep() {
     const message = stepError(step);
@@ -313,6 +349,23 @@ export function EventForm({
       ref={formRef}
       className={`event-form event-form--${variant}`}
       onSubmit={submit}
+      onChangeCapture={(e) => {
+        const input = e.target;
+        if (!(
+          input instanceof HTMLInputElement ||
+          input instanceof HTMLSelectElement ||
+          input instanceof HTMLTextAreaElement
+        ))
+          return;
+        if (
+          invalidField &&
+          (input.name === invalidField ||
+            (invalidField === 'contactEmail' && input.name === 'contactPhone'))
+        ) {
+          setInvalidField('');
+          setError('');
+        }
+      }}
       noValidate
     >
       {wizard && (
@@ -374,6 +427,7 @@ export function EventForm({
               <label className="span-2">
                 Event name
                 <input
+                  {...field('name', 'Event name')}
                   required
                   minLength={2}
                   maxLength={80}
@@ -381,6 +435,7 @@ export function EventForm({
                   onChange={(input) => set('name', input.target.value)}
                   placeholder="e.g. Maya & Luis · Wedding reception"
                 />
+                {fieldError('name')}
               </label>
               <label>
                 Occasion
@@ -401,15 +456,18 @@ export function EventForm({
               <label>
                 Event date
                 <input
+                  {...field('date', 'Event date')}
                   type="date"
                   required
                   value={draft.date}
                   onChange={(input) => set('date', input.target.value)}
                 />
+                {fieldError('date')}
               </label>
               <label>
                 Estimated guests
                 <input
+                  {...field('guests', 'Estimated guests')}
                   type="number"
                   required
                   min={1}
@@ -417,10 +475,12 @@ export function EventForm({
                   value={draft.guests}
                   onChange={(input) => set('guests', Number(input.target.value))}
                 />
+                {fieldError('guests')}
               </label>
               <label>
                 Planning budget (PHP)
                 <input
+                  {...field('budget', 'Planning budget (PHP)')}
                   type="number"
                   required
                   min={1000}
@@ -429,6 +489,7 @@ export function EventForm({
                   value={draft.budget}
                   onChange={(input) => set('budget', Number(input.target.value))}
                 />
+                {fieldError('budget')}
               </label>
               {wizard ? (
                 <div className="span-2 package-picker">
@@ -456,7 +517,7 @@ export function EventForm({
                       </button>
                     ))}
                   </div>
-                  <div className="package-detail" aria-live="polite">
+                  <div className="package-detail" key={selectedPackage.name} aria-live="polite">
                     <div>
                       <span>YOUR STARTING POINT</span>
                       <strong>{selectedPackage.name}</strong>
@@ -542,11 +603,13 @@ export function EventForm({
               <label className="span-2">
                 Exact colors or motif
                 <input
+                  {...field('motif', 'Exact colors or motif')}
                   required
                   value={draft.motif}
                   onChange={(input) => set('motif', input.target.value)}
                   placeholder="e.g. Dusty rose, cream, and a little gold"
                 />
+                {fieldError('motif')}
               </label>
               <label className="span-2">
                 What would you like in the setup?
@@ -612,16 +675,19 @@ export function EventForm({
                 <label className="span-2">
                   External venue name
                   <input
+                    {...field('externalVenue', 'External venue name')}
                     required
                     value={draft.externalVenue ?? ''}
                     onChange={(input) => set('externalVenue', input.target.value)}
                     placeholder="Enter the venue name"
                   />
+                  {fieldError('externalVenue')}
                 </label>
               )}
               <label>
                 Room width (meters)
                 <input
+                  {...field('width', 'Room width (meters)')}
                   required
                   type="number"
                   min={6}
@@ -630,10 +696,12 @@ export function EventForm({
                   value={draft.width}
                   onChange={(input) => set('width', Number(input.target.value))}
                 />
+                {fieldError('width')}
               </label>
               <label>
                 Room depth (meters)
                 <input
+                  {...field('height', 'Room depth (meters)')}
                   required
                   type="number"
                   min={6}
@@ -642,6 +710,7 @@ export function EventForm({
                   value={draft.height}
                   onChange={(input) => set('height', Number(input.target.value))}
                 />
+                {fieldError('height')}
               </label>
             </div>
             <details className="work-details zone-editor create-zone-editor">
@@ -664,9 +733,11 @@ export function EventForm({
                       Area name
                       <input
                         required
+                        {...field(`zone-${zone.id}-name`, `Restricted area ${index + 1} name`)}
                         value={zone.name}
                         onChange={(input) => change('name', input.target.value)}
                       />
+                      {fieldError(`zone-${zone.id}-name`)}
                     </label>
                     <div className="exact-position">
                       {(['x', 'y', 'width', 'height'] as const).map((key) => (
@@ -678,9 +749,14 @@ export function EventForm({
                             type="number"
                             min={key === 'x' || key === 'y' ? 0 : 0.1}
                             step=".1"
+                            {...field(
+                              `zone-${zone.id}-${key}`,
+                              `Restricted area ${index + 1} ${{ x: 'left position', y: 'top position', width: 'width', height: 'depth' }[key]}`,
+                            )}
                             value={zone[key]}
                             onChange={(input) => change(key, Number(input.target.value))}
                           />
+                          {fieldError(`zone-${zone.id}-${key}`)}
                         </label>
                       ))}
                     </div>
@@ -838,36 +914,46 @@ export function EventForm({
               <label className="span-2">
                 Contact name
                 <input
+                  {...field('contactName', 'Contact name')}
                   required={isNew}
                   value={draft.contactName ?? ''}
                   onChange={(input) => set('contactName', input.target.value)}
                   placeholder="Your full name"
                   autoComplete="name"
                 />
+                {fieldError('contactName')}
               </label>
               <label>
                 Email address
                 <input
+                  {...field('contactEmail', 'Email address')}
                   type="email"
                   value={draft.contactEmail ?? ''}
                   onChange={(input) => set('contactEmail', input.target.value)}
                   placeholder="name@example.com"
                   autoComplete="email"
                 />
+                {fieldError('contactEmail')}
               </label>
               <label>
                 Phone number
                 <input
+                  {...field('contactPhone', 'Phone number')}
                   type="tel"
                   value={draft.contactPhone ?? ''}
                   onChange={(input) => set('contactPhone', input.target.value)}
                   placeholder="09…"
                   autoComplete="tel"
                 />
+                {fieldError('contactPhone')}
               </label>
             </div>
             <label className="create-consent-line create-data-consent">
               <input
+                {...field(
+                  'contactConsent',
+                  'I understand that this prototype saves my event and contact details in this browser only.',
+                )}
                 type="checkbox"
                 required={isNew}
                 checked={!!draft.contactConsent}
@@ -876,6 +962,7 @@ export function EventForm({
               I understand that this prototype saves my event and contact details in this browser
               only.
             </label>
+            {fieldError('contactConsent')}
           </section>
 
           {wizard && step === 5 && (
@@ -974,9 +1061,14 @@ export function EventForm({
               </p>
             )}
             {error && (
-              <p role="alert" tabIndex={-1} className="error-text">
-                {error}
-              </p>
+              <div role="alert" tabIndex={-1} className="form-error-summary">
+                <span>{error}</span>
+                {invalidField && (
+                  <button type="button" onClick={() => focusField(invalidField)}>
+                    Show the field <ArrowLeft size={13} />
+                  </button>
+                )}
+              </div>
             )}
             {wizard && (
               <button

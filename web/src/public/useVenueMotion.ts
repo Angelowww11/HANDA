@@ -6,7 +6,11 @@ import { useGSAP } from '@gsap/react';
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 /** Measured from the selected reference: 0.6s scrub, 1.15 viewports per image wipe. */
-export function useVenueMotion(root: RefObject<HTMLDivElement | null>, reduced: boolean) {
+export function useVenueMotion(
+  root: RefObject<HTMLDivElement | null>,
+  reduced: boolean,
+  ready = true,
+) {
   const galleryTrigger = useRef<ScrollTrigger | null>(null);
   useEffect(() => {
     const header = root.current?.querySelector('.venue-header');
@@ -38,7 +42,7 @@ export function useVenueMotion(root: RefObject<HTMLDivElement | null>, reduced: 
       const host = root.current;
       if (!host) return;
       const hero = host.querySelector('.venue-hero');
-      if (reduced) return;
+      if (reduced || !ready) return;
       const mm = gsap.matchMedia();
       gsap.from('.venue-hero .venue-line > span', {
         yPercent: 110,
@@ -62,12 +66,103 @@ export function useVenueMotion(root: RefObject<HTMLDivElement | null>, reduced: 
         scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.6 },
       });
       gsap.utils.toArray<HTMLElement>('[data-venue-reveal]', host).forEach((element) => {
+        const image = element.matches('figure, button');
         gsap.from(element, {
           opacity: 0,
-          y: 28,
-          duration: 1,
+          clipPath: image ? 'inset(0% 0% 100% 0%)' : 'inset(0% 100% 0% 0%)',
+          rotate: image ? -2 : 0,
+          duration: image ? 1.25 : 1,
           ease: 'power3.out',
           scrollTrigger: { trigger: element, start: 'top 91%', once: true },
+        });
+      });
+      const counter = host.querySelector<HTMLElement>('[data-years-count]');
+      const years = { value: 0 };
+      if (counter) {
+        counter.textContent = '0';
+        gsap.to(years, {
+          value: 15,
+          duration: 2.3,
+          ease: 'power2.out',
+          onUpdate: () => {
+            counter.textContent = String(Math.floor(years.value));
+          },
+          onComplete: () => {
+            counter.textContent = '15';
+            counter.dataset.counted = 'true';
+          },
+          scrollTrigger: { trigger: '.venue-years', start: 'top 85%', once: true },
+        });
+      }
+      gsap.fromTo(
+        '.thread-draw',
+        { strokeDasharray: 1, strokeDashoffset: 1 },
+        {
+          strokeDashoffset: 0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.venue-heritage',
+            start: 'top 85%',
+            end: 'bottom 35%',
+            scrub: 0.8,
+          },
+        },
+      );
+      gsap.from('.venue-memory-card', {
+        y: 75,
+        rotation: (i) => (i ? 8 : -8),
+        opacity: 0,
+        stagger: 0.15,
+        duration: 1.2,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '.venue-memory-card', start: 'top 93%', once: true },
+      });
+      gsap.to('.venue-memory-card--one', {
+        y: -25,
+        rotate: 2,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.venue-heritage',
+          start: 'top center',
+          end: 'bottom top',
+          scrub: 1,
+        },
+      });
+      gsap.to('.venue-memory-card--two', {
+        y: -55,
+        rotate: -3,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.venue-heritage',
+          start: 'top center',
+          end: 'bottom top',
+          scrub: 1,
+        },
+      });
+      [
+        ['.venue-manifesto', '#f3f2ef', '#e6e5de'],
+        ['.venue-heritage', '#e6e5de', '#d8ddd2'],
+        ['.venue-gallery-intro', '#d8ddd2', '#eeece5'],
+        ['.venue-details', '#eeece5', '#dce2d7'],
+        ['.venue-photo-journal', '#e5e5df', '#e5ddd3'],
+        ['.venue-faq', '#e5ddd3', '#eeece5'],
+      ].forEach(([selector, from, to]) => {
+        gsap.fromTo(
+          selector,
+          { backgroundColor: from },
+          {
+            backgroundColor: to,
+            ease: 'none',
+            scrollTrigger: { trigger: selector, start: 'top 85%', end: 'bottom 30%', scrub: 0.8 },
+          },
+        );
+      });
+      gsap.utils.toArray<HTMLElement>('.venue-detail-columns > div').forEach((element) => {
+        gsap.to(element, {
+          '--line-progress': 1,
+          duration: 1.3,
+          ease: 'power2.inOut',
+          scrollTrigger: { trigger: element, start: 'top 88%', once: true },
         });
       });
       gsap.utils.toArray<HTMLElement>('[data-venue-words]', host).forEach((element) => {
@@ -185,34 +280,37 @@ export function useVenueMotion(root: RefObject<HTMLDivElement | null>, reduced: 
           invalidateOnRefresh: true,
         },
       });
-      mm.add('(min-width: 768px)', () => {
-        experience
-          .fromTo(
-            '.venue-experience-word--one',
-            { xPercent: 60, opacity: 1 },
-            { xPercent: 0, opacity: 0.32, duration: 0.8, ease: 'power2.out' },
-            0,
-          )
-          .fromTo(
-            '.venue-experience-word--two',
-            { xPercent: -60, opacity: 1 },
-            { xPercent: 0, opacity: 0.32, duration: 0.8, ease: 'power2.out' },
-            0,
-          );
-      });
+      experience
+        .fromTo(
+          '.venue-experience-word--one',
+          { xPercent: () => (innerWidth >= 768 ? 60 : -30), opacity: 0.6 },
+          { xPercent: 0, opacity: 0.6, duration: 0.8, ease: 'power2.out' },
+          0,
+        )
+        .fromTo(
+          '.venue-experience-word--two',
+          { xPercent: () => (innerWidth >= 768 ? -60 : 30), opacity: 0.6 },
+          { xPercent: 0, opacity: 0.6, duration: 0.8, ease: 'power2.out' },
+          0,
+        );
       experience
         .fromTo(
           '.venue-experience-list',
-          { yPercent: 120, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 0.8, ease: 'power2.out' },
+          { clipPath: 'inset(0 50% 0 50%)', opacity: 0 },
+          { clipPath: 'inset(0)', opacity: 1, duration: 0.8, ease: 'power2.out' },
+          0.18,
+        )
+        .fromTo(
+          '.venue-experience-list > a',
+          { opacity: 0 },
+          { opacity: 1, duration: 0.5, stagger: 0.1, ease: 'power2.out' },
           0.18,
         )
         .from(
-          '.venue-experience-list > a',
-          { yPercent: (i) => i * 32, duration: 0.8, ease: 'power2.out' },
-          0.18,
+          '.venue-experience-action',
+          { opacity: 0, clipPath: 'inset(0 100% 0 0)', duration: 0.4 },
+          0.75,
         )
-        .from('.venue-experience-action', { opacity: 0, y: 24, duration: 0.4 }, 0.75)
         .to({}, { duration: 0.5 });
       gsap.fromTo(
         '.venue-statement-photo',
@@ -234,10 +332,20 @@ export function useVenueMotion(root: RefObject<HTMLDivElement | null>, reduced: 
       });
       const refresh = () => ScrollTrigger.refresh();
       window.addEventListener('load', refresh, { once: true });
+      const ambient = new IntersectionObserver((entries) =>
+        entries.forEach(({ target, isIntersecting }) => {
+          target.toggleAttribute('data-in-view', isIntersecting);
+        }),
+      );
+      host
+        .querySelectorAll('.venue-heritage, .venue-experience, .venue-hero')
+        .forEach((element) => ambient.observe(element));
       return () => {
         alive = false;
         window.removeEventListener('load', refresh);
         mm.revert();
+        ambient.disconnect();
+        if (counter) counter.textContent = '15';
         galleryTrigger.current = null;
         stage.classList.remove('is-pinned');
         slides.forEach((slide) => {
@@ -245,7 +353,7 @@ export function useVenueMotion(root: RefObject<HTMLDivElement | null>, reduced: 
         });
       };
     },
-    { scope: root, dependencies: [reduced], revertOnUpdate: true },
+    { scope: root, dependencies: [reduced, ready], revertOnUpdate: true },
   );
   return (index: number) => {
     const trigger = galleryTrigger.current;

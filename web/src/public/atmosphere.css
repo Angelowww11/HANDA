@@ -1,0 +1,821 @@
+/* Flat color, photographic movement, and a continuous celebration thread. */
+.motion-curtain {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  overflow: clip;
+  background: #28332e;
+  color: #f1eee7;
+  isolation: isolate;
+}
+.motion-curtain[data-effect='invitation'] {
+  background: #65574f;
+}
+.motion-curtain[data-effect='unfold'] {
+  background: #343b32;
+}
+.motion-curtain[data-effect='folio'] {
+  background: #5a626b;
+}
+.motion-curtain[data-effect='dissolve'] {
+  background: #33302d;
+}
+.motion-curtain--panel {
+  opacity: 1;
+}
+.motion-curtain-mark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font:
+    300 clamp(30px, 6vw, 90px) 'Cormorant Garamond',
+    serif;
+  letter-spacing: 0.05em;
+}
+.motion-curtain-line {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 50%;
+  height: 1px;
+  background: #ffffff35;
+}
+.motion-curtain--page .motion-curtain-line {
+  top: 65%;
+}
+.motion-control {
+  position: fixed;
+  bottom: 14px;
+  right: 18px;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 1px solid #aeb4a5;
+  border-radius: 30px;
+  background: #272e28;
+  color: #f7f6f0;
+  font:
+    10px 'DM Sans',
+    sans-serif;
+  cursor: pointer;
+}
+.motion-control:focus-visible {
+  outline: 3px solid #a59982;
+  outline-offset: 3px;
+}
+.venue-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  overflow: clip;
+  background: #141815;
+  color: #f8f4ea;
+  display: grid;
+  place-items: center;
+  --intro-progress: 0;
+}
+.venue-intro-photo {
+  position: absolute;
+  inset: 0;
+  opacity: 0.24;
+  clip-path: inset(50% 42%);
+  animation: intro-photo 1.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.venue-intro-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.venue-intro-center {
+  position: relative;
+  text-align: center;
+  padding: 30px;
+}
+.venue-intro-center > img {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  animation: intro-logo 0.9s ease both;
+}
+.venue-intro-center p {
+  font:
+    300 clamp(42px, 5.4vw, 80px)/0.98 'Cormorant Garamond',
+    serif;
+  letter-spacing: -0.035em;
+  margin: 30px 0 24px;
+  animation: ink-reveal 1s 0.15s both;
+}
+.venue-intro-center > span {
+  font-size: 9px;
+  letter-spacing: 0.24em;
+}
+.venue-intro-bottom {
+  position: absolute;
+  bottom: 28px;
+  left: 5%;
+  right: 5%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 22px;
+  align-items: center;
+}
+.venue-intro-bottom > span:first-child {
+  font:
+    9px 'DM Sans',
+    sans-serif;
+  letter-spacing: 0.13em;
+}
+.venue-intro-bottom > span:nth-child(2) {
+  font:
+    300 42px 'Cormorant Garamond',
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+.venue-intro-bottom button {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid #f3efe34d;
+  border-radius: 50px;
+  padding: 12px 20px;
+  cursor: pointer;
+}
+.venue-intro-rail {
+  grid-column: 1/-1;
+  height: 1px;
+  background: #ffffff26;
+}
+.venue-intro-rail > i {
+  display: block;
+  height: 100%;
+  background: #e0ceab;
+  transform-origin: left;
+  transform: scaleX(var(--intro-progress));
+}
+.site-loading {
+  background: #252d27;
+  color: #eee8dd;
+}
+.site-loading img {
+  animation: slow-orbit 18s linear infinite;
+}
+.venue-auth-panel > h1,
+.venue-auth-caption {
+  animation: ink-reveal 1s 0.2s both;
+}
+.venue-auth-image img {
+  animation: photograph-breathe 16s ease-in-out infinite alternate;
+}
+.venue-heritage {
+  position: relative;
+  overflow: clip;
+  padding: 65px var(--venue-gutter) 0;
+  background: #e6e5de;
+}
+.venue-heritage-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  position: relative;
+}
+.venue-heritage-top > span:last-child {
+  font-size: 8px;
+  letter-spacing: 0.15em;
+}
+.venue-heritage-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  column-gap: 8%;
+  align-items: center;
+  padding: 65px 0 130px;
+  min-height: 720px;
+}
+.venue-years {
+  position: relative;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.venue-years > span:first-child {
+  font: 300 clamp(170px, 28vw, 440px)/0.72 var(--serif);
+  letter-spacing: -0.075em;
+  font-variant-numeric: tabular-nums;
+}
+.venue-years > span:last-child {
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  margin: 28px 0 0 18px;
+}
+.venue-heritage-copy {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  padding-top: 30px;
+}
+.venue-heritage-copy h2 {
+  font-size: clamp(36px, 4.4vw, 70px);
+  line-height: 1.02;
+}
+.venue-heritage-copy p {
+  max-width: 40ch;
+  margin: 28px 0;
+  font-size: 13px;
+}
+.venue-memory-card {
+  position: relative;
+  width: 46%;
+  margin: 15px 0 0;
+  padding: 8px 8px 0;
+  background: #f6f3eb;
+  transform-origin: center;
+}
+.venue-memory-card .event-photo {
+  aspect-ratio: 1 / 0.85;
+  height: auto;
+  overflow: clip;
+}
+.venue-memory-card .event-photo img {
+  animation: photograph-breathe 12s ease-in-out infinite alternate;
+}
+.venue-memory-card figcaption {
+  padding: 12px 2px;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+.venue-memory-card--one {
+  justify-self: end;
+  margin-top: -15px;
+  rotate: -8deg;
+}
+.venue-memory-card--two {
+  justify-self: start;
+  margin: 65px 0 -15px 15%;
+  rotate: 7deg;
+}
+.celebration-thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.celebration-thread path {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.thread-track {
+  stroke: #77745f;
+  stroke-width: 1;
+  opacity: 0.2;
+}
+.thread-draw {
+  stroke: #a49076;
+  stroke-width: 2;
+}
+.thread-traveller {
+  stroke: #4a5549;
+  stroke-width: 4;
+  stroke-dasharray: 0.025 0.975;
+  animation: thread-travel 16s linear infinite;
+}
+.venue-marquee {
+  position: relative;
+  width: calc(100% + 2 * var(--venue-gutter));
+  margin-left: calc(-1 * var(--venue-gutter));
+  overflow: hidden;
+  border-top: 1px solid #6b6c6140;
+  padding: 27px 0;
+}
+.venue-marquee > div {
+  display: flex;
+  width: max-content;
+  animation: occasion-ribbon 45s linear infinite;
+}
+.venue-marquee span {
+  white-space: nowrap;
+  font: 300 clamp(35px, 5vw, 72px)/1 var(--serif);
+  letter-spacing: -0.035em;
+}
+.venue-marquee i {
+  padding: 0 25px;
+  color: #7b735d;
+}
+.venue-heritage:not([data-in-view]) *,
+.venue-experience:not([data-in-view]) * {
+  animation-play-state: paused;
+}
+.venue-experience-images .event-photo img {
+  animation: photograph-breathe 14s ease-in-out infinite alternate;
+}
+.venue-experience-list > a {
+  position: relative;
+}
+.venue-experience-list > a::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  width: 100%;
+  background: #ece1c7;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 4s linear;
+}
+.venue-experience-list > a.is-current::after {
+  transform: scaleX(1);
+}
+.venue-experience-list > a.is-current {
+  color: #efe1c6;
+}
+.venue-detail-columns > div {
+  position: relative;
+}
+.venue-detail-columns > div::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  height: 1px;
+  width: 100%;
+  background: #656f5e;
+  transform-origin: left;
+  transform: scaleX(var(--line-progress, 0));
+}
+.venue-gallery-controls button,
+.venue-journal-label svg {
+  transition:
+    background-color 0.3s,
+    color 0.3s,
+    rotate 0.4s;
+}
+.venue-journal-grid button:hover .venue-journal-label svg {
+  rotate: 45deg;
+}
+.venue-faq details p,
+.work-details[open] > :not(summary) {
+  animation: ink-reveal 0.5s both;
+}
+.venue-footer-wordmark {
+  display: block;
+  overflow: clip;
+}
+.venue-footer-wordmark:hover {
+  letter-spacing: -0.035em;
+}
+.venue-footer {
+  padding-bottom: 64px;
+}
+
+/* The planner shares the venue's photographic rhythm and drawn lines. */
+.create-topline {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.create-topline a {
+  color: #3c4d3e;
+}
+.create-event-page .create-intro {
+  position: relative;
+}
+.create-event-page .create-intro::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  height: 1px;
+  width: 20%;
+  background: #64755e;
+  animation: invitation-line 9s ease-in-out infinite alternate;
+}
+.create-event-page .create-photo-strip > button {
+  transition:
+    flex 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    translate 0.5s,
+    rotate 0.5s;
+}
+.create-event-page .create-photo-strip > button[aria-pressed='true'] {
+  flex: 1.5;
+  rotate: -2deg;
+}
+.create-photo-strip .event-photo img,
+.hero-photo img {
+  animation: photograph-breathe 14s ease-in-out infinite alternate;
+}
+.create-photo-strip > button:nth-child(even) .event-photo img {
+  animation-direction: alternate-reverse;
+  animation-delay: -6s;
+}
+.create-event-page .wizard-progress li button {
+  transition:
+    color 0.3s,
+    background-color 0.3s;
+}
+.wizard-progress li button[aria-current] > span {
+  animation: chapter-ring 0.65s ease-out both;
+}
+.package-options button,
+.create-palette-option {
+  transition:
+    background-color 0.35s,
+    color 0.35s,
+    border-color 0.35s;
+}
+.package-options button[aria-pressed='true'] .package-index {
+  animation: chapter-ring 0.55s ease both;
+}
+.package-detail {
+  animation: ink-reveal 0.5s ease both;
+}
+.package-options button:hover,
+.create-palette-option:hover {
+  background: #e7e9e1;
+}
+.hero-date-stamp {
+  animation: invitation-stamp 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero {
+  overflow: clip;
+}
+.event-row {
+  transition: background-color 0.3s;
+}
+.event-row:hover {
+  background: #e5e9df;
+}
+.event-row .event-thumb img {
+  transition: transform 0.7s;
+}
+.event-row:hover .event-thumb img {
+  transform: scale(1.12);
+}
+.next-steps .step-number {
+  transition:
+    rotate 0.5s,
+    background-color 0.3s;
+}
+.next-steps .step:hover .step-number {
+  rotate: 12deg;
+}
+.tabs button,
+.insight-tabs button,
+.filter-tabs button,
+.category-tabs button {
+  position: relative;
+  overflow: hidden;
+}
+.tabs button::after,
+.insight-tabs button::after,
+.filter-tabs button::after,
+.category-tabs button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tabs button.active::after,
+.insight-tabs button.active::after,
+.filter-tabs button.active::after,
+.category-tabs button.active::after {
+  transform: scaleX(1);
+}
+.review-group {
+  animation: ink-reveal 0.55s both;
+}
+.review-group:nth-child(3) {
+  animation-delay: 0.07s;
+}
+.review-group:nth-child(4) {
+  animation-delay: 0.14s;
+}
+.review-group:nth-child(5) {
+  animation-delay: 0.21s;
+}
+.modal {
+  animation: aperture-reveal 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.modal-backdrop.is-closing .modal {
+  animation: aperture-close 0.2s ease both;
+}
+.precision-panel {
+  animation: ink-reveal 0.28s ease;
+}
+.event-form [aria-invalid='true'] {
+  border: 2px solid #9f3e35 !important;
+  background: #fff8f3 !important;
+  outline-color: #9f3e35;
+}
+.event-form label:has([aria-invalid='true']) {
+  color: #8b352f;
+}
+.field-error {
+  display: block;
+  color: #8b352f;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  margin-top: 5px;
+}
+.event-form input,
+.event-form select,
+.event-form textarea {
+  scroll-margin-block: 140px;
+}
+.form-error-summary {
+  width: 100%;
+  padding: 15px 18px;
+  border-left: 3px solid #9f3e35;
+  background: #f5e9e3;
+  color: #80332a;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  font-size: 13px;
+}
+.form-error-summary button {
+  font-size: 12px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@keyframes intro-photo {
+  0%,
+  15% {
+    clip-path: inset(50% 42%);
+    transform: scale(1.15);
+  }
+  80%,
+  100% {
+    clip-path: inset(0);
+    transform: scale(1);
+  }
+}
+@keyframes intro-logo {
+  from {
+    clip-path: circle(0);
+  }
+  to {
+    clip-path: circle(50%);
+  }
+}
+@keyframes ink-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+@keyframes photograph-breathe {
+  from {
+    transform: scale(1.015) translateX(-0.4%);
+  }
+  to {
+    transform: scale(1.075) translateX(0.4%);
+  }
+}
+@keyframes slow-orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes thread-travel {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes occasion-ribbon {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes invitation-line {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(400%);
+  }
+}
+@keyframes chapter-ring {
+  from {
+    clip-path: circle(0);
+  }
+  to {
+    clip-path: circle(75%);
+  }
+}
+@keyframes invitation-stamp {
+  from {
+    opacity: 0;
+    rotate: -12deg;
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@keyframes aperture-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 50%);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+@keyframes aperture-close {
+  to {
+    opacity: 0;
+    clip-path: inset(0 50%);
+  }
+}
+@media (max-width: 767px) {
+  html {
+    scrollbar-gutter: auto;
+  }
+  .venue-heritage {
+    padding-top: 45px;
+  }
+  .venue-heritage-top {
+    justify-content: center;
+    text-align: center;
+  }
+  .venue-heritage-top > span:last-child {
+    display: none;
+  }
+  .venue-heritage-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 12px;
+    min-height: 0;
+    padding: 58px 0 70px;
+  }
+  .venue-years {
+    grid-column: 1/-1;
+    justify-self: center;
+    align-items: center;
+  }
+  .venue-years > span:first-child {
+    font-size: min(64vw, 300px);
+  }
+  .venue-years > span:last-child {
+    margin: 24px 0 0;
+  }
+  .venue-heritage-copy {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 18px 0 10px;
+  }
+  .venue-heritage-copy h2 {
+    font-size: clamp(34px, 9vw, 58px);
+  }
+  .venue-heritage-copy p {
+    margin: 22px auto;
+  }
+  .venue-memory-card {
+    width: 90%;
+    margin: 16px 0 !important;
+    justify-self: center;
+  }
+  .venue-memory-card--two {
+    translate: 0 20px;
+  }
+  .venue-memory-card figcaption {
+    font-size: 7px;
+    letter-spacing: 0.06em;
+  }
+  .venue-experience-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    height: 100svh;
+    min-height: 560px;
+    align-content: center;
+    gap: clamp(12px, 3svh, 25px);
+    padding: 92px 6vw 50px;
+  }
+  .venue-experience-word,
+  .venue-experience-list,
+  .venue-experience-action {
+    grid-column: 1;
+    justify-self: center;
+    text-align: center;
+  }
+  .venue-experience-word--one {
+    grid-row: 1;
+  }
+  .venue-experience-word--two {
+    grid-row: 3;
+  }
+  .venue-experience-word {
+    font-size: clamp(60px, 21vw, 125px);
+  }
+  .venue-experience-list {
+    grid-row: 2;
+    width: min(100%, 390px);
+  }
+  .venue-experience-list > a {
+    font-size: clamp(31px, 9.1vw, 51px);
+    padding: 9px 0;
+  }
+  .venue-experience-action {
+    grid-row: 4;
+    margin: 5px 0 0;
+  }
+  .venue-intro-bottom {
+    grid-template-columns: 1fr auto;
+    bottom: 22px;
+  }
+  .venue-intro-bottom > span:first-child {
+    grid-row: 1;
+    font-size: 8px;
+  }
+  .venue-intro-bottom > span:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .venue-intro-bottom button {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-self: center;
+  }
+  .venue-intro-rail {
+    grid-row: 3;
+  }
+  .create-event-page .create-intro-copy {
+    text-align: center;
+  }
+  .create-event-page .create-intro h1,
+  .create-event-page .create-intro p {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .create-event-page .create-intro h1 {
+    max-width: 12ch;
+  }
+  .create-event-page .create-photo-strip {
+    width: 100%;
+    margin-inline: auto;
+  }
+  .create-event-page .create-photo-strip > button[aria-pressed='true'] {
+    rotate: -1deg;
+  }
+  .create-topline .text-button {
+    font-size: 11px;
+  }
+  .motion-control {
+    right: 10px;
+    bottom: 9px;
+    font-size: 9px;
+    padding: 8px 10px;
+  }
+  .venue-footer-bottom {
+    padding-bottom: 20px;
+  }
+}
+@media (max-height: 680px) and (max-width: 767px) {
+  .venue-experience-stage {
+    min-height: 100svh;
+    gap: 10px;
+    padding-block: 84px 35px;
+  }
+  .venue-experience-word {
+    font-size: 16vw;
+  }
+  .venue-experience-list > a {
+    font-size: 8vw;
+    padding: 6px 0;
+  }
+}
+html[data-reduced-motion] *,
+html[data-reduced-motion] *::before,
+html[data-reduced-motion] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

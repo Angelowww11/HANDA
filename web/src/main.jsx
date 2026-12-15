@@ -19,6 +19,7 @@ import './event-refresh.css';
 import './motion.css';
 import './occasion-theme.css';
 import './public/booking-polish.css';
+import './public/atmosphere.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

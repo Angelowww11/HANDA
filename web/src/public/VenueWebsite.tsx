@@ -12,6 +12,7 @@ import {
 import { EventPhoto } from '../components/EventPhoto';
 import { useVenueMotion } from './useVenueMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
+import { setMotionReduced, useMotionPreference } from '../services/motionPreference';
 
 const occasions = [
   {
@@ -70,13 +71,6 @@ const faqs = [
   ],
 ];
 
-function readMotionChoice() {
-  try {
-    return localStorage.getItem('handa.reduce-motion') === 'true';
-  } catch {
-    return false;
-  }
-}
 function goPlan(type?: string) {
   if (type) {
     try {
@@ -88,30 +82,48 @@ function goPlan(type?: string) {
   location.hash = 'create';
 }
 
-export function VenueWebsite({ section, signedIn }: { section: string; signedIn: boolean }) {
+export function VenueWebsite({
+  section,
+  signedIn,
+  ready = true,
+}: {
+  section: string;
+  signedIn: boolean;
+  ready?: boolean;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [manualReduced, setManualReduced] = useState(readMotionChoice);
-  const [systemReduced, setSystemReduced] = useState(
-    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
+  const reduced = useMotionPreference();
   const [activeExperience, setActiveExperience] = useState<number | null>(null);
+  const [idleExperience, setIdleExperience] = useState(0);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [enquirySaved, setEnquirySaved] = useState(false);
   const [enquiryDraft] = useState(loadEnquiryDraft);
   const [enquiryError, setEnquiryError] = useState('');
-  const reduced = manualReduced || systemReduced;
-  const jumpGallery = useVenueMotion(root, reduced);
+  const jumpGallery = useVenueMotion(root, reduced, ready);
   useEffect(() => {
     document.title = 'Alberto’s Banquet Hall · A place to come together';
-    const query = matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setSystemReduced(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
   }, []);
+  useEffect(() => {
+    const stage = root.current?.querySelector('.venue-experience-stage');
+    if (!stage || reduced) return;
+    let visible = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+    });
+    observer.observe(stage);
+    const timer = window.setInterval(() => {
+      if (visible && !document.hidden && activeExperience === null)
+        setIdleExperience((value) => (value + 1) % 3);
+    }, 4200);
+    return () => {
+      observer.disconnect();
+      clearInterval(timer);
+    };
+  }, [activeExperience, reduced]);
   useEffect(() => {
     setMenuOpen(false);
     if (section === 'home') window.scrollTo({ top: 0, behavior: 'instant' });
@@ -315,6 +327,74 @@ export function VenueWebsite({ section, signedIn }: { section: string; signedIn:
           </div>
         </section>
 
+        <section className="venue-heritage" aria-labelledby="venue-heritage-title">
+          <svg
+            className="celebration-thread"
+            viewBox="0 0 1200 900"
+            fill="none"
+            aria-hidden="true"
+            preserveAspectRatio="none"
+          >
+            <path
+              className="thread-track"
+              d="M-40 180 C180 20 1050 30 1080 260 C1110 490 440 520 440 285 C440 95 1070 340 900 620 C790 810 160 660 70 950"
+            />
+            <path
+              className="thread-draw"
+              pathLength="1"
+              d="M-40 180 C180 20 1050 30 1080 260 C1110 490 440 520 440 285 C440 95 1070 340 900 620 C790 810 160 660 70 950"
+            />
+            <path
+              className="thread-traveller"
+              pathLength="1"
+              d="M-40 180 C180 20 1050 30 1080 260 C1110 490 440 520 440 285 C440 95 1070 340 900 620 C790 810 160 660 70 950"
+            />
+          </svg>
+          <div className="venue-heritage-top">
+            <span className="venue-kicker">THE YEARS BRING US TOGETHER</span>
+            <span>AND THE STORY CONTINUES</span>
+          </div>
+          <div className="venue-heritage-grid">
+            <div className="venue-years" aria-label="15 years of celebrations">
+              <span data-years-count aria-hidden="true">
+                15
+              </span>
+              <span aria-hidden="true">YEARS</span>
+            </div>
+            <div className="venue-heritage-copy">
+              <h2 id="venue-heritage-title" data-venue-reveal>
+                So many moments.
+                <br />
+                <em>Still making memories.</em>
+              </h2>
+              <p data-venue-reveal>
+                For 15 years, Alberto’s has made room for people to come together. Your next
+                celebration is part of the story.
+              </p>
+              <a href="#create" className="venue-pill" data-venue-reveal>
+                Make your next memory <ArrowUpRight size={16} />
+              </a>
+            </div>
+            <figure className="venue-memory-card venue-memory-card--one">
+              <EventPhoto type="Wedding" />
+              <figcaption>THE FIRST DANCE</figcaption>
+            </figure>
+            <figure className="venue-memory-card venue-memory-card--two">
+              <EventPhoto type="Family gathering" />
+              <figcaption>THE PEOPLE WHO MATTER</figcaption>
+            </figure>
+          </div>
+          <div className="venue-marquee" aria-label="Weddings, debuts, milestones, and gatherings">
+            <div>
+              {[0, 1].map((copy) => (
+                <span key={copy} aria-hidden="true">
+                  WEDDINGS <i>·</i> DEBUTS <i>·</i> MILESTONES <i>·</i> GATHERINGS <i>·</i>&nbsp;
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section
           className="venue-occasions"
           data-section="occasions"
@@ -441,7 +521,10 @@ export function VenueWebsite({ section, signedIn }: { section: string; signedIn:
           <div className="venue-experience-stage">
             <div className="venue-experience-images" aria-hidden="true">
               {['Wedding', 'Debut', 'Corporate'].map((type, i) => (
-                <div key={type} className={activeExperience === i ? 'is-active' : ''}>
+                <div
+                  key={type}
+                  className={(activeExperience ?? idleExperience) === i ? 'is-active' : ''}
+                >
                   <EventPhoto type={type} />
                 </div>
               ))}
@@ -452,6 +535,7 @@ export function VenueWebsite({ section, signedIn }: { section: string; signedIn:
                 <a
                   href={i === 0 ? '#occasions' : i === 1 ? '#studio' : '#create'}
                   key={word}
+                  className={(activeExperience ?? idleExperience) === i ? 'is-current' : ''}
                   onMouseEnter={() => setActiveExperience(i)}
                   onMouseLeave={() => setActiveExperience(null)}
                   onFocus={() => setActiveExperience(i)}
@@ -701,13 +785,7 @@ export function VenueWebsite({ section, signedIn }: { section: string; signedIn:
             <button
               aria-pressed={reduced}
               onClick={() => {
-                const next = !manualReduced;
-                setManualReduced(next);
-                try {
-                  localStorage.setItem('handa.reduce-motion', String(next));
-                } catch {
-                  /* Preference remains in memory. */
-                }
+                setMotionReduced(!reduced);
               }}
             >
               {reduced ? 'Reduced motion on' : 'Reduce motion'}
