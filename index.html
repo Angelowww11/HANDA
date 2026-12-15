@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#252724" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+      href="./assets/cormorant-garamond-latin-300-normal-Cw-E_7L1.woff2" />
     <link
       rel="preload"
       as="image"
@@ -45,9 +47,26 @@
           sans-serif;
         letter-spacing: 0.24em;
       }
+      .site-boot i {
+        position: absolute;
+        bottom: 28px;
+        left: 5%;
+        width: 90%;
+        height: 1px;
+        background: #e0ceab;
+        transform-origin: left;
+        animation: boot-progress 2s cubic-bezier(.22,.44,.28,1) both;
+      }
+      @keyframes boot-progress {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(.18); }
+      }
       @media (max-width: 767px) {
         html {
           scrollbar-gutter: auto;
+        }
+        .site-boot i {
+          bottom: 22px;
         }
       }
       @media (max-width: 600px) {
@@ -73,14 +92,14 @@
     />
     <link rel="icon" type="image/png" href="./images/albertos-logo.png" />
     <title>Alberto’s Banquet Hall · A place to come together</title>
-    <script type="module" crossorigin src="./assets/index-DRVsLBuh.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BAbqEsq6.css">
+    <script type="module" crossorigin src="./assets/index-iCBZwG_l.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CVhRaJRa.css">
   </head>
   <body>
     <div id="root">
       <div class="site-boot" role="status">
-        <img src="./images/albertos-logo.png" alt="" /><span>MAKE ROOM FOR YOUR MOMENT</span>
+        <img src="./images/albertos-logo.png" alt="" /><span>MAKE ROOM FOR YOUR MOMENT</span><i></i>
       </div>
-    </div>
+    </div>
   </body>
 </html>
