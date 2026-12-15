@@ -18,25 +18,45 @@
       .site-boot {
         position: fixed;
         inset: 0;
-        display: grid;
-        place-content: center;
-        justify-items: center;
-        gap: 22px;
         background: #141815;
         color: #f8f4ea;
-        font:
-          16px Georgia,
-          serif;
-        letter-spacing: 0.08em;
       }
       .site-boot img {
+        position: absolute;
+        left: 50%;
+        top: calc(50% - 166px);
+        translate: -50% 0;
         width: 76px;
         height: 76px;
         border-radius: 50%;
       }
       .site-boot span {
-        font-size: 10px;
-        letter-spacing: 0.2em;
+        position: absolute;
+        top: calc(50% + 126px);
+        left: 0;
+        width: 100%;
+        text-align: center;
+        font:
+          9px 'DM Sans',
+          Arial,
+          sans-serif;
+        letter-spacing: 0.24em;
+      }
+      @media (max-width: 600px) {
+        .site-boot img {
+          top: calc(50% - 145px);
+        }
+        .site-boot span {
+          top: calc(50% + 86px);
+        }
+      }
+      @media (max-height: 600px) and (min-width: 601px) {
+        .site-boot img {
+          top: calc(50% - 116px);
+        }
+        .site-boot span {
+          top: calc(50% + 84px);
+        }
       }
     </style>
     <meta
@@ -45,13 +65,13 @@
     />
     <link rel="icon" type="image/png" href="./images/albertos-logo.png" />
     <title>Alberto’s Banquet Hall · A place to come together</title>
-    <script type="module" crossorigin src="./assets/index-DVQhJTB9.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DAxYGJPD.css">
+    <script type="module" crossorigin src="./assets/index-BZjg75WH.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B3lpe4Im.css">
   </head>
   <body>
     <div id="root">
       <div class="site-boot" role="status">
-        <img src="./images/albertos-logo.png" alt="" /><span>ALBERTO’S BANQUET HALL</span>
+        <img src="./images/albertos-logo.png" alt="" /><span>MAKE ROOM FOR YOUR MOMENT</span>
       </div>
     </div>
   </body>
