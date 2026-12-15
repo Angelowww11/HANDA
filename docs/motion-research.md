@@ -113,13 +113,17 @@ Both runs use the same 1440 × 900 viewport and twenty 500-pixel wheel movements
 
 | Measure | Previous release | Invitation revision |
 | --- | ---: | ---: |
-| Layout operations | 265 | 288 |
-| Style recalculation time | 0.462 seconds | 0.328 seconds |
-| Script time | 0.325 seconds | 0.168 seconds |
-| Main-thread task time | 1.838 seconds | 1.012 seconds |
+| Layout operations | 265 | 293 |
+| Layout time | 0.052 seconds | 0.088 seconds |
+| Style recalculation operations | 1,203 | 913 |
+| Style recalculation time | 0.462 seconds | 0.443 seconds |
+| Script time | 0.325 seconds | 0.238 seconds |
+| Main-thread task time | 1.838 seconds | 1.540 seconds |
 | Sampled frame interval, 95th percentile | 16.8 milliseconds | 16.7 milliseconds |
 | Sampled intervals above 34 milliseconds | 7 | 0 |
 
 These are individual development runs. Background load can vary. The comparison checks that the added line movement does not introduce an obvious scroll regression. It does not guarantee the same frame rate or percentage improvement on another device.
 
 The final loader-clock correction does not affect this deep-linked scroll path. The path bypasses the introduction.
+
+The final header cleanup removes the public reading-progress line. The event-creation step indicator and loading rail remain. Critical HTML also reserves the same scrollbar space as the final stylesheet. A delayed-stylesheet check covers the earlier 7.5px logo-position difference.

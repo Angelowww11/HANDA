@@ -12,6 +12,9 @@
       imagesizes="100vw"
     />
     <style>
+      html {
+        scrollbar-gutter: stable;
+      }
       body {
         margin: 0;
       }
@@ -41,6 +44,11 @@
           Arial,
           sans-serif;
         letter-spacing: 0.24em;
+      }
+      @media (max-width: 767px) {
+        html {
+          scrollbar-gutter: auto;
+        }
       }
       @media (max-width: 600px) {
         .site-boot img {

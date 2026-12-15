@@ -3,7 +3,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 type Section = { element: HTMLElement; start: number; height: number };
 
-/** Cache geometry between layout changes. Scroll frames only write small local surfaces. */
+/** Cache geometry between layout changes. Scroll frames update the header only when needed. */
 export function useVenueScrollState(
   root: RefObject<HTMLDivElement | null>,
   scrollTo: (top: number, immediate?: boolean) => void,
@@ -13,14 +13,12 @@ export function useVenueScrollState(
     const host = root.current;
     if (!host) return;
     const header = host.querySelector<HTMLElement>('.venue-header');
-    const progress = host.querySelector<HTMLElement>('.venue-reading-progress');
     let frame = 0,
       resizeTimer = 0,
       measuredWidth = innerWidth;
     let sections: Section[] = [],
       images: { start: number; end: number }[] = [];
-    let documentRange = 1,
-      heroEnd = innerHeight,
+    let heroEnd = innerHeight,
       lastTheme = '',
       lastFill = '';
     let anchor: { element: HTMLElement; progress: number } | undefined;
@@ -31,8 +29,6 @@ export function useVenueScrollState(
       const solid = y > heroEnd - 90;
       if (header?.hasAttribute('data-solid') !== solid)
         header?.toggleAttribute('data-solid', solid);
-      if (progress)
-        progress.style.transform = `scaleX(${Math.min(1, Math.max(0, y / documentRange))})`;
       const image = images.some((area) => y + 38 >= area.start && y + 38 < area.end);
       const theme = image ? 'image' : 'paper';
       if (header && theme !== lastTheme) {
@@ -70,7 +66,6 @@ export function useVenueScrollState(
         return { start: y + rect.top, end: y + rect.bottom };
       });
       heroEnd = sections[0]?.height ?? innerHeight;
-      documentRange = Math.max(1, document.documentElement.scrollHeight - innerHeight);
       update();
     };
     const queue = () => {

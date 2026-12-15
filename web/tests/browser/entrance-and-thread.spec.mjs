@@ -17,6 +17,10 @@ for (const viewport of [
       await heldModule;
       await route.continue();
     });
+    await page.route('**/assets/index-*.css', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await route.continue();
+    });
     try {
       await page.goto('./', { waitUntil: 'commit' });
       const bootLogo = page.locator('.site-boot img');

@@ -51,7 +51,7 @@ flowchart LR
 - `SiteApp.tsx` separates public routes from workspace routes. It loads the workspace only when needed.
 - `public/VenueWebsite.tsx` contains the venue information, gallery, contact form, and public navigation.
 - `public/useVenueMotion.ts` owns the public scroll scenes. It cleans up pins before the workspace opens.
-- `public/useVenueScrollState.ts` caches section geometry and updates the header and reading progress.
+- `public/useVenueScrollState.ts` caches section geometry, updates the header, and restores the visible section after resizing.
 - `public/ExperienceScene.tsx` owns experience selection and the visible image cycle.
 - `services/auth.ts` defines the authentication boundary. Its current adapter saves a temporary demo session in session storage.
 - `services/enquiries.ts` saves and restores a local enquiry draft. Its future submission interface has no connected adapter.
@@ -88,7 +88,7 @@ This paragraph uses normal English for the reference comparison. BeeVrac’s hom
 | --- | --- |
 | `public/IntroSequence.tsx` | Decoded-image gate, homepage invitation, counter, skip button, and overlapping photograph handover |
 | `public/useVenueMotion.ts` | Scroll scenes, anniversary count, path drawing, card reveals, and section colors |
-| `public/useVenueScrollState.ts` | Cached section geometry, header theme, local reading progress, and resize restoration |
+| `public/useVenueScrollState.ts` | Cached section geometry, header theme, and resize restoration |
 | `public/ExperienceScene.tsx` | Local experience selection, hover or focus response, and a 4.8-second image cycle |
 | `public/VenueWebsite.tsx` | Public content, accessible navigation, enquiry draft, and gallery dialog |
 | `public/ExperienceImages.tsx` | Three fixed opacity layers, an opaque backing photograph, and continuous interrupted blends |
@@ -131,7 +131,7 @@ The experience section uses a timed entrance. Its links appear when the section 
 
 One tween controls each anniversary card’s position and angle. A separate opacity entrance does not change that position. The moving thread and text band continue while the section remains visible.
 
-Paper sections share a separate fixed background surface. Their color changes continue across section boundaries. The animation changes that surface directly. It does not update an inherited variable across the whole website. The fixed header includes a thin reading progress line.
+Paper sections share a separate fixed background surface. Their color changes continue across section boundaries. The animation changes that surface directly. It does not update an inherited variable across the whole website. The header has no reading-progress line. The event-creation step indicator remains visible.
 
 Direct section links wait for the fonts and pin spacing. A width change records the visible section and its relative position. After the layout refresh, the website restores that section. A later deliberate navigation takes priority.
 
@@ -149,7 +149,7 @@ The desktop navigation retracts behind a visible Menu control. Hover or keyboard
 
 The Menu control handles its own pointer entry. It opens when the pointer moves within an already hovered header. The regression covers this case after Escape closes the navigation.
 
-The fixed header keeps the same position and height across sections. Its text and surface colors change through CSS transitions. Section geometry updates after layout refreshes. Scroll frames update only the local progress element and necessary header state.
+The fixed header keeps the same position and height across sections. Its text and surface colors change through CSS transitions. Section geometry updates after layout refreshes. Scroll frames update only necessary header state.
 
 The journal cards have staggered entrances. Their photographs respond to the pointer. Their captions remain still. The shared route curtain includes the venue photograph between the public website, sign-in, and planning workspace.
 

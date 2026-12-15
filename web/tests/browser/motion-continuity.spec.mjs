@@ -116,6 +116,7 @@ test('desktop navigation opens on hover, retracts, and remains available from th
   await page.goto('./#venue');
   const reveal = page.getByRole('button', { name: 'Show website navigation' });
   const nav = page.locator('.venue-desktop-nav');
+  await expect(page.locator('.venue-reading-progress')).toHaveCount(0);
   await expect(page.locator('.venue-header')).toHaveAttribute('data-theme', 'paper');
   await expect(nav).toHaveAttribute('inert', '');
   // Moving within the header must work without another entry into its outer boundary.

@@ -228,7 +228,6 @@ export function VenueWebsite({
           }
         }}
       >
-        <div className="venue-reading-progress" aria-hidden="true" />
         <a
           className="venue-brand"
           href="#home"

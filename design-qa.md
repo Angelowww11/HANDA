@@ -21,6 +21,8 @@ The reviewed prototype has no remaining actionable P0, P1, or P2 findings. The e
 | --- | --- | --- |
 | The session flag suppresses the loader after the first visit. | Play the invitation on a fresh homepage document. | Returning users can see the intended entrance. |
 | The startup logo changes position when React starts. | Match its coordinates at three viewport sizes. | The original logo no longer jumps. |
+| The initial HTML and final stylesheet reserve different scrollbar space. | Use the same critical layout rules before styles arrive. | The delayed-stylesheet check removes a 7.5px logo-position difference. |
+| The header progress line remains when navigation retracts. | Remove the public reading-progress line and its scroll updates. | The creation step indicator remains; the header no longer leaves a line. |
 | The line finishes drawing and then appears static. | Morph one shared path and move two ink segments while visible. | The thread has continuous, connected movement. |
 | `ExperienceImages.tsx` forces interrupted wipes to full coverage. | Continue the current opacity across four fixed layers. | Rapid selections keep a continuous photograph blend. |
 | `IntroSequence.tsx` updates an inherited progress variable each frame. | Update the rail and path directly. | Smaller updates avoid unnecessary inherited style work. |
