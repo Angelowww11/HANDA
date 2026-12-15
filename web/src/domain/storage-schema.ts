@@ -1,29 +1,50 @@
 import { z } from 'zod';
 import { catalog } from './catalog';
-import { finishes } from './catalog';
+import { finishes, isDiningTable, itemById } from './catalog';
 const finishNames = Object.keys(finishes) as [keyof typeof finishes, ...(keyof typeof finishes)[]];
 const positive = z.number().finite().nonnegative();
-const placement = z.object({
-  id: z.string().min(1),
-  itemId: z.string().refine((id) => catalog.some((i) => i.id === id)),
-  x: z.number().finite(),
-  y: z.number().finite(),
-  rotation: z.number().finite(),
-  customColor: z
-    .string()
-    .regex(/^#[0-9a-f]{6}$/i)
-    .optional(),
-  chairColor: z
-    .string()
-    .regex(/^#[0-9a-f]{6}$/i)
-    .optional(),
-  cushionColor: z
-    .string()
-    .regex(/^#[0-9a-f]{6}$/i)
-    .optional(),
-  finish: z.enum(finishNames).optional(),
-  legacyFootprint: z.boolean().optional(),
-});
+const placement = z
+  .object({
+    id: z.string().min(1),
+    itemId: z.string().refine((id) => catalog.some((i) => i.id === id)),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    rotation: z.number().finite(),
+    customColor: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/i)
+      .optional(),
+    chairColor: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/i)
+      .optional(),
+    cushionColor: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/i)
+      .optional(),
+    chairCount: z.number().int().min(0).max(10).optional(),
+    tableNumber: z.number().int().min(1).max(9999).optional(),
+    finish: z.enum(finishNames).optional(),
+    legacyFootprint: z.boolean().optional(),
+  })
+  .refine(
+    (p) =>
+      p.chairCount === undefined ||
+      (isDiningTable(p.itemId) && p.chairCount <= itemById(p.itemId).seats),
+    { message: 'The chair count exceeds the table capacity.' },
+  )
+  .refine((p) => p.tableNumber === undefined || isDiningTable(p.itemId), {
+    message: 'Only dining tables have table numbers.',
+  });
+const placements = z.array(placement).refine(
+  (items) => {
+    const numbers = items.flatMap((item) =>
+      item.tableNumber === undefined ? [] : [item.tableNumber],
+    );
+    return new Set(numbers).size === numbers.length;
+  },
+  { message: 'Each table needs a different table number.' },
+);
 const zones = z
   .array(
     z.object({
@@ -40,7 +61,7 @@ const snapshot = z.object({
   version: z.number().int().positive(),
   width: z.number().positive(),
   height: z.number().positive(),
-  placements: z.array(placement),
+  placements: placements,
   zones,
 });
 const costs = z.object({ materials: positive, labor: positive, transport: positive });
@@ -85,7 +106,7 @@ const agreement = z.object({
     version: z.number().int().positive(),
     width: z.number().positive(),
     height: z.number().positive(),
-    placements: z.array(placement),
+    placements: placements,
     zones,
   }),
   ownerSigned: z.boolean(),
@@ -104,7 +125,7 @@ const event = z.object({
         baseVersion: z.number().int().positive(),
         itemId: z.string().refine((id) => catalog.some((i) => i.id === id)),
         quantity: z.number().int().positive(),
-        placements: z.array(placement),
+        placements: placements,
         price: positive,
         discount: positive,
         labor: positive,
@@ -153,7 +174,7 @@ const event = z.object({
     .object({
       date: z.iso.date(),
       status: z.enum(['Verified', 'Disputed', 'Pending']),
-      actual: z.array(placement),
+      actual: placements,
       evidence: z.string(),
       cause: z.string(),
       extraCost: z.number().finite().optional(),
@@ -171,7 +192,7 @@ const event = z.object({
       }),
     )
     .optional(),
-  placements: z.array(placement),
+  placements: placements,
   designVersion: z.number().int().positive(),
   quote: quote.optional(),
   agreement: agreement.optional(),
@@ -182,14 +203,14 @@ const event = z.object({
       baseVersion: z.number().int().positive(),
       itemId: z.string().refine((id) => catalog.some((i) => i.id === id)),
       quantity: z.number().int().positive(),
-      placements: z.array(placement),
+      placements: placements,
       reason: z.string(),
       initiator: z.enum(['customer', 'owner']),
       reviewedReason: z.string(),
       status: z.enum(['pending', 'approved', 'accepted', 'declined']),
       delta: z.number().finite(),
       requestedOn: z.iso.date().optional(),
-      changedPlacements: z.array(placement).optional(),
+      changedPlacements: placements.optional(),
       exception: z.string().optional(),
       action: z.enum(['Add', 'Remove']).optional(),
       createdAt: z.string(),

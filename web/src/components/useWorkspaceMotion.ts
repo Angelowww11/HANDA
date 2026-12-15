@@ -1,74 +1,81 @@
-import { useEffect, type RefObject } from 'react';
+import { useLayoutEffect, type RefObject } from 'react';
 import { useMotionPreference } from '../services/motionPreference';
+import { motionEase } from '../services/motionTokens';
 
-/** Reveal newly mounted content. Never transform a canvas or its measuring frame. */
+/** A curtain carries its content. Only independent photograph changes receive a short fade. */
 export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: string) {
   const reduced = useMotionPreference();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const host = root.current;
     if (!host || reduced) return;
     const seen = new WeakSet<Element>();
     const animations = new Set<Animation>();
-    const waiting = new Set<HTMLElement>();
-    const timers = new Set<number>();
-    const reveal = (element: HTMLElement, index: number) => {
-      // Let the page curtain open before its content entrance starts.
-      const timer = window.setTimeout(() => {
-        timers.delete(timer);
-        if (!element.isConnected) return;
-        const animation = element.animate([{ opacity: 0.12 }, { opacity: 1 }], {
-          duration: 520,
-          delay: Math.min(index, 5) * 55,
-          easing: 'cubic-bezier(.16,1,.3,1)',
-          fill: 'backwards',
-        });
-        animations.add(animation);
-        void animation.finished.then(
-          () => animations.delete(animation),
-          () => animations.delete(animation),
-        );
-      }, 90);
-      timers.add(timer);
+    const prepared = new Map<HTMLElement, string>();
+    let frame = 0;
+    const restore = (element: HTMLElement) => {
+      const opacity = prepared.get(element);
+      if (opacity === undefined) return;
+      element.style.opacity = opacity;
+      prepared.delete(element);
     };
-    const startWaiting = () => {
-      [...waiting].forEach((element, i) => reveal(element, i));
-      waiting.clear();
-    };
-    document.addEventListener('handa:motion-enter', startWaiting);
-    document.addEventListener('handa:motion-settled', startWaiting);
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry, index) => {
+        entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
           observer.unobserve(entry.target);
           const element = entry.target as HTMLElement;
-          if (document.querySelector('.motion-curtain')) waiting.add(element);
-          else reveal(element, index);
+          // Never start a second entrance after a page or panel has already opened.
+          if (document.querySelector('.motion-curtain') || document.hidden) {
+            restore(element);
+            return;
+          }
+          const animation = element.animate([{ opacity: 0.35 }, { opacity: 1 }], {
+            duration: 240,
+            easing: motionEase.out,
+            fill: 'both',
+          });
+          animations.add(animation);
+          const finish = () => {
+            restore(element);
+            animations.delete(animation);
+            animation.cancel();
+          };
+          void animation.finished.then(finish, finish);
         });
       },
       { threshold: 0.08 },
     );
     const scan = () => {
+      frame = 0;
+      const carried = !!document.querySelector('.motion-curtain');
       host
         .querySelectorAll(
-          '.page-heading, .create-intro-copy, .celebration, .event-row, .product-card, .metric-grid > *, .rule-card, .next-steps, .concierge-note, .report-panel, .quote-paper, .agreement-paper, .review-panel, .ledger, .empty',
+          '.hero-photo, .celebration .event-photo, .event-row .event-photo, .create-photo-strip .event-photo, .event-preview-photo .event-photo, .event-preview-photo > img',
         )
         .forEach((element) => {
           if (seen.has(element) || element.closest('[hidden]')) return;
           seen.add(element);
+          if (carried) return;
+          const photograph = element as HTMLElement;
+          prepared.set(photograph, photograph.style.opacity);
+          photograph.style.opacity = '0.35';
           observer.observe(element);
         });
     };
     scan();
-    const mutations = new MutationObserver(scan);
+    const mutations = new MutationObserver((records) => {
+      // Text edits do not need another image scan.
+      if (!records.some((record) => [...record.addedNodes].some((node) => node instanceof Element)))
+        return;
+      if (!frame) frame = requestAnimationFrame(scan);
+    });
     mutations.observe(host, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
       mutations.disconnect();
-      document.removeEventListener('handa:motion-enter', startWaiting);
-      document.removeEventListener('handa:motion-settled', startWaiting);
-      timers.forEach(clearTimeout);
+      cancelAnimationFrame(frame);
       animations.forEach((animation) => animation.cancel());
+      [...prepared.keys()].forEach(restore);
     };
   }, [root, route, reduced]);
 }

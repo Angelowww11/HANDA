@@ -1,0 +1,110 @@
+/* A flat, pointer-anchored editing sheet with its own visible scrollport. */
+.canvas-context-menu {
+  width: min(304px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #8d9a87 #f1f2eb;
+  scrollbar-gutter: stable;
+  padding: 0 14px 14px;
+  border: 1px solid #a3b195;
+  border-radius: 7px;
+  animation: planner-editor-enter 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.canvas-context-menu::-webkit-scrollbar {
+  width: 8px;
+}
+.canvas-context-menu::-webkit-scrollbar-thumb {
+  background: #8d9a87;
+  border: 2px solid #fdfcf8;
+  border-radius: 5px;
+}
+.canvas-context-menu .context-menu-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding: 14px 0 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #d7ddd1;
+  background: #fdfcf8;
+}
+.context-menu-heading small {
+  display: block;
+  color: #58684f;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.context-menu-heading strong {
+  display: block;
+  font: 500 24px/1 var(--serif);
+}
+.context-menu-heading > button {
+  margin-left: auto;
+  flex: 0 0 30px;
+  min-height: 30px;
+  font-size: 25px;
+  line-height: 1;
+  border: 1px solid #d7ddd1;
+  border-radius: 50%;
+}
+.table-placement-controls {
+  margin: 14px 0;
+}
+.table-editor-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.table-editor-fields label {
+  font-size: 11px;
+}
+.table-editor-fields input {
+  padding: 9px 10px;
+  min-height: 40px;
+  font-size: 14px;
+  background: #fffefa;
+}
+.table-editor-fields input[aria-invalid='true'] {
+  border-color: #8a352f;
+}
+.table-placement-controls .table-capacity-note,
+.table-placement-controls .table-rate-note {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #68725f;
+  margin-top: 8px;
+}
+.table-placement-controls .table-editor-error {
+  margin-top: 8px;
+  color: #8a352f;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.selection-sheet .table-placement-controls {
+  padding: 16px;
+  background: #edf0e7;
+  margin-bottom: 18px;
+}
+@keyframes planner-editor-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvas-context-menu {
+    animation: none;
+  }
+}

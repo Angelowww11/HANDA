@@ -1,4 +1,11 @@
-import { materialList, itemById, hasChairs, chairDescription } from '../domain/catalog';
+import {
+  materialList,
+  itemById,
+  hasChairs,
+  chairDescription,
+  placementSeats,
+  withTableNumbers,
+} from '../domain/catalog';
 import { roomZones } from '../domain/geometry';
 import { paintFurniture } from '../components/furniture-art';
 import type { EventRecord, Quote } from '../domain/types';
@@ -54,6 +61,7 @@ export async function downloadQuote(e: EventRecord, q: Quote, title = 'Sample qu
       (a) => a?.quote.version === q.version && a.design.version === q.designVersion,
     )?.design;
   if (snapshot) {
+    const numbered = withTableNumbers(snapshot.placements);
     page = pdf.addPage([595, 842]);
     y = 790;
     line('Measured design sheet', 20);
@@ -72,7 +80,7 @@ export async function downloadQuote(e: EventRecord, q: Quote, title = 'Sample qu
         g.fillStyle = '#dedfce';
         g.fillRect(z.x, z.y, z.width, z.height);
       }
-      for (const p of snapshot.placements) {
+      for (const p of numbered) {
         g.save();
         g.translate(p.x, p.y);
         g.rotate((p.rotation * Math.PI) / 180);
@@ -88,12 +96,13 @@ export async function downloadQuote(e: EventRecord, q: Quote, title = 'Sample qu
     line('Material quantities', 15);
     for (const [name, n] of materialList(snapshot.placements)) line(n + ' x ' + name, 10);
     line('Placement schedule (metres from upper left)', 14);
-    for (const p of snapshot.placements)
+    for (const p of numbered)
       line(
-        itemById(p.itemId).name +
+        (p.tableNumber !== undefined ? 'Table ' + p.tableNumber + ' | ' : '') +
+          itemById(p.itemId).name +
           ' | ' +
           (p.customColor ? 'Custom ' + p.customColor : (p.finish ?? 'Standard')) +
-          (hasChairs(p.itemId) ? ' / ' + chairDescription(p) : '') +
+          (hasChairs(p.itemId) ? ' / ' + placementSeats(p) + ' x ' + chairDescription(p) : '') +
           ' | X ' +
           p.x.toFixed(2) +
           ' / Y ' +

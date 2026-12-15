@@ -1,4 +1,4 @@
-import { catalog, itemById } from './catalog';
+import { catalog, isDiningTable, itemById } from './catalog';
 import { findSpace, layoutIssues } from './geometry';
 import { quoteLines, totalLines, seatCount } from './engine';
 import type { EventRecord, Placement } from './types';
@@ -43,10 +43,19 @@ export function addToPlan(
   items: string[],
   finish?: Placement['finish'],
   rotation = 0,
+  appearance: Pick<Placement, 'chairCount' | 'chairColor' | 'cushionColor' | 'customColor'> = {},
 ) {
   const next = [...base];
   for (const id of items) {
     if (!catalog.some((i) => i.id === id)) throw Error('Choose an item from the catalog.');
+    if (
+      appearance.chairCount !== undefined &&
+      (!isDiningTable(id) ||
+        !Number.isInteger(appearance.chairCount) ||
+        appearance.chairCount < 0 ||
+        appearance.chairCount > itemById(id).seats)
+    )
+      throw Error('Choose a whole-number chair count within the table capacity.');
     if (next.filter((p) => p.itemId === id).length >= demoStock[id])
       throw Error('The requested quantity exceeds the sample stock.');
     const p = findSpace(next, id, e.width, e.height, e.zones, rotation);
@@ -56,7 +65,7 @@ export function addToPlan(
           itemById(id).name.toLowerCase() +
           '. Move items or reduce the quantity.',
       );
-    next.push(finish ? { ...p, finish } : p);
+    next.push({ ...p, ...(finish ? { finish } : {}), ...appearance });
   }
   const shortages = stockShortages(next);
   if (shortages.length) throw Error('Sample inventory needs review. ' + shortages.join(', '));

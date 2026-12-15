@@ -10,6 +10,8 @@ export type Placement = {
   customColor?: string;
   chairColor?: string;
   cushionColor?: string;
+  chairCount?: number;
+  tableNumber?: number;
   finish?:
     | 'Ivory'
     | 'Sage'

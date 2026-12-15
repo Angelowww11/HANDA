@@ -20,7 +20,16 @@ import {
   MousePointer2,
 } from 'lucide-react';
 import { venueName } from '../domain/venue';
-import { catalog, finishes, hasFabric, hasChairs, itemById, materialList } from '../domain/catalog';
+import {
+  catalog,
+  finishes,
+  hasFabric,
+  hasChairs,
+  isDiningTable,
+  itemById,
+  materialList,
+  withTableNumbers,
+} from '../domain/catalog';
 import { layoutIssues, money, quoteLines, seatCount, totalLines } from '../domain/engine';
 import { normalizeAngle, snapValue } from '../domain/geometry';
 import { sampleIdeas, type SampleIdea } from '../domain/inspiration';
@@ -33,6 +42,7 @@ import { eventLines } from '../domain/engine';
 import { Modal } from './ui';
 import { ColorInput } from './ColorPaletteEditor';
 import { ChairColorControls, type ChairStyle } from './ChairColorControls';
+import { TablePlacementControls } from './TablePlacementControls';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
 
 type Props = {
@@ -90,7 +100,7 @@ export default function FloorPlanner({
   notify,
 }: Props) {
   const [past, setPast] = useState<Placement[][]>([]),
-    [placements, setPlacements] = useState(event.placements),
+    [placements, setPlacements] = useState(() => withTableNumbers(event.placements)),
     [future, setFuture] = useState<Placement[][]>([]);
   const [selected, setSelected] = useState<string | null>(null),
     current = placements.find((p) => p.id === selected);
@@ -118,7 +128,7 @@ export default function FloorPlanner({
   useEffect(() => {
     if (event.designVersion !== priorVersion.current) {
       priorVersion.current = event.designVersion;
-      setPlacements(event.placements);
+      setPlacements(withTableNumbers(event.placements));
       setPast([]);
       setFuture([]);
       setSelected(null);
@@ -128,7 +138,7 @@ export default function FloorPlanner({
     if (catalogRequest && !locked)
       setKiosk({ id: catalogRequest.id, finish: catalogRequest.finish });
   }, [catalogRequest, locked]);
-  const dirty = JSON.stringify(placements) !== JSON.stringify(event.placements);
+  const dirty = !locked && JSON.stringify(placements) !== JSON.stringify(event.placements);
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => {
@@ -172,14 +182,15 @@ export default function FloorPlanner({
     rotation = 0,
     customColor?: string,
     chairStyle?: ChairStyle,
+    chairCount?: number,
   ) {
     if (locked) return 'This agreement is confirmed. Request an addition in Agreements.';
     try {
-      const next = addToPlan(event, placements, Array(n).fill(id), finish, rotation).map((p, i) =>
-        i >= placements.length
-          ? { ...p, ...(customColor ? { customColor } : {}), ...chairStyle }
-          : p,
-      );
+      const next = addToPlan(event, placements, Array(n).fill(id), finish, rotation, {
+        ...(customColor ? { customColor } : {}),
+        ...chairStyle,
+        ...(chairCount !== undefined ? { chairCount } : {}),
+      });
       commit(next);
       setSelected(next[next.length - 1].id);
       setKiosk(null);
@@ -450,6 +461,7 @@ export default function FloorPlanner({
                   placement.rotation,
                   placement.customColor,
                   { chairColor: placement.chairColor, cushionColor: placement.cushionColor },
+                  placement.chairCount,
                 );
                 if (message) notify(message);
               }}
@@ -526,7 +538,10 @@ export default function FloorPlanner({
               <div className="section-heading">
                 <div>
                   <small>Selected item</small>
-                  <h3>{itemById(current.itemId).name}</h3>
+                  <h3>
+                    {current.tableNumber !== undefined ? `Table ${current.tableNumber} · ` : ''}
+                    {itemById(current.itemId).name}
+                  </h3>
                 </div>
                 <button className="text-button" onClick={() => setSelected(null)}>
                   Deselect
@@ -537,6 +552,13 @@ export default function FloorPlanner({
                 {current.legacyFootprint ? ' · Saved legacy footprint' : ''}
               </p>
               <fieldset disabled={locked}>
+                {isDiningTable(current.itemId) && (
+                  <TablePlacementControls
+                    placement={current}
+                    placements={placements}
+                    onChange={(patch) => change(current.id, patch)}
+                  />
+                )}
                 <div className="selection-tools">
                   <button
                     className="button small secondary"
@@ -557,6 +579,7 @@ export default function FloorPlanner({
                         current.rotation,
                         current.customColor,
                         { chairColor: current.chairColor, cushionColor: current.cushionColor },
+                        current.chairCount,
                       );
                       if (msg) notify(msg);
                     }}
@@ -717,7 +740,8 @@ export default function FloorPlanner({
                       : i === placements.length - 1
                         ? 'Back'
                         : `Layer ${placements.length - i}`}{' '}
-                    · {itemById(p.itemId).name}
+                    · {p.tableNumber !== undefined ? `Table ${p.tableNumber} · ` : ''}
+                    {itemById(p.itemId).name}
                   </span>
                   <small>
                     {distanceText(p.x, unit)}, {distanceText(p.y, unit)} · {p.rotation}°

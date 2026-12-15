@@ -26,6 +26,34 @@ export const chairPresets = [
   { name: 'Walnut', frame: '#73543d', cushion: '#e6d4b6' },
 ] as const;
 export const hasChairs = (id: string) => ['round-set', 'long-set', 'chair'].includes(id);
+export const isDiningTable = (id: string) => ['round-set', 'long-set'].includes(id);
+export function placementSeats(p: Pick<Placement, 'itemId' | 'chairCount'>) {
+  const maximum = catalog.find((item) => item.id === p.itemId)?.seats ?? 0;
+  return isDiningTable(p.itemId) && p.chairCount !== undefined
+    ? Math.max(0, Math.min(maximum, Number.isFinite(p.chairCount) ? Math.floor(p.chairCount) : 0))
+    : maximum;
+}
+/** Give legacy tables stable display numbers without altering their saved snapshots. */
+export function withTableNumbers(placements: Placement[]): Placement[] {
+  const used = new Set(
+    placements
+      .filter((p) => isDiningTable(p.itemId) && p.tableNumber !== undefined)
+      .map((p) => p.tableNumber!),
+  );
+  let next = 1;
+  return placements.map((p) => {
+    if (!isDiningTable(p.itemId) || p.tableNumber !== undefined) return p;
+    while (used.has(next)) next++;
+    used.add(next);
+    return { ...p, tableNumber: next++ };
+  });
+}
+export function nextTableNumber(placements: Placement[]) {
+  const used = new Set(withTableNumbers(placements).map((p) => p.tableNumber));
+  let next = 1;
+  while (used.has(next)) next++;
+  return next;
+}
 export function chairDescription(p: Pick<Placement, 'chairColor' | 'cushionColor'>) {
   const preset = chairPresets.find((c) => c.frame === (p.chairColor ?? chairPresets[0].frame));
   const name = preset?.name ?? `Custom ${p.chairColor}`;
@@ -257,13 +285,13 @@ export function itemMaterials(p: Placement): [string, number][] {
     case 'round-set':
       return [
         ['72-inch round table', 1],
-        [chairDescription(p), 10],
+        [chairDescription(p), placementSeats(p)],
         [finish + ' round linen · 132 in', 1],
       ];
     case 'long-set':
       return [
         ['96 × 30 in banquet table', 1],
-        [chairDescription(p), 8],
+        [chairDescription(p), placementSeats(p)],
         [finish + ' linen · 90 × 156 in', 1],
       ];
     case 'chair':
@@ -305,7 +333,7 @@ export function materialList(placements: Placement[]) {
   const totals = new Map<string, number>();
   for (const p of placements)
     for (const [name, n] of itemMaterials(p)) totals.set(name, (totals.get(name) ?? 0) + n);
-  return [...totals].sort(([a], [b]) => a.localeCompare(b));
+  return [...totals].filter(([, n]) => n > 0).sort(([a], [b]) => a.localeCompare(b));
 }
 export const materialGuides = [
   {

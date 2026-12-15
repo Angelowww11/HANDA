@@ -1,4 +1,4 @@
-import { itemById } from './catalog';
+import { isDiningTable, itemById, nextTableNumber } from './catalog';
 import type { Placement, RoomZone } from './types';
 
 export const normalizeAngle = (degrees: number) => ((degrees % 360) + 360) % 360;
@@ -117,6 +117,29 @@ export function layoutIssues(
   }));
   const shapes = placements.map(body),
     issues = new Set<string>();
+  const numbers = new Set<number>();
+  for (const placement of placements) {
+    if (
+      placement.chairCount !== undefined &&
+      (!isDiningTable(placement.itemId) ||
+        !Number.isInteger(placement.chairCount) ||
+        placement.chairCount < 0 ||
+        placement.chairCount > itemById(placement.itemId).seats)
+    )
+      issues.add('Choose a whole-number chair count within the table capacity.');
+    if (placement.tableNumber !== undefined) {
+      if (
+        !isDiningTable(placement.itemId) ||
+        !Number.isInteger(placement.tableNumber) ||
+        placement.tableNumber < 1 ||
+        placement.tableNumber > 9999
+      )
+        issues.add('Choose a table number from 1 to 9999.');
+      else if (numbers.has(placement.tableNumber))
+        issues.add('Each table needs a different table number.');
+      numbers.add(placement.tableNumber);
+    }
+  }
   shapes.forEach((b, i) => {
     const name = itemById(placements[i].itemId).name,
       issue = locationIssue(b, width, height, obstacles);
@@ -137,7 +160,14 @@ export function findSpace(
 ): Placement | null {
   const occupied = placements.map(body),
     obstacles = roomZones(width, height, zones).map((z) => ({ name: z.name, area: zoneBody(z) }));
-  const p = { id: crypto.randomUUID(), itemId, rotation, x: 0, y: 0 },
+  const p: Placement = {
+      id: crypto.randomUUID(),
+      itemId,
+      rotation,
+      x: 0,
+      y: 0,
+      ...(isDiningTable(itemId) ? { tableNumber: nextTableNumber(placements) } : {}),
+    },
     candidate = body(p);
   const seating = itemById(itemId).seats > 1;
   // Leave a working gap if possible. The exact fit pass still accepts a valid compact arrangement.

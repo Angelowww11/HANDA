@@ -8,10 +8,11 @@ const demo = async (page) =>
     );
   });
 
-test('dark entrance shows progress, can be skipped, and plays once per session', async ({
+test('the homepage entrance replays on a fresh document and stays complete during navigation', async ({
   page,
 }) => {
-  await page.goto('./');
+  await page.addInitScript(() => sessionStorage.setItem('handa.intro-seen', 'true'));
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
   const intro = page.getByRole('dialog', { name: 'Welcome to Alberto’s' });
   await expect(intro).toBeVisible();
   expect(await intro.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
@@ -21,21 +22,38 @@ test('dark entrance shows progress, can be skipped, and plays once per session',
   await expect
     .poll(() =>
       page
-        .locator('.venue-intro')
-        .evaluate((el) => Number(el.style.getPropertyValue('--intro-progress'))),
+        .locator('.venue-intro-rail > i')
+        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11),
     )
     .toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Skip introduction' }).click();
   await expect(intro).toHaveCount(0);
   await expect(page.locator('#site-stage')).not.toHaveAttribute('inert', '');
-  await page.reload();
+  await page.getByRole('link', { name: /explore the venue/i }).click();
+  await expect(page).toHaveURL(/#venue$/);
+  await expect(intro).toHaveCount(0);
+  await page.evaluate(() => {
+    location.hash = 'home';
+  });
+  await expect(page).toHaveURL(/#home$/);
+  await expect(intro).toHaveCount(0);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(intro).toBeVisible();
+  await page.getByRole('button', { name: 'Skip introduction' }).click();
   await expect(intro).toHaveCount(0);
 });
 
 test('15-year counter, drawn thread, color changes, and idle motion work together', async ({
   page,
 }) => {
+  await page.addInitScript(() => localStorage.setItem('handa.reduce-motion', 'true'));
   await page.goto('./#venue');
+  await expect(page.locator('html')).not.toHaveAttribute('data-reduced-motion', '');
+  await expect(
+    page.getByRole('button', {
+      name: /Pause animations|Resume animations|Reduce motion|Reduced motion on/,
+    }),
+  ).toHaveCount(0);
   const count = page.locator('[data-years-count]');
   await expect(count).toHaveText('0');
   const section = page.locator('.venue-heritage');
@@ -69,14 +87,24 @@ test('15-year counter, drawn thread, color changes, and idle motion work togethe
       page.locator('.thread-traveller').evaluate((el) => getComputedStyle(el).strokeDashoffset),
     )
     .not.toBe(offset);
-  await page.getByRole('button', { name: 'Pause animations' }).click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', '');
-  expect(
-    await page.evaluate(() => document.getAnimations().some((a) => a.playState === 'running')),
-  ).toBe(false);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document
+          .getAnimations()
+          .some((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity),
+      ),
+    )
+    .toBe(false);
   await expect(count).toHaveText('15');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Resume animations' })).toBeVisible();
+  await expect(
+    page.getByRole('button', {
+      name: /Pause animations|Resume animations|Reduce motion|Reduced motion on/,
+    }),
+  ).toHaveCount(0);
   await expect(page.locator('.pin-spacer')).toHaveCount(0);
 });
 

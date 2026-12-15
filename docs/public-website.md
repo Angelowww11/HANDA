@@ -27,7 +27,7 @@ GSAP recommends animating children of a pinned scene and cleaning up animations 
 
 The animation implementation uses transforms, opacity, and clip masks. It avoids React state updates on each scroll frame. The header uses a passive scroll listener with one pending animation frame. [Animation performance guidance](https://web.dev/articles/animations-guide).
 
-The reduced-motion mode removes pinning and spatial movement. Every occasion remains available in normal document order. A persistent footer control also requests reduced motion for workspace transitions. [Accessible motion guidance](https://web.dev/learn/accessibility/motion).
+The operating system reduced-motion preference removes pinning and spatial movement. Every occasion remains available in normal document order. The website has no floating or footer motion control. It ignores the earlier saved manual pause flag. [Accessible motion guidance](https://web.dev/learn/accessibility/motion).
 
 The booking form retains six named steps, a progress indicator, editable completed steps, and validation. The page title includes the current step. A solid curtain covers each panel before its content changes. The live text and canvas stay still. [W3C multi-page form guidance](https://www.w3.org/WAI/tutorials/forms/multi-page/).
 
@@ -78,7 +78,7 @@ The current website does not send enquiries, accept live reservations, process p
 
 The user confirmed that Alberto’s has operated for 15 years. The anniversary section counts from zero to 15 when it enters view.
 
-The opening sequence shows the original logo, a photograph, a progress rail, and a counter. It waits for decoded photographs and the fonts. Its minimum display time is 1.6 seconds. The photograph then brightens as the loader crossfades into the homepage. The automatic crossfade takes 1,100 milliseconds. The skip crossfade takes 680 milliseconds. The skip button still waits for the photographs. The sequence plays once per browser session. Reduced motion removes it.
+The opening sequence shows the original logo, a photograph, a progress rail, and a counter. It waits for decoded photographs and the fonts. Its minimum display time is 2.2 seconds. Two invitation panels reveal the photograph as the homepage appears. The automatic handover takes 1,350 milliseconds. The skip handover takes 900 milliseconds. The skip button still waits for the photographs. The sequence plays on each fresh homepage document. Internal navigation does not replay it. Direct section and workspace links bypass it. The operating system reduced-motion preference also bypasses it.
 
 This paragraph uses normal English for the reference comparison. BeeVrac’s homepage and inner pages use looping paths, moving text bands, image masks, and layered cards. Alberto’s adapts those behaviors with a thin celebration thread, moving occasion names, photographic cards, and muted venue colors. Capezzone’s dark entrance and large photographic scenes remain the other motion reference. The implementation preserves Alberto’s typography and branding; it does not copy either company’s identity or imagery. [BeeVrac](https://beevrac.fr/), [BeeVrac about page](https://beevrac.fr/a-propos-de-beevrac/), [Capezzone](https://www.capezzonearchitecture.com/).
 
@@ -86,19 +86,20 @@ This paragraph uses normal English for the reference comparison. BeeVrac’s hom
 
 | Owner | Behavior |
 | --- | --- |
-| `public/IntroSequence.tsx` | Decoded-image gate, session entrance, counter, skip button, and overlapping crossfade |
+| `public/IntroSequence.tsx` | Decoded-image gate, homepage invitation, counter, skip button, and overlapping photograph handover |
 | `public/useVenueMotion.ts` | Scroll scenes, anniversary count, path drawing, card reveals, and section colors |
 | `public/useVenueScrollState.ts` | Cached section geometry, header theme, local reading progress, and resize restoration |
 | `public/ExperienceScene.tsx` | Local experience selection, hover or focus response, and a 4.8-second image cycle |
 | `public/VenueWebsite.tsx` | Public content, accessible navigation, enquiry draft, and gallery dialog |
-| `public/ExperienceImages.tsx` | Photograph layers, circular image reveals, and interrupted image changes |
+| `public/ExperienceImages.tsx` | Three fixed opacity layers, an opaque backing photograph, and continuous interrupted blends |
 | `services/motion.ts` | Opaque route and panel curtains, backward direction, cancellation, and lazy-page readiness |
-| `services/motionPreference.ts` | Shared system preference and persistent customer preference |
+| `services/motionPreference.ts` | Operating system motion preference |
+| `services/motionTokens.ts` | Shared easing curves and route or panel timing |
 | `components/useWorkspaceMotion.ts` | Visible headings, event cards, reports, quotations, agreements, and payment content |
 | `public/atmosphere.css` | Photo motion, text bands, lines, selection effects, and mobile alignment |
 | `public/continuity.css` | Final loader, navigation, paired introduction, cards, and moving-letter styles |
 
-Page curtains cover the old view for 360 milliseconds. They reveal the new view for 580 milliseconds. Panel timings are 180 and 300 milliseconds. A second muted layer leads the cover and trails the reveal. Its page delays are 55 and 65 milliseconds. Its panel delays are 25 and 30 milliseconds.
+Page curtains cover the old view for 440 milliseconds. They reveal the new view for 720 milliseconds. Panel timings are 160 and 240 milliseconds. A second muted layer leads the cover and trails the reveal. Its page delays are 42 and 56 milliseconds. Its panel delays are 12 and 18 milliseconds.
 
 The gallery effect sweeps sideways. The invitation effect sweeps vertically. The unfold effect closes from the sides and opens vertically. The folio effect uses a diagonal mask. The dissolve effect uses a circular mask. Each effect uses a solid, muted color.
 
@@ -106,7 +107,7 @@ The old content becomes inert during the cover. Navigation outside that content 
 
 The curtain uses a separate overlay. It does not resize, scale, translate, or remount the room canvas. The browser does not need the View Transition API.
 
-Animations stop when the customer selects Pause motion. The preference applies across public and workspace pages. The system motion preference also applies.
+The operating system motion preference applies across public and workspace pages. A change during a curtain completes the requested navigation and removes the overlays. The website has no visible motion toggle.
 
 Scroll animation cleanup removes pins, observers, and listeners. The counter does not update React state each frame. Offscreen anniversary and experience animations pause. The experience image cycle stops when the document is hidden.
 
@@ -118,7 +119,7 @@ The creation page has a direct Back to Alberto’s website link. Its existing ev
 
 The mobile experience section centers each text group and action. It reserves space below the fixed header. Mobile browsers retain image cycles, masked reveals, moving lines, and section color changes. Reduced motion keeps all content available without pinning.
 
-The browser checks cover rapid navigation, form guidance, mobile alignment, the anniversary counter, pause behavior, and the complete planning workflow.
+The browser checks cover rapid navigation, form guidance, mobile alignment, the anniversary counter, system motion changes, and the complete planning workflow.
 
 ### Motion polish after the visual review
 
@@ -159,3 +160,15 @@ The normalized SVG drawing uses fractional dash offsets. A regression check samp
 The loader and hero share one photograph zoom tween. Their dimensions, image filters, and object positions match throughout the crossfade. Frame checks verify alignment at desktop and phone widths.
 
 The continuity build passes 40 browser checks, 30 domain checks, and four hosting checks. The browser checks include the existing planning workflow and six new motion regressions.
+
+### Invitation and flowing-thread revision
+
+The new revision uses one invitation and celebration-thread theme. The startup logo keeps the same coordinates before and after React starts. The loader panels and photograph open together. Its opacity stays fully visible through the first 34% of the handover clock.
+
+The celebration thread changes its curve while the section remains visible. Two ink segments travel along that curve. The animation stops outside the section and when the document becomes hidden.
+
+Experience photographs use fixed layers and a permanent opaque backing. Rapid selections continue from the current opacity. They do not force an interrupted wipe to its final position. The total layer count stays bounded.
+
+Workspace curtains carry the photograph, wordmark, and thread together. Headings, forms, captions, and the canvas stay still. The workspace removes the earlier delayed text dimming after a curtain finishes.
+
+[The choreography record](motion-choreography.md) contains the shared tokens, element timelines, still elements, and recording checks.

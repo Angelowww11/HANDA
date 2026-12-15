@@ -1,5 +1,65 @@
 # HANDA prototype review
 
+## December 15 invitation motion and planner controls
+
+final result: passed
+
+The reviewed prototype has no remaining actionable P0, P1, or P2 findings. The existing venue identity and original logo remain.
+
+### Rendered evidence
+
+- The reference and revised opening captures appear together in the image review. The references are BBF, Capezzone Architecture, and BeeVrac.
+- Desktop review captures use 1440 × 900 pixels at 1× density. Phone captures use 390 × 844 pixels.
+- Startup logo checks also cover 844 × 390 landscape. The static logo and introduction logo differ by less than one pixel.
+- The short-viewport planner capture uses 1280 × 500 pixels. The numbered canvas capture uses 1280 × 900 pixels.
+- The browser runner records the actual animations. The review checks intermediate invitation frames, thread movement, rapid selections, and panel transitions.
+- Selected captures: [invitation](design/invitation-loader.png), [opening](design/invitation-opening.png), [flowing thread](design/invitation-thread.png), [mobile menu](design/invitation-mobile-menu.png), [event creation](design/invitation-create.png), [table editor](design/planner-editor.png), and [numbered tables](design/planner-numbered-tables.png).
+
+### Motion findings
+
+| Before | After | Why |
+| --- | --- | --- |
+| The session flag suppresses the loader after the first visit. | Play the invitation on a fresh homepage document. | Returning users can see the intended entrance. |
+| The startup logo changes position when React starts. | Match its coordinates at three viewport sizes. | The original logo no longer jumps. |
+| The line finishes drawing and then appears static. | Morph one shared path and move two ink segments while visible. | The thread has continuous, connected movement. |
+| `ExperienceImages.tsx` forces interrupted wipes to full coverage. | Continue the current opacity across four fixed layers. | Rapid selections keep a continuous photograph blend. |
+| `IntroSequence.tsx` updates an inherited progress variable each frame. | Update the rail and path directly. | Smaller updates avoid unnecessary inherited style work. |
+| Global easing shortens the intended loader hold. | Use a linear master clock and a separate fade curve. | The invitation remains visible while its panels begin opening. |
+| Workspace text dims after its curtain has already opened. | Remove the second text entrance. | Forms, headings, and the canvas remain calm and readable. |
+| Public and planning changes use disconnected visual treatments. | Carry the same invitation, photograph, and thread through route changes. | Major transitions share one theme. |
+| A hidden saved pause choice can suppress motion. | Remove visible motion controls and use the operating system preference. | The requested motion remains available without a floating toggle. |
+
+**Review decision: Approve.** The main route invitation uses deliberate longer timing because the user requests cinematic page changes. Frequent panel phases stay below 300ms. The local SVG morph has no equivalent transform-only geometry change. Its offscreen pause and measured scroll path constrain its cost.
+
+### Planner findings
+
+| Finding | Correction | Evidence |
+| --- | --- | --- |
+| The right-click editor cannot scroll through all controls. | Give the anchored dialog its own contained scroll area. | The short-viewport check scrolls the editor while the page and canvas stay still. |
+| Dining sets use a fixed included chair count. | Store each table’s actual chair count within catalog limits. | Seats, materials, stock, colors, snapshots, and export checks pass. |
+| Tables lack visible numbers. | Add unique editable numbers with automatic defaults. | The canvas, placement list, and PDF retain the numbers. |
+| Duplication checks default chairs before applying the saved count. | Apply the saved count before shared stock validation. | The reduced-chair stock regression passes. |
+| Clicking Save dismisses the editor before its pending value commits. | Blur the focused field before dismissal. | A pending value of five saves as five. |
+| New table fields lack their own invalid state. | Add field-specific messages, linked descriptions, and `aria-invalid`. | Existing invalid-number and capacity checks cover the fields. |
+
+### Fidelity review
+
+| Surface | Result |
+| --- | --- |
+| Typography | Existing Cormorant and DM Sans remain. Menus and card captions retain a stable reading position. |
+| Layout | The invitation opens around the photograph. The editor remains within the viewport. Number badges stay upright. |
+| Colors | Existing ink, linen, sage, and muted event colors remain flat. The revision adds no shadows, gradients, or bevels. |
+| Images | The original business logo and event photographs remain. The experience backing uses the same crop as its visible Wedding layer. |
+| Content | Existing venue text, captions, package choices, and the six-step event flow remain available. |
+
+### Validation
+
+The production build and TypeScript checks pass. The checks cover 50 browser scenarios, 35 domain cases, and four hosting cases.
+
+The motion regressions cover startup continuity, the visible loader hold, moving and offscreen lines, interrupted image changes, stable text, and operating system preference changes. The planner regressions cover scrolling, field validation, direct saving, duplication, undo, reload, stock, and PDF quantities.
+
+The local scroll sample records a 16.7ms 95th-percentile frame interval. [The research record](docs/motion-research.md) contains the figures and their limits. [The choreography record](docs/motion-choreography.md) contains the complete timelines.
+
 ## December 15 motion continuity after the BBF review
 
 final result: passed

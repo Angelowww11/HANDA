@@ -92,3 +92,34 @@ The automated release check also exposes a hover boundary defect. The header ori
 The card frame, photograph, caption, and experience letters have separate motion responsibilities. The photograph responds to the pointer while its caption remains still.
 
 Raw measurements, reference recordings, and intermediate captures remain in the ignored `qa/motion-audit` directory. The selected final captures appear in [the visual review](../design-qa.md).
+
+## Invitation and thread revision
+
+The later revision uses an opening invitation and a continuously changing thread. [The choreography record](motion-choreography.md) contains the element timelines and verified specialist guides.
+
+The session flag previously suppresses the entrance after the first visit. The revised homepage starts the invitation on each fresh document. Internal navigation keeps it complete. Direct section and workspace links bypass it.
+
+The static startup logo and animated introduction use identical coordinates. Frame and geometry checks cover desktop, phone, and landscape sizes.
+
+An independent review finds that interrupted wipes force a partial image to full coverage. The revision replaces them with fixed opacity layers. A permanent opaque backing prevents gaps. Each new selection continues the current blend.
+
+The review also removes a redundant inherited progress update. The loader now updates only its progress rail, line, and number.
+
+The final timing review finds that global easing compresses the intended opacity hold. The master clock now stays linear. A separate curve controls the fade after the first 34% of the handover. Frame samples verify the visible hold.
+
+### Development scroll comparison
+
+Both runs use the same 1440 × 900 viewport and twenty 500-pixel wheel movements. The measurements exclude video recording.
+
+| Measure | Previous release | Invitation revision |
+| --- | ---: | ---: |
+| Layout operations | 265 | 288 |
+| Style recalculation time | 0.462 seconds | 0.328 seconds |
+| Script time | 0.325 seconds | 0.168 seconds |
+| Main-thread task time | 1.838 seconds | 1.012 seconds |
+| Sampled frame interval, 95th percentile | 16.8 milliseconds | 16.7 milliseconds |
+| Sampled intervals above 34 milliseconds | 7 | 0 |
+
+These are individual development runs. Background load can vary. The comparison checks that the added line movement does not introduce an obvious scroll regression. It does not guarantee the same frame rate or percentage improvement on another device.
+
+The final loader-clock correction does not affect this deep-linked scroll path. The path bypasses the introduction.

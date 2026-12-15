@@ -1,53 +1,59 @@
-import { useRef } from 'react';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
+import { useLayoutEffect, useRef } from 'react';
 import { EventPhoto } from '../components/EventPhoto';
+import { motionEase } from '../services/motionTokens';
 
-/** Retain the outgoing photograph until its replacement completely covers it. */
+/** Fixed photograph layers keep the current blend intact when the customer changes direction. */
 export function ExperienceImages({ active, reduced }: { active: number; reduced: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const previous = useRef<number | null>(null);
-  useGSAP(
-    () => {
-      const layers = [...(root.current?.children ?? [])] as HTMLElement[];
-      if (!layers[active]) return;
-      gsap.killTweensOf(layers);
-      const before = previous.current;
-      const next = layers[active];
-      layers.forEach((layer, i) => {
-        if (i !== active && i !== before) gsap.set(layer, { opacity: 0, zIndex: 0 });
-      });
-      if (before !== null && before !== active)
-        gsap.set(layers[before], { zIndex: 1, opacity: 1, clipPath: 'inset(0%)' });
-      gsap.set(next, { zIndex: 2, opacity: 1 });
-      previous.current = active;
-      if (reduced || before === null) {
-        gsap.set(next, { clipPath: 'inset(0%)' });
+  useLayoutEffect(() => {
+    const layers = [
+      ...(root.current?.querySelectorAll<HTMLElement>('[data-experience-layer]') ?? []),
+    ];
+    const shouldAnimate = previous.current !== null && previous.current !== active && !reduced;
+    previous.current = active;
+    const animations: { layer: HTMLElement; animation: Animation }[] = [];
+    layers.forEach((layer, index) => {
+      const target = index === active ? 1 : 0;
+      const opacity = Number(getComputedStyle(layer).opacity);
+      if (!shouldAnimate || typeof layer.animate !== 'function') {
+        layer.style.opacity = String(target);
         return;
       }
-      gsap.fromTo(
-        next,
-        {
-          clipPath: `circle(0% at ${active === 1 ? '50% 65%' : active === 2 ? '75% 45%' : '25% 45%'})`,
+      const animation = layer.animate([{ opacity }, { opacity: target }], {
+        duration: 720,
+        easing: motionEase.out,
+        fill: 'forwards',
+      });
+      animations.push({ layer, animation });
+      void animation.finished.then(
+        () => {
+          layer.style.opacity = String(target);
+          animation.cancel();
         },
-        {
-          clipPath: `circle(150% at ${active === 1 ? '50% 65%' : active === 2 ? '75% 45%' : '25% 45%'})`,
-          duration: 1.35,
-          ease: 'power3.inOut',
-          onComplete: () => {
-            layers.forEach((layer, i) => {
-              if (i !== active) gsap.set(layer, { opacity: 0 });
-            });
-          },
-        },
+        () => undefined,
       );
-    },
-    { scope: root, dependencies: [active, reduced], revertOnUpdate: true },
-  );
+    });
+    return () => {
+      // Capture before cancellation: the next selection starts from the visible composite.
+      animations.forEach(({ layer, animation }) => {
+        if (layer.isConnected) layer.style.opacity = getComputedStyle(layer).opacity;
+        animation.cancel();
+      });
+    };
+  }, [active, reduced]);
   return (
     <div ref={root} className="venue-experience-images" aria-hidden="true">
-      {['Wedding', 'Debut', 'Corporate'].map((type, i) => (
-        <div key={type} className={active === i ? 'is-active' : ''}>
+      <div className="venue-experience-backing" style={{ opacity: 1, zIndex: 0 }}>
+        <EventPhoto type="Wedding" />
+      </div>
+      {['Wedding', 'Debut', 'Corporate'].map((type, index) => (
+        <div
+          key={type}
+          data-experience-layer={type}
+          className={active === index ? 'is-active' : ''}
+          style={{ opacity: 0, zIndex: index + 1 }}
+        >
           <EventPhoto type={type} />
         </div>
       ))}

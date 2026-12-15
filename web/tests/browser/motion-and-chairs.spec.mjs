@@ -43,7 +43,7 @@ async function expectTransition(page, action, { target, direction, effect, panel
   if (effect) expect(cover.effect).toBe(effect);
   if (panel) expect(cover.kind).toBe('panel');
   expect(entries.map((entry) => entry.duration)).toEqual(
-    cover.kind === 'page' ? [360, 580] : [180, 300],
+    cover.kind === 'page' ? [440, 720] : [160, 240],
   );
   // The update happens behind a completely opaque, fully closed curtain.
   expect(cover.frames.at(-1).clipPath).toBe(reveal.frames[0].clipPath);

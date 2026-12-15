@@ -22,7 +22,7 @@ test('the floor plan stays measured and edits an item beside the pointer', async
     return { x: bounds.left + ox + 3 * scale, y: bounds.top + oy + 5 * scale };
   });
   await page.mouse.click(position.x, position.y, { button: 'right' });
-  await expect(page.getByRole('menu', { name: 'Edit Round dining set' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Edit Round dining set' })).toBeVisible();
   await page.getByRole('menuitem', { name: /Rotate right/ }).click();
   await expect(canvas.locator('.konvajs-content')).toBeVisible();
   await expect(page.locator('.plan-legend')).toContainText('Unsaved changes');

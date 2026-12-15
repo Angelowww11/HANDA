@@ -12,7 +12,7 @@ import {
 import { EventPhoto } from '../components/EventPhoto';
 import { useVenueMotion } from './useVenueMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
-import { setMotionReduced, useMotionPreference } from '../services/motionPreference';
+import { useMotionPreference } from '../services/motionPreference';
 import { ExperienceScene } from './ExperienceScene';
 
 const occasions = [
@@ -116,7 +116,7 @@ export function VenueWebsite({
       )
         return;
       setNavigationOpen(false);
-    }, 280);
+    }, 120);
   };
   useEffect(() => () => clearTimeout(headerTimer.current), []);
   const reduced = useMotionPreference();
@@ -430,6 +430,11 @@ export function VenueWebsite({
             />
             <path
               className="thread-traveller"
+              pathLength="1"
+              d="M-40 180 C180 20 1050 30 1080 260 C1110 490 440 520 440 285 C440 95 1070 340 900 620 C790 810 160 660 70 950"
+            />
+            <path
+              className="thread-echo"
               pathLength="1"
               d="M-40 180 C180 20 1050 30 1080 260 C1110 490 440 520 440 285 C440 95 1070 340 900 620 C790 810 160 660 70 950"
             />
@@ -828,14 +833,6 @@ export function VenueWebsite({
         <div className="venue-footer-bottom">
           <span>BANQUET HALL · HANDA PROTOTYPE</span>
           <div>
-            <button
-              aria-pressed={reduced}
-              onClick={() => {
-                setMotionReduced(!reduced);
-              }}
-            >
-              {reduced ? 'Reduced motion on' : 'Reduce motion'}
-            </button>
             <a href={signedIn ? '#overview' : '#signin'}>{signedIn ? 'My workspace' : 'Sign in'}</a>
             <a href="#home">
               Back to top

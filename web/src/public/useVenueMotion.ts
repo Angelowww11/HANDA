@@ -83,6 +83,7 @@ export function useVenueMotion(
       const mm = gsap.matchMedia();
       const splitHeadings: SplitText[] = [];
       const pointerCleanup: (() => void)[] = [];
+      const ambientMotion: { section: Element; animation: gsap.core.Animation }[] = [];
       // Use one zoom clock for the two aligned photographs during the loader crossfade.
       const heroPhotographs: Element[] = [
         ...host.querySelectorAll('.venue-hero-image'),
@@ -93,7 +94,7 @@ export function useVenueMotion(
         .fromTo(
           '.venue-hero .venue-line > span',
           { yPercent: 108 },
-          { yPercent: 0, duration: 1.45, stagger: 0.13 },
+          { yPercent: 0, duration: 1.35, stagger: { amount: 0.11, ease: 'power2.out' } },
           0.05,
         )
         .fromTo(
@@ -134,7 +135,7 @@ export function useVenueMotion(
                     yPercent: 0,
                     rotate: 0,
                     duration: 1.15,
-                    stagger: 0.11,
+                    stagger: { amount: 0.16, ease: 'power2.out' },
                     ease: 'expo.out',
                     scrollTrigger: { trigger: heading, start: 'top 92%', once: true },
                   },
@@ -149,7 +150,7 @@ export function useVenueMotion(
         {
           yPercent: 0,
           duration: 1.25,
-          stagger: 0.12,
+          stagger: { amount: 0.14, ease: 'power2.out' },
           ease: 'expo.out',
           scrollTrigger: { trigger: '.venue-manifesto-title', start: 'top 92%', once: true },
         },
@@ -241,7 +242,7 @@ export function useVenueMotion(
         },
       );
       gsap.fromTo(
-        '.thread-traveller',
+        '.thread-traveller, .thread-echo',
         { opacity: 0 },
         {
           opacity: 0.65,
@@ -250,6 +251,36 @@ export function useVenueMotion(
           scrollTrigger: { trigger: '.venue-heritage', start: 'top 70%', once: true },
         },
       );
+      const thread = host.querySelector<SVGSVGElement>('.celebration-thread');
+      const heritage = host.querySelector('.venue-heritage');
+      if (thread && heritage) {
+        // One morph controls every stroke so the ink stays on the same flowing ribbon.
+        const flow = gsap.to(thread.querySelectorAll('path'), {
+          attr: {
+            d: 'M-40 205 C180 -20 1030 70 1070 285 C1135 520 405 475 430 260 C460 70 1100 390 875 640 C725 810 165 705 95 950',
+          },
+          duration: 7.2,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+          paused: true,
+        });
+        ambientMotion.push({ section: heritage, animation: flow });
+        gsap.fromTo(
+          thread,
+          { yPercent: 3 },
+          {
+            yPercent: -4,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: heritage,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 1.1,
+            },
+          },
+        );
+      }
       gsap.utils.toArray<HTMLElement>('.venue-memory-card', host).forEach((card, i) => {
         // This tween alone owns the card's position and angle.
         gsap.fromTo(
@@ -388,13 +419,18 @@ export function useVenueMotion(
         .fromTo(
           '.experience-letter-window > span',
           { yPercent: 110, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 1.1, stagger: 0.055 },
+          { yPercent: 0, opacity: 1, duration: 1.1, stagger: { amount: 0.28, ease: 'power2.out' } },
           0,
         )
         .fromTo(
           '.venue-experience-list > a',
           { opacity: 0, '--link-reveal': 0 },
-          { opacity: 1, '--link-reveal': 1, duration: 0.85, stagger: 0.1 },
+          {
+            opacity: 1,
+            '--link-reveal': 1,
+            duration: 0.75,
+            stagger: { amount: 0.12, ease: 'power2.out' },
+          },
           0.12,
         )
         .fromTo('.venue-experience-action', { opacity: 0 }, { opacity: 1, duration: 0.65 }, 0.55);
@@ -419,32 +455,23 @@ export function useVenueMotion(
         const photo = card.querySelector<HTMLElement>('.event-photo');
         gsap.fromTo(
           frame,
-          { y: 64, scale: 0.93, rotation: i % 2 ? 2 : -2, opacity: 0 },
+          { y: 32, scale: 0.97, opacity: 0 },
           {
             y: 0,
             scale: 1,
-            rotation: 0,
             opacity: 1,
-            duration: 1.2,
-            delay: (i % 2) * 0.12,
+            duration: 0.95,
+            delay: [0, 0.07, 0.115, 0.145][i] ?? 0,
             ease: 'expo.out',
             scrollTrigger: { trigger: card, start: 'top 94%', once: true },
           },
         );
-        gsap.fromTo(
-          photo,
-          { scale: 1.16 },
-          {
-            scale: 1.06,
-            duration: 1.6,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: card, start: 'top 94%', once: true },
-          },
-        );
+        // Keep one entrance on the frame; the photograph only moves in response to the pointer.
+        gsap.set(photo, { scale: 1.06 });
         if (!photo || !contextSafe || !matchMedia('(hover:hover) and (pointer:fine)').matches)
           return;
-        const moveX = gsap.quickTo(photo, 'x', { duration: 0.7, ease: 'power3.out' });
-        const moveY = gsap.quickTo(photo, 'y', { duration: 0.7, ease: 'power3.out' });
+        const moveX = gsap.quickTo(photo, 'x', { duration: 0.45, ease: 'power3.out' });
+        const moveY = gsap.quickTo(photo, 'y', { duration: 0.45, ease: 'power3.out' });
         let rect: DOMRect;
         const enter = () => {
           rect = card.getBoundingClientRect();
@@ -482,13 +509,24 @@ export function useVenueMotion(
         },
       );
       const ambient = new IntersectionObserver((entries) => {
-        entries.forEach(({ target, isIntersecting }) =>
-          target.toggleAttribute('data-in-view', isIntersecting),
-        );
+        entries.forEach(({ target, isIntersecting }) => {
+          target.toggleAttribute('data-in-view', isIntersecting);
+          ambientMotion.forEach(({ section, animation }) => {
+            if (section === target) animation.paused(!isIntersecting || document.hidden);
+          });
+        });
       });
       host
         .querySelectorAll('.venue-heritage, .venue-experience, .venue-hero')
         .forEach((el) => ambient.observe(el));
+      const visibility = () => {
+        host.toggleAttribute('data-page-hidden', document.hidden);
+        ambientMotion.forEach(({ section, animation }) =>
+          animation.paused(document.hidden || !section.hasAttribute('data-in-view')),
+        );
+      };
+      visibility();
+      document.addEventListener('visibilitychange', visibility);
       let alive = true;
       const refresh = () => {
         if (alive) {
@@ -504,6 +542,7 @@ export function useVenueMotion(
         alive = false;
         window.removeEventListener('load', refresh);
         ambient.disconnect();
+        document.removeEventListener('visibilitychange', visibility);
         pointerCleanup.forEach((remove) => remove());
         mm.revert();
         splitHeadings.forEach((split) => split.revert());

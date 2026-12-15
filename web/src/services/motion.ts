@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom';
 import { motionReduced } from './motionPreference';
+import { motionEase, motionTiming } from './motionTokens';
 
 export type MotionEffect = 'gallery' | 'invitation' | 'unfold' | 'folio' | 'dissolve' | 'swap';
 type SlideOptions = {
@@ -44,6 +45,7 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     };
     const direction = options.direction ?? 'forward';
     const kind = options.kind ?? 'panel';
+    const timing = motionTiming[kind];
     const requestedEffect = options.effect ?? (kind === 'page' ? 'gallery' : 'folio');
     const effect =
       requestedEffect === 'swap'
@@ -64,27 +66,51 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     curtain.className = `motion-curtain motion-curtain--${kind}`;
     curtain.dataset.effect = effect;
     curtain.dataset.target = selector;
+    curtain.dataset.coverDuration = String(timing.cover);
+    curtain.dataset.revealDuration = String(timing.reveal);
+    curtain.dataset.direction = direction;
     curtain.setAttribute('aria-hidden', 'true');
-    if (selector === '#site-stage') {
+    const decorations: Animation[] = [];
+    if (kind === 'page') {
+      const invitation = document.createElement('div');
+      invitation.className = 'motion-curtain-invitation';
+      const picture = document.createElement('div');
+      picture.className = 'motion-curtain-picture';
       const photograph = document.createElement('img');
       photograph.className = 'motion-curtain-photograph';
-      photograph.src = './images/wedding-1440.webp';
+      photograph.src =
+        before.querySelector<HTMLImageElement>(
+          '.hero-photo img, .celebration .event-photo img, .event-photo img',
+        )?.currentSrc || './images/wedding-1440.webp';
       photograph.alt = '';
-      curtain.append(photograph);
+      picture.append(photograph);
+      invitation.append(picture);
+      const mark = document.createElement('div');
+      mark.className = 'motion-curtain-mark';
+      const brand = document.createElement('span');
+      brand.textContent = 'ALBERTO’S';
+      const caption = document.createElement('small');
+      caption.textContent = 'MAKE ROOM FOR YOUR MOMENT';
+      mark.append(brand, caption);
+      invitation.append(mark);
+      curtain.append(invitation);
     }
     const underlay = document.createElement('div');
     underlay.className = 'motion-curtain-underlay';
     underlay.dataset.effect = effect;
     underlay.setAttribute('aria-hidden', 'true');
-    const line = document.createElement('span');
-    line.className = 'motion-curtain-line';
-    curtain.append(line);
-    if (kind === 'page') {
-      const mark = document.createElement('span');
-      mark.className = 'motion-curtain-mark';
-      mark.textContent = 'ALBERTO’S';
-      curtain.append(mark);
-    }
+    const thread = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    thread.classList.add('motion-curtain-thread');
+    thread.setAttribute('viewBox', '0 0 1200 800');
+    thread.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    const ribbon = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    ribbon.setAttribute(
+      'd',
+      'M-120 540C100 80 360 20 520 290S870 740 1040 480 950 90 800 220 1060 580 1360 160',
+    );
+    ribbon.setAttribute('pathLength', '1');
+    thread.append(ribbon);
+    curtain.append(thread);
     const place = (element: HTMLElement) => {
       const rect = element.getBoundingClientRect();
       const isSite = selector === '#site-stage';
@@ -125,10 +151,14 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
       dissolve: ['circle(0% at 85% 15%)', 'circle(150% at 85% 15%)', 'circle(0% at 15% 85%)'],
     };
     let cancelled = false;
+    let committed = false;
     let animation: Animation;
     let echo: Animation | undefined;
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const clean = () => {
       release();
+      preference.removeEventListener('change', reduceDuringChange);
+      decorations.forEach((decoration) => decoration.cancel());
       curtain.remove();
       echo?.cancel();
       underlay.remove();
@@ -141,21 +171,42 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
       stopActive = undefined;
       document.dispatchEvent(new CustomEvent('handa:motion-settled'));
     };
+    const reduceDuringChange = () => {
+      if (!preference.matches || ticket !== sequence) return;
+      cancelled = true;
+      animation?.cancel();
+      try {
+        if (!committed) {
+          release();
+          committed = true;
+          update();
+        }
+      } finally {
+        clean();
+      }
+    };
+    preference.addEventListener('change', reduceDuringChange);
     stopActive = () => {
       cancelled = true;
       animation?.cancel();
       clean();
     };
     const [start, covered, end] = masks[effect];
+    decorations.push(
+      ribbon.animate(
+        [{ strokeDashoffset: direction === 'back' ? -1 : 1 }, { strokeDashoffset: 0 }],
+        { duration: timing.cover + timing.reveal, easing: 'linear', fill: 'both' },
+      ),
+    );
     echo = underlay.animate([{ clipPath: start }, { clipPath: covered }], {
-      duration: kind === 'page' ? 360 : 180,
-      easing: 'cubic-bezier(.76,0,.24,1)',
+      duration: timing.cover,
+      easing: motionEase.move,
       fill: 'forwards',
     });
     animation = curtain.animate([{ clipPath: start }, { clipPath: covered }], {
-      duration: kind === 'page' ? 360 : 180,
-      delay: kind === 'page' ? 55 : 25,
-      easing: 'cubic-bezier(.76,0,.24,1)',
+      duration: timing.cover,
+      delay: timing.coverLead,
+      easing: motionEase.move,
       // Cover the delayed first frame as well. Do not expose an unmasked rectangle.
       fill: 'both',
     });
@@ -164,21 +215,27 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     curtain.style.clipPath = covered;
     animation.cancel();
     release();
-    update();
+    committed = true;
+    try {
+      update();
+    } catch (error) {
+      clean();
+      throw error;
+    }
     const after = document.querySelector<HTMLElement>(selector);
     if (after) place(after);
     curtain.dataset.phase = 'reveal';
     document.dispatchEvent(new CustomEvent('handa:motion-enter', { detail: { target: selector } }));
     animation = curtain.animate([{ clipPath: covered }, { clipPath: end }], {
-      duration: kind === 'page' ? 580 : 300,
-      easing: 'cubic-bezier(.16,1,.3,1)',
+      duration: timing.reveal,
+      easing: motionEase.out,
       fill: 'forwards',
     });
     echo?.cancel();
     echo = underlay.animate([{ clipPath: covered }, { clipPath: end }], {
-      duration: kind === 'page' ? 580 : 300,
-      delay: kind === 'page' ? 65 : 30,
-      easing: 'cubic-bezier(.16,1,.3,1)',
+      duration: timing.reveal,
+      delay: timing.revealTrail,
+      easing: motionEase.out,
       fill: 'both',
     });
     // Release the update queue. A new request can cancel the reveal immediately.

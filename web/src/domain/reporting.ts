@@ -1,6 +1,6 @@
 import { venueName, venueCategory } from './venue';
 import { completedEvents } from './seed';
-import { itemById } from './catalog';
+import { itemById, placementSeats } from './catalog';
 import type { EventRecord, Placement } from './types';
 export const all = 'All';
 export type Segment = {
@@ -209,6 +209,18 @@ export function compareSetups(accepted: Placement[], actual: Placement[]) {
         item: p.itemId,
         kind: 'Substitution',
         detail: 'Replaced with ' + itemById(q.itemId).name + '.',
+      });
+    if (placementSeats(p) !== placementSeats(q))
+      differences.push({
+        item: p.itemId,
+        kind: 'Chair count',
+        detail: `${placementSeats(p)} accepted seats → ${placementSeats(q)} observed seats.`,
+      });
+    if (p.tableNumber !== q.tableNumber)
+      differences.push({
+        item: p.itemId,
+        kind: 'Table number',
+        detail: `${p.tableNumber ?? 'Unnumbered'} → ${q.tableNumber ?? 'Unnumbered'}`,
       });
     if ((p.customColor ?? p.finish ?? 'Ivory') !== (q.customColor ?? q.finish ?? 'Ivory'))
       differences.push({

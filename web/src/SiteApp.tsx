@@ -10,7 +10,6 @@ import {
 } from './services/auth';
 import { slideChange } from './services/motion';
 import { useMotionPreference } from './services/motionPreference';
-import { MotionControl } from './components/MotionControl';
 import { IntroSequence } from './public/IntroSequence';
 import './public/public.css';
 
@@ -157,24 +156,9 @@ function Site() {
   const reduced = useMotionPreference();
   const [introRevealing, setIntroRevealing] = useState(false);
   const revealIntro = useCallback(() => setIntroRevealing(true), []);
-  const [introDone, setIntroDone] = useState(() => {
-    try {
-      return (
-        (!!location.hash && location.hash !== '#home') ||
-        sessionStorage.getItem('handa.intro-seen') === 'true'
-      );
-    } catch {
-      return false;
-    }
-  });
-  const finishIntro = useCallback(() => {
-    try {
-      sessionStorage.setItem('handa.intro-seen', 'true');
-    } catch {
-      /* Continue without storage. */
-    }
-    setIntroDone(true);
-  }, []);
+  // A fresh homepage document gets an entrance. Internal navigation does not replay it.
+  const [introDone, setIntroDone] = useState(() => !!location.hash && location.hash !== '#home');
+  const finishIntro = useCallback(() => setIntroDone(true), []);
   const [rawSession, setRawSession] = useState(sessionSnapshot);
   const route = routeOf(hash);
   const workspace = workspaceRoutes.has(route);
@@ -254,7 +238,6 @@ function Site() {
           )}
         </Suspense>
       </div>
-      {!introActive && <MotionControl />}
     </>
   );
 }

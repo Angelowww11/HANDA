@@ -12,6 +12,8 @@ import {
   banquetTop,
   itemMaterials,
   materialList,
+  placementSeats,
+  withTableNumbers,
 } from '../src/domain/catalog';
 import { footprint, layoutIssues, snapValue } from '../src/domain/geometry';
 import { addToPlan, planChecks } from '../src/domain/planning';
@@ -22,6 +24,9 @@ import {
   applyAmendment,
   needsException,
   proposeRemoval,
+  seatCount,
+  quoteLines,
+  totalLines,
 } from '../src/domain/engine';
 import { retrieveRequest } from '../src/services/assistant';
 import {
@@ -356,4 +361,123 @@ test('manual retrieval supports Filipino terms and includes only published catal
     ['public'],
   );
   assert.ok(r.guides.some((g) => g.id === 'DRAPE-01'));
+});
+
+test('editable table chairs share seat, material and stock counts without changing the set price', () => {
+  const p: Placement = {
+    id: 'round',
+    itemId: 'round-set',
+    x: 3,
+    y: 5,
+    rotation: 0,
+    chairCount: 6,
+    tableNumber: 12,
+    chairColor: '#456789',
+  };
+  const q: Placement = { ...p, id: 'long', itemId: 'long-set', chairCount: 3, tableNumber: 13 };
+  assert.equal(seatCount([p, q]), 9);
+  assert.equal(materialList([p, q]).find(([name]) => name.startsWith('Custom #456789'))?.[1], 9);
+  assert.equal(
+    totalLines(quoteLines([p, q])),
+    totalLines(
+      quoteLines([
+        { ...p, chairCount: undefined },
+        { ...q, chairCount: undefined },
+      ]),
+    ),
+  );
+  assert.ok(!materialList([{ ...p, chairCount: 0 }]).some(([name]) => name.includes('Chiavari')));
+  const tables = Array.from({ length: 33 }, (_, i) => ({
+    ...p,
+    id: 'table-' + i,
+    tableNumber: i + 1,
+  }));
+  assert.deepEqual(stockShortages(tables), []);
+  assert.ok(
+    stockShortages(tables.map((table) => ({ ...table, chairCount: 10 }))).some((message) =>
+      message.includes('330 needed'),
+    ),
+  );
+  assert.equal(placementSeats({ itemId: 'chair', chairCount: undefined }), 1);
+});
+
+test('chair capacity and unique table numbers survive storage validation and reject tampering', () => {
+  const state = initialState();
+  const table = state.events[0].placements[0];
+  Object.assign(table, { chairCount: 0, tableNumber: 42 });
+  let saved = workspaceSchema.parse(JSON.parse(JSON.stringify(state)));
+  assert.equal(saved.events[0].placements[0].chairCount, 0);
+  assert.equal(saved.events[0].placements[0].tableNumber, 42);
+  for (const invalid of [-1, 2.5, 11]) {
+    table.chairCount = invalid;
+    assert.equal(workspaceSchema.safeParse(state).success, false);
+    assert.match(layoutIssues(state.events[0].placements, 22, 15).join(' '), /chair count/);
+  }
+  table.itemId = 'long-set';
+  table.chairCount = 9;
+  assert.equal(workspaceSchema.safeParse(state).success, false);
+  table.chairCount = 8;
+  assert.equal(workspaceSchema.safeParse(state).success, true);
+  table.tableNumber = state.events[0].placements[1].tableNumber;
+  assert.equal(workspaceSchema.safeParse(state).success, false);
+  assert.match(
+    layoutIssues(state.events[0].placements, 22, 15).join(' '),
+    /different table number/,
+  );
+});
+
+test('new and legacy tables receive unique numbers without rewriting saved source placements', () => {
+  const event = initialState().events[0];
+  delete event.placements[0].tableNumber;
+  const before = JSON.stringify(event.placements);
+  const numbered = withTableNumbers(event.placements);
+  assert.equal(numbered[0].tableNumber, 1);
+  assert.equal(JSON.stringify(event.placements), before);
+  const plan = addToPlan(event, numbered, ['round-set', 'long-set']);
+  const numbers = plan.filter((p) => p.tableNumber !== undefined).map((p) => p.tableNumber);
+  assert.equal(new Set(numbers).size, numbers.length);
+  assert.deepEqual(
+    plan.slice(-2).map((p) => p.tableNumber),
+    [9, 10],
+  );
+});
+
+test('saved quote sheets freeze table numbers and chair counts and identify later setup differences', () => {
+  const state = initialState();
+  const event = state.events[0];
+  event.guests = 70;
+  Object.assign(event.placements[0], { chairCount: 6, tableNumber: 42 });
+  event.quote = makeQuote(event);
+  const saved = workspaceSchema.parse(JSON.parse(JSON.stringify(state)));
+  assert.equal(saved.events[0].quote?.snapshot?.placements[0].chairCount, 6);
+  assert.equal(saved.events[0].quote?.snapshot?.placements[0].tableNumber, 42);
+  assert.equal(quoteCurrent(event), true);
+  const accepted = structuredClone(event.placements);
+  Object.assign(event.placements[0], { chairCount: 5, tableNumber: 43 });
+  assert.equal(quoteCurrent(event), false);
+  assert.deepEqual(
+    compareSetups(accepted, event.placements).map((difference) => difference.kind),
+    ['Chair count', 'Table number'],
+  );
+});
+
+test('duplicating a reduced-chair table checks its actual chair count before shared stock', () => {
+  const base: Placement[] = Array.from({ length: 32 }, (_, i) => ({
+    id: 'full-' + i,
+    itemId: 'round-set',
+    x: 3 + (i % 8) * 5,
+    y: 3 + Math.floor(i / 8) * 5,
+    rotation: 0,
+    tableNumber: i + 1,
+  }));
+  const event = createEvent({ width: 50, height: 50, placements: base });
+  const next = addToPlan(event, base, ['round-set'], 'Ivory', 0, {
+    chairCount: 0,
+    chairColor: '#73543d',
+  });
+  assert.equal(next.at(-1)?.chairCount, 0);
+  assert.equal(next.at(-1)?.chairColor, '#73543d');
+  assert.equal(seatCount(next), 320);
+  assert.deepEqual(stockShortages(next), []);
+  assert.throws(() => addToPlan(event, base, ['round-set']), /inventory/);
 });

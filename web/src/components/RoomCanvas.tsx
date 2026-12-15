@@ -2,9 +2,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Konva from 'konva';
 import { Stage, Layer, Rect, Circle, Group, Text, Line, Shape, Transformer } from 'react-konva';
-import { finishes, hasFabric, hasChairs, chairPresets, itemById } from '../domain/catalog';
+import {
+  finishes,
+  hasFabric,
+  hasChairs,
+  isDiningTable,
+  chairPresets,
+  itemById,
+  withTableNumbers,
+} from '../domain/catalog';
 import { modelSize, normalizeAngle, roomZones, snapValue } from '../domain/geometry';
 import { paintFurniture } from './furniture-art';
+import { TablePlacementControls } from './TablePlacementControls';
+import './planner-editing.css';
 import type { EventRecord, Placement } from '../domain/types';
 export type PlanTool = 'move' | 'measure' | 'pan';
 export type DisplayUnit = 'm' | 'ft';
@@ -65,6 +75,36 @@ export function RoomCanvas({
   const measureStart = useRef<{ point: Point; x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    if (!menu) return;
+    const position = () => {
+      const panel = menuRef.current;
+      if (!panel) return;
+      const margin = 12;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const viewportTop = window.visualViewport?.offsetTop ?? 0;
+      panel.style.maxHeight = `${viewportHeight - margin * 2}px`;
+      const height = Math.min(panel.scrollHeight + 2, viewportHeight - margin * 2);
+      const x = Math.max(margin, Math.min(menu.x, window.innerWidth - panel.offsetWidth - margin));
+      const y = Math.max(
+        viewportTop + margin,
+        Math.min(menu.y, viewportTop + viewportHeight - height - margin),
+      );
+      panel.style.left = `${x}px`;
+      panel.style.top = `${y}px`;
+      panel.style.transformOrigin = `${Math.max(0, menu.x - x)}px ${Math.max(0, menu.y - y)}px`;
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    if (menuRef.current) observer.observe(menuRef.current);
+    window.addEventListener('resize', position);
+    window.visualViewport?.addEventListener('resize', position);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', position);
+      window.visualViewport?.removeEventListener('resize', position);
+    };
+  }, [menu]);
+  useLayoutEffect(() => {
     const host = frame.current;
     if (!host) return;
     const read = () => {
@@ -86,14 +126,18 @@ export function RoomCanvas({
   useEffect(() => {
     if (!menu) return;
     const close = (e: PointerEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenu(null);
+      if (!menuRef.current?.contains(e.target as Node)) {
+        const focused = document.activeElement;
+        if (focused instanceof HTMLElement && menuRef.current?.contains(focused)) focused.blur();
+        setMenu(null);
+      }
     };
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMenu(null);
     };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', escape);
-    menuRef.current?.querySelector('button')?.focus();
+    menuRef.current?.querySelector('button')?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener('pointerdown', close);
       document.removeEventListener('keydown', escape);
@@ -342,7 +386,7 @@ export function RoomCanvas({
                 fill="#516747"
                 listening={false}
               />
-              {placements.map((p) => {
+              {withTableNumbers(placements).map((p) => {
                 const item = itemById(p.itemId),
                   size = modelSize(p),
                   w = size.width * scale,
@@ -424,10 +468,34 @@ export function RoomCanvas({
                         g.save();
                         g.translate(w / 2, h / 2);
                         g.scale(scale, scale);
-                        paintFurniture(g, p);
+                        paintFurniture(g, p, false);
                         g.restore();
                       }}
                     />
+                    {p.tableNumber !== undefined && (
+                      <Group rotation={-p.rotation} listening={false}>
+                        <Rect
+                          x={-Math.max(18, String(p.tableNumber).length * 7 + 8) / 2}
+                          y={-8}
+                          width={Math.max(18, String(p.tableNumber).length * 7 + 8)}
+                          height={16}
+                          fill="#fcfaf4"
+                          stroke="#737c68"
+                          strokeWidth={0.7}
+                          cornerRadius={3}
+                        />
+                        <Text
+                          x={-Math.max(18, String(p.tableNumber).length * 7 + 8) / 2}
+                          y={-5}
+                          width={Math.max(18, String(p.tableNumber).length * 7 + 8)}
+                          text={String(p.tableNumber)}
+                          fontSize={10}
+                          fontStyle="bold"
+                          align="center"
+                          fill="#344537"
+                        />
+                      </Group>
+                    )}
                   </Group>
                 );
               })}
@@ -491,16 +559,37 @@ export function RoomCanvas({
             <div
               ref={menuRef}
               className="canvas-context-menu"
-              role="menu"
+              role="dialog"
               aria-label={`Edit ${itemById(menuPlacement.itemId).name}`}
               style={{
-                left: Math.max(8, Math.min(menu.x, window.innerWidth - 230)),
-                top: Math.max(8, Math.min(menu.y, window.innerHeight - 540)),
+                left: 12,
+                top: 12,
               }}
+              onWheel={(event) => event.stopPropagation()}
+              onTouchMove={(event) => event.stopPropagation()}
             >
-              <strong>{itemById(menuPlacement.itemId).name}</strong>
+              <div className="context-menu-heading">
+                <div>
+                  <small>
+                    {menuPlacement.tableNumber !== undefined
+                      ? `Table ${menuPlacement.tableNumber}`
+                      : 'Selected item'}
+                  </small>
+                  <strong>{itemById(menuPlacement.itemId).name}</strong>
+                </div>
+                <button type="button" aria-label="Close item editor" onClick={() => setMenu(null)}>
+                  ×
+                </button>
+              </div>
+              {isDiningTable(menuPlacement.itemId) && (
+                <TablePlacementControls
+                  placement={menuPlacement}
+                  placements={placements}
+                  onChange={(patch) => onChange(menu.id, patch)}
+                />
+              )}
               <span>Quick actions</span>
-              <div className="context-actions">
+              <div className="context-actions" role="menu" aria-label="Item actions">
                 <button
                   role="menuitem"
                   onClick={() =>
@@ -565,7 +654,7 @@ export function RoomCanvas({
                 )}
               </div>
               {hasChairs(menuPlacement.itemId) && (
-                <div className="context-finishes">
+                <div className="context-finishes" role="menu" aria-label="Chair colors">
                   <span>Chair colors</span>
                   <div>
                     {chairPresets.map((preset) => (
@@ -599,7 +688,7 @@ export function RoomCanvas({
                 </div>
               )}
               {hasFabric(menuPlacement.itemId) && (
-                <div className="context-finishes">
+                <div className="context-finishes" role="menu" aria-label="Fabric colors">
                   <span>Fabric color</span>
                   <div>
                     {(Object.entries(finishes) as [NonNullable<Placement['finish']>, string][]).map(

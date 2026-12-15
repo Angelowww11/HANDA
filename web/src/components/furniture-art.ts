@@ -1,4 +1,12 @@
-import { banquetTop, chairGap, chairSize, finishes, itemById, roundTop } from '../domain/catalog';
+import {
+  banquetTop,
+  chairGap,
+  chairSize,
+  finishes,
+  itemById,
+  placementSeats,
+  roundTop,
+} from '../domain/catalog';
 import { modelSize } from '../domain/geometry';
 import type { Placement } from '../domain/types';
 
@@ -96,7 +104,7 @@ function at(g: Brush, x: number, y: number, angle: number, fn: (g: Brush) => voi
   fn(g);
   g.restore();
 }
-export function paintFurniture(g: Brush, p: Placement) {
+export function paintFurniture(g: Brush, p: Placement, drawLabel = true) {
   const item = itemById(p.itemId),
     size = modelSize(p),
     linen = p.customColor ?? finishes[p.finish ?? 'Ivory'];
@@ -111,14 +119,15 @@ export function paintFurniture(g: Brush, p: Placement) {
     case 'round-set': {
       const radius = roundTop / 2,
         cr = radius + chairGap + chairSize.depth / 2;
-      for (let i = 0; i < 10; i++) {
-        const a = (i * Math.PI) / 5;
+      const seats = placementSeats(p);
+      for (let i = 0; i < seats; i++) {
+        const a = (i * 2 * Math.PI) / seats;
         at(g, -Math.sin(a) * cr, Math.cos(a) * cr, a, drawChair);
       }
       disc(g, 0, 0, radius, linen);
       disc(g, 0, 0, radius - 0.052, linen, '#cabfa6');
-      for (let i = 0; i < 10; i++) {
-        const a = (i * Math.PI) / 5;
+      for (let i = 0; i < seats; i++) {
+        const a = (i * 2 * Math.PI) / seats;
         at(g, -Math.sin(a) * (radius - 0.18), Math.cos(a) * (radius - 0.18), a, setting);
       }
       flowers(g, 0, 0, 1.4);
@@ -127,23 +136,26 @@ export function paintFurniture(g: Brush, p: Placement) {
     case 'long-set': {
       const tw = banquetTop.width,
         th = banquetTop.depth;
-      for (let i = 0; i < 4; i++) {
-        const x = ((i - 1.5) * tw) / 4;
-        for (const side of [-1, 1])
-          at(
-            g,
-            x,
-            side * (th / 2 + chairGap + chairSize.depth / 2),
-            side === 1 ? 0 : Math.PI,
-            drawChair,
-          );
+      const seats = placementSeats(p);
+      for (let i = 0; i < seats; i++) {
+        const side = i % 2 ? 1 : -1;
+        const count = side === -1 ? Math.ceil(seats / 2) : Math.floor(seats / 2);
+        const x = ((Math.floor(i / 2) + 0.5) / count - 0.5) * tw;
+        at(
+          g,
+          x,
+          side * (th / 2 + chairGap + chairSize.depth / 2),
+          side === 1 ? 0 : Math.PI,
+          drawChair,
+        );
       }
       box(g, -tw / 2, -th / 2, tw, th, linen);
       box(g, -tw / 2 + 0.04, -0.078, tw - 0.08, 0.156, '#c4c3a3', '#b2b494');
-      for (let i = 0; i < 4; i++) {
-        const x = ((i - 1.5) * tw) / 4;
-        for (const side of [-1, 1])
-          at(g, x, side * (th / 2 - 0.15), side === 1 ? 0 : Math.PI, setting);
+      for (let i = 0; i < seats; i++) {
+        const side = i % 2 ? 1 : -1;
+        const count = side === -1 ? Math.ceil(seats / 2) : Math.floor(seats / 2);
+        const x = ((Math.floor(i / 2) + 0.5) / count - 0.5) * tw;
+        at(g, x, side * (th / 2 - 0.15), side === 1 ? 0 : Math.PI, setting);
       }
       flowers(g, 0, 0, 0.68);
       break;
@@ -195,6 +207,14 @@ export function paintFurniture(g: Brush, p: Placement) {
       box(g, -w * 0.43, -h * 0.35, w * 0.86, h * 0.61, '#d6bb92');
       box(g, -0.12, -0.09, 0.24, 0.18, light);
       break;
+  }
+  if (drawLabel && p.tableNumber !== undefined) {
+    box(g, -0.34, -0.19, 0.68, 0.38, '#fcfaf4', '#737c68', 0.045);
+    g.fillStyle = '#344537';
+    g.font = '600 0.25px Georgia';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(p.tableNumber), 0, 0.015);
   }
   g.restore();
 }

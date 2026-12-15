@@ -3,7 +3,7 @@ import { venueName } from './venue';
 import { z } from 'zod';
 import { layoutIssues, findSpace } from './geometry';
 export { footprint, layoutIssues } from './geometry';
-import { catalog, itemById, SETUP_FEE, VENUE_FEE } from './catalog';
+import { catalog, itemById, placementSeats, SETUP_FEE, VENUE_FEE } from './catalog';
 import type { Agreement, EventRecord, Placement, Quote, QuoteLine } from './types';
 export const briefSchema = z.object({
   name: z
@@ -100,7 +100,7 @@ export function makeQuote(event: EventRecord): Quote {
   };
 }
 export function seatCount(placements: Placement[]) {
-  return placements.reduce((s, p) => s + (catalog.find((i) => i.id === p.itemId)?.seats || 0), 0);
+  return placements.reduce((s, p) => s + placementSeats(p), 0);
 }
 export function quoteCurrent(event: EventRecord) {
   const q = event.quote;

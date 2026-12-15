@@ -25,7 +25,7 @@
 .venue-intro-photo {
   clip-path: none;
   animation: none;
-  opacity: 0.24;
+  opacity: 0.38;
 }
 .venue-intro-photo img {
   transform: scale(1.12);
@@ -33,19 +33,74 @@
 .venue-intro {
   will-change: opacity;
 }
+.venue-intro-leaf {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50%;
+  background: #141815;
+  z-index: 1;
+  will-change: transform;
+}
+.venue-intro-leaf--right {
+  left: 50%;
+}
+.venue-intro-thread {
+  position: absolute;
+  inset: 5% 0;
+  width: 100%;
+  height: 90%;
+  z-index: 2;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.venue-intro-thread path {
+  stroke: #9aa68b;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
 .venue-intro[data-phase='handover'] {
   pointer-events: none;
 }
-.venue-intro-center > img {
-  margin-inline: auto;
-}
-.motion-curtain-photograph {
+.venue-intro-center {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.22;
+  z-index: 3;
+  padding: 0;
+  pointer-events: none;
+}
+.venue-intro-center > img {
+  position: absolute;
+  top: calc(50% - 166px);
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  animation: none;
+}
+.venue-intro-center p {
+  position: absolute;
+  top: calc(50% - 65px);
+  left: 20px;
+  right: 20px;
+  margin: 0;
+  opacity: 0;
+}
+.venue-intro-center p > span > * {
+  animation: none;
+}
+.venue-intro-center > span {
+  position: absolute;
+  top: calc(50% + 126px);
+  left: 20px;
+  right: 20px;
+  opacity: 0;
+}
+.venue-intro-bottom {
+  z-index: 3;
+}
+.venue-intro-rail > i {
+  transform: scaleX(0);
 }
 
 /* The second introduction row always pairs its photograph with existing text. */
@@ -95,6 +150,26 @@
 }
 .thread-traveller {
   opacity: 0;
+  stroke: #53654d;
+  stroke-width: 2.4;
+  stroke-dasharray: 0.12 0.88;
+  animation-duration: 14s;
+}
+.thread-draw {
+  stroke: #94a18a;
+  stroke-width: 1.6;
+}
+.thread-echo {
+  opacity: 0;
+  stroke: #8d7d62;
+  stroke-width: 1.6;
+  stroke-dasharray: 0.045 0.955;
+  animation: thread-travel 21s linear infinite reverse;
+}
+.venue-site[data-page-hidden] *,
+.venue-site[data-page-hidden] *::before,
+.venue-site[data-page-hidden] *::after {
+  animation-play-state: paused !important;
 }
 .venue-detail-columns > div {
   border-top-color: transparent;
@@ -133,6 +208,10 @@
 }
 .venue-experience-images > div:not(.is-active) img {
   animation-play-state: paused;
+}
+.venue-experience-images .event-photo img {
+  animation: none;
+  transform: scale(1.025);
 }
 .venue-journal-grid .event-photo,
 .venue-journal-grid > button:hover .event-photo {
@@ -240,10 +319,8 @@
   margin-left: auto;
   gap: 25px;
   opacity: 0;
-  transform: translateY(-12px);
-  transition:
-    opacity 0.4s ease,
-    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: none;
+  transition: opacity 0.22s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .navigation-open .venue-desktop-nav {
   opacity: 1;
@@ -260,7 +337,7 @@
 }
 .venue-nav-label > span {
   display: block;
-  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.22s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .venue-desktop-nav a:hover .venue-nav-label > span,
 .venue-desktop-nav a:focus-visible .venue-nav-label > span {
@@ -317,7 +394,7 @@
   }
   .venue-menu-toggle > span {
     position: absolute;
-    transition: transform 0.55s cubic-bezier(0.76, 0, 0.24, 1);
+    transition: transform 0.24s cubic-bezier(0.23, 1, 0.32, 1);
   }
   .venue-menu-toggle > span:first-child {
     transform: translateY(-4px);
@@ -332,13 +409,16 @@
     transform: rotate(-45deg);
   }
   .venue-mobile-nav {
-    padding-top: 15px;
-    padding-bottom: 32px;
+    bottom: 0;
+    min-height: calc(100svh - 82px);
+    align-content: center;
+    justify-content: center;
+    padding-block: 24px;
     clip-path: inset(0 0 100%);
     transition:
-      clip-path 0.75s cubic-bezier(0.76, 0, 0.24, 1),
-      opacity 0.4s,
-      visibility 0.75s;
+      clip-path 0.42s cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 0.18s,
+      visibility 0.42s;
   }
   .venue-mobile-nav.is-open > a {
     animation: none;
@@ -349,24 +429,43 @@
   }
   .venue-mobile-label > span {
     display: block;
-    transform: translateY(115%);
-    transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: none;
+    transition: none;
   }
-  .venue-mobile-nav.is-open .venue-mobile-label > span {
-    transform: translateY(0);
-    transition-delay: 0.14s;
+}
+@media (max-width: 600px) {
+  .venue-intro-center > img {
+    top: calc(50% - 145px);
   }
-  .venue-mobile-nav.is-open > a:nth-child(2) .venue-mobile-label > span {
-    transition-delay: 0.2s;
+  .venue-intro-center p {
+    top: calc(50% - 34px);
+    font-size: clamp(34px, 9.6vw, 45px);
   }
-  .venue-mobile-nav.is-open > a:nth-child(3) .venue-mobile-label > span {
-    transition-delay: 0.26s;
+  .venue-intro-center > span {
+    top: calc(50% + 86px);
   }
-  .venue-mobile-nav.is-open > a:nth-child(4) .venue-mobile-label > span {
-    transition-delay: 0.32s;
+}
+@media (max-height: 600px) and (min-width: 601px) {
+  .venue-intro-center > img {
+    top: calc(50% - 116px);
   }
-  .venue-mobile-nav.is-open > a:nth-child(5) .venue-mobile-label > span {
-    transition-delay: 0.38s;
+  .venue-intro-center p {
+    top: calc(50% - 18px);
+    font-size: clamp(34px, 4.5vw, 48px);
+  }
+  .venue-intro-center > span {
+    top: calc(50% + 84px);
+  }
+}
+@media (max-height: 500px) and (max-width: 900px) {
+  .venue-mobile-nav {
+    align-content: start;
+    justify-content: flex-start;
+    padding-block: 12px;
+  }
+  .venue-mobile-nav > a {
+    font-size: 26px;
+    padding-block: 9px;
   }
 }
 @media (max-width: 767px) {

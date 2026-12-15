@@ -5,6 +5,7 @@ const positions: Placement[] = Array.from({ length: 8 }, (_, i) => ({
   x: 3.0 + (i % 4) * 4.65,
   y: 5.0 + Math.floor(i / 4) * 4.25,
   rotation: 0,
+  tableNumber: i + 1,
 }));
 export function createEvent(overrides: Partial<EventRecord> = {}): EventRecord {
   return {
