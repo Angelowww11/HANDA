@@ -90,37 +90,65 @@ test('phone menu closes with Escape and routes without horizontal overflow', asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
 
-test('scroll gallery wipes, reverses, and cleans up when the route changes', async ({ page }) => {
+test('full-bleed occasion photographs uncover continuously and reverse with the scroll', async ({
+  page,
+}) => {
   await page.goto('./#occasions');
-  await expect(page.locator('.venue-gallery-stage')).toHaveClass(/is-pinned/);
-  await expect(page.locator('.pin-spacer')).toHaveCount(1);
+  const stage = page.locator('.venue-gallery-stage');
+  const slides = stage.locator('.venue-slide');
+  const incoming = slides.nth(1);
+  await expect(stage).toHaveCSS('position', 'sticky');
+  await expect(page.getByRole('link', { name: 'Skip gallery' })).toHaveCount(0);
+  await expect(page.locator('.pin-spacer')).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page
+        .locator('.venue-gallery-intro')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(5);
+
+  // A halfway frame must show both places and hold their captions in one position.
+  await stage.evaluate((el) => {
+    const intro = el.previousElementSibling.getBoundingClientRect();
+    window.scrollTo({ top: scrollY + intro.bottom + el.clientHeight / 2, behavior: 'instant' });
+  });
+  const offset = () =>
+    incoming.evaluate(
+      (el) =>
+        (el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top) /
+        el.clientHeight,
+    );
+  await expect.poll(offset).toBeGreaterThan(0.43);
+  await expect.poll(offset).toBeLessThan(0.57);
+  const geometry = await incoming.evaluate((el) => {
+    const viewport = el.parentElement.getBoundingClientRect();
+    const image = el.querySelector('.venue-slide-interior').getBoundingClientRect();
+    return {
+      top: viewport.top,
+      compensation: image.top - viewport.top,
+      width: image.width - viewport.width,
+    };
+  });
+  expect(Math.abs(geometry.top)).toBeLessThan(2);
+  expect(Math.abs(geometry.compensation)).toBeLessThan(2);
+  expect(Math.abs(geometry.width)).toBeLessThan(2);
+  await page.mouse.wheel(0, -130);
+  await expect.poll(offset).toBeGreaterThan(0.6);
+
   await page.getByRole('button', { name: 'Show debuts' }).click();
-  await expect.poll(() => page.locator('.venue-gallery-count').textContent()).toBe('02');
-  await expect
-    .poll(() =>
-      page
-        .locator('.venue-slide')
-        .nth(1)
-        .evaluate((el) => parseFloat(getComputedStyle(el).clipPath.match(/[\d.]+/)[0])),
-    )
-    .toBeLessThan(2);
-  await expect(page.locator('.venue-slide').nth(1)).not.toHaveAttribute('inert', '');
+  await expect.poll(offset).toBeLessThan(0.005);
+  await expect(stage.locator('.venue-gallery-count')).toHaveText('02');
+  await expect(incoming).not.toHaveAttribute('inert', '');
   await page.getByRole('button', { name: 'Show weddings' }).click();
-  await expect.poll(() => page.locator('.venue-gallery-count').textContent()).toBe('01');
-  await expect
-    .poll(() =>
-      page
-        .locator('.venue-slide')
-        .nth(1)
-        .evaluate((el) => parseFloat(getComputedStyle(el).clipPath.match(/[\d.]+/)[0])),
-    )
-    .toBeGreaterThan(95);
+  await expect.poll(offset).toBeGreaterThan(0.995);
+  await expect(stage.locator('.venue-gallery-count')).toHaveText('01');
   await page.getByRole('button', { name: 'Show website navigation' }).hover();
   await page.locator('.venue-desktop-nav').getByRole('link', { name: 'Sign in' }).click();
   await expect(page.locator('.venue-auth')).toBeVisible();
-  await expect(page.locator('.pin-spacer')).toHaveCount(0);
+  await expect(stage).toHaveCount(0);
   await page.getByRole('link', { name: 'Back to Alberto’s' }).click();
-  await expect(page.locator('.pin-spacer')).toHaveCount(1);
+  await expect(stage).toHaveCSS('position', 'sticky');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
 
@@ -147,7 +175,9 @@ test('enquiry saves a local draft without claiming to send it', async ({ page })
   await page.getByLabel('Email address', { exact: true }).fill('venue-qa@example.com');
   await page.getByLabel('A little about your plans').fill('A sample wedding with 80 guests.');
   await page.getByRole('button', { name: 'Save enquiry draft' }).click();
-  await expect(page.getByRole('status')).toContainText('It has not been sent to the venue.');
+  await expect(page.locator('.venue-enquiry').getByRole('status')).toContainText(
+    'It has not been sent to the venue.',
+  );
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('handa.enquiry-draft.v1')).message),
   ).toBe('A sample wedding with 80 guests.');

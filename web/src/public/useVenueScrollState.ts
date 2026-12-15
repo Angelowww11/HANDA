@@ -59,10 +59,14 @@ export function useVenueScrollState(
           '.venue-hero,.venue-gallery-stage,.venue-experience,.venue-statement,.venue-contact,.venue-footer',
         ),
       ].map((element) => {
-        const measured = element.parentElement?.classList.contains('pin-spacer')
-          ? element.parentElement
-          : element;
-        const rect = measured.getBoundingClientRect();
+        const rect = element.getBoundingClientRect();
+        if (element.matches('.venue-gallery-stage.is-pinned')) {
+          const intro = element.previousElementSibling!;
+          return {
+            start: y + intro.getBoundingClientRect().bottom,
+            end: y + element.parentElement!.getBoundingClientRect().bottom,
+          };
+        }
         return { start: y + rect.top, end: y + rect.bottom };
       });
       heroEnd = sections[0]?.height ?? innerHeight;

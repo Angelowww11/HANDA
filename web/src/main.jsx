@@ -23,6 +23,14 @@ import './public/atmosphere.css';
 import './public/continuity.css';
 import './workspace-choreography.css';
 
+const bootRail = document.querySelector('.site-boot i');
+if (bootRail) {
+  document.documentElement.style.setProperty(
+    '--intro-progress',
+    String(new DOMMatrix(getComputedStyle(bootRail).transform).m11),
+  );
+}
+
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <SiteApp />

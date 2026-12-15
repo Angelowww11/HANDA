@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { ExperienceImages } from './ExperienceImages';
 
@@ -19,23 +19,31 @@ function MovingWord({ word, side }: { word: string; side: 'one' | 'two' }) {
 /** Image cycling stays local; it does not render the full website again. */
 export const ExperienceScene = memo(function ExperienceScene({ reduced }: { reduced: boolean }) {
   const root = useRef<HTMLElement>(null);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [idle, setIdle] = useState(0);
+  const [active, setActive] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   useEffect(() => {
-    if (reduced || !root.current) return;
+    const element = root.current;
+    if (reduced || hovered || focused || !element) return;
+    let timer: number | undefined;
     let visible = false;
+    const schedule = () => {
+      window.clearInterval(timer);
+      if (visible && !document.hidden)
+        timer = window.setInterval(() => setActive((value) => (value + 1) % 3), 4800);
+    };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      schedule();
     });
-    observer.observe(root.current);
-    const timer = window.setInterval(() => {
-      if (visible && !document.hidden && selected === null) setIdle((value) => (value + 1) % 3);
-    }, 4800);
+    observer.observe(element);
+    document.addEventListener('visibilitychange', schedule);
     return () => {
       observer.disconnect();
-      clearInterval(timer);
+      document.removeEventListener('visibilitychange', schedule);
+      window.clearInterval(timer);
     };
-  }, [reduced, selected]);
+  }, [reduced, hovered, focused]);
   return (
     <section
       ref={root}
@@ -44,20 +52,33 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
       aria-label="Explore your event experience"
     >
       <div className="venue-experience-stage">
-        <ExperienceImages active={selected ?? idle} reduced={reduced} />
+        <ExperienceImages active={active} reduced={reduced} />
         <MovingWord word="YOUR" side="one" />
-        <div className="venue-experience-list">
+        <div
+          className="venue-experience-list"
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          onFocus={() => setFocused(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+          }}
+        >
           {['CELEBRATION', 'SETTING', 'STORY'].map((word, i) => (
             <a
               href={i === 0 ? '#occasions' : i === 1 ? '#studio' : '#create'}
               key={word}
-              className={(selected ?? idle) === i ? 'is-current' : ''}
-              onMouseEnter={() => setSelected(i)}
-              onMouseLeave={() => setSelected(null)}
-              onFocus={() => setSelected(i)}
-              onBlur={() => setSelected(null)}
+              className={active === i ? 'is-current' : ''}
+              aria-label={word}
+              onMouseEnter={() => setActive(i)}
+              onFocus={() => setActive(i)}
             >
-              {word}
+              <span className="experience-label" aria-hidden="true">
+                {[...word].map((letter, index) => (
+                  <span key={index} style={{ '--letter': index } as CSSProperties}>
+                    {letter}
+                  </span>
+                ))}
+              </span>
             </a>
           ))}
         </div>

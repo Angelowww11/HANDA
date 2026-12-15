@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { EventPhoto } from '../components/EventPhoto';
+import { EventCountdown, FooterWordmark } from './VenueEditorial';
 import { useVenueMotion } from './useVenueMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
 import { useMotionPreference } from '../services/motionPreference';
@@ -472,6 +473,7 @@ export function VenueWebsite({
               <figcaption>THE PEOPLE WHO MATTER</figcaption>
             </figure>
           </div>
+          <EventCountdown />
           <div className="venue-marquee" aria-label="Weddings, debuts, milestones, and gatherings">
             <div>
               {[0, 1].map((copy) => (
@@ -510,26 +512,28 @@ export function VenueWebsite({
                 className="venue-slide"
                 aria-label={`${i + 1} of 4: ${occasion.title}`}
               >
-                <div className="venue-slide-media">
-                  <EventPhoto type={occasion.type} />
-                </div>
-                <div className="venue-slide-veil" />
-                <div className="venue-slide-copy">
-                  <div>
-                    <span className="venue-kicker">{occasion.line}</span>
-                    <h3 className="venue-line">
-                      <span>{occasion.title.toUpperCase()}</span>
-                    </h3>
+                <div className="venue-slide-interior">
+                  <div className="venue-slide-media">
+                    <EventPhoto type={occasion.type} />
                   </div>
-                  <div className="venue-slide-meta">
-                    <span>ILLUSTRATIVE EVENT SETTING</span>
-                    <button
-                      className="venue-pill venue-pill--light"
-                      onClick={() => goPlan(occasion.type)}
-                    >
-                      Plan this occasion
-                      <ArrowUpRight size={16} />
-                    </button>
+                  <div className="venue-slide-veil" />
+                  <div className="venue-slide-copy">
+                    <div>
+                      <span className="venue-kicker">{occasion.line}</span>
+                      <h3 className="venue-line">
+                        <span>{occasion.title.toUpperCase()}</span>
+                      </h3>
+                    </div>
+                    <div className="venue-slide-meta">
+                      <span>ILLUSTRATIVE EVENT SETTING</span>
+                      <button
+                        className="venue-pill venue-pill--light"
+                        onClick={() => goPlan(occasion.type)}
+                      >
+                        Plan this occasion
+                        <ArrowUpRight size={16} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -555,10 +559,6 @@ export function VenueWebsite({
               <button onClick={() => jumpGallery(3)} aria-label="Show gatherings">
                 04
               </button>
-              <a href="#experience">
-                Skip gallery
-                <ArrowDown size={12} />
-              </a>
             </div>
           </div>
         </section>
@@ -579,20 +579,27 @@ export function VenueWebsite({
               [
                 '01',
                 'YOUR OCCASION',
-                'A wedding, a debut, a milestone. Begin with the people and the moment you want to celebrate.',
+                'Choose your occasion, date, guest count, and optional starting package.',
               ],
               [
                 '02',
-                'YOUR SETTING',
-                'Explore table arrangements, chair colours, and your own palette in the interactive design studio.',
+                'YOUR STYLE',
+                'Choose a theme and the colours you want to bring into the room.',
               ],
+              ['03', 'YOUR VENUE', 'Tell us how you would like to use the venue.'],
               [
-                '03',
-                'YOUR PLAN',
-                'Keep your event brief, quotation, agreement, and payment records together in HANDA.',
+                '04',
+                'YOUR INSPIRATION',
+                'Share the ideas and references that capture your celebration.',
+              ],
+              ['05', 'YOUR CONTACT', 'Add the contact details for your event.'],
+              [
+                '06',
+                'YOUR REVIEW',
+                'Review the details together before you submit your event brief.',
               ],
             ].map(([number, title, copy]) => (
-              <div key={number} data-venue-reveal>
+              <div key={number}>
                 <span className="venue-large-number">{number}</span>
                 <h3>{title}</h3>
                 <p>{copy}</p>
@@ -608,14 +615,20 @@ export function VenueWebsite({
             <EventPhoto type="Family gathering" />
           </div>
           <div className="venue-statement-veil" />
-          <div data-venue-reveal>
+          <div>
             <span className="venue-kicker">MORE THAN A DATE ON THE CALENDAR</span>
-            <p>
-              Some days
-              <br />
-              stay with you.
-              <br />
-              <em>Make this one yours.</em>
+            <p className="invitation-lines">
+              <span className="invitation-line">
+                <span>Some days</span>
+              </span>{' '}
+              <span className="invitation-line">
+                <span>stay with you.</span>
+              </span>{' '}
+              <span className="invitation-line">
+                <span>
+                  <em>Make this one yours.</em>
+                </span>
+              </span>
             </p>
           </div>
         </section>
@@ -826,9 +839,7 @@ export function VenueWebsite({
         </section>
       </main>
       <footer className="venue-footer" inert={menuOpen}>
-        <a href="#home" className="venue-footer-wordmark">
-          ALBERTO’S
-        </a>
+        <FooterWordmark />
         <div className="venue-footer-bottom">
           <span>BANQUET HALL · HANDA PROTOTYPE</span>
           <div>

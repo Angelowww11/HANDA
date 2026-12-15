@@ -1,0 +1,197 @@
+.venue-countdown {
+  margin: clamp(30px, 6vw, 96px) 0;
+  padding: clamp(22px, 3vw, 48px) 0;
+  border-block: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 25%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+}
+.venue-countdown label {
+  display: grid;
+  justify-items: start;
+  gap: 0.8rem;
+}
+.venue-countdown label > span:nth-child(2) {
+  font: 300 clamp(1.45rem, 2.3vw, 2.6rem)/1.05 var(--serif);
+}
+.venue-countdown input {
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  padding: 0.4em 0;
+  font: inherit;
+  cursor: pointer;
+}
+.venue-countdown-values {
+  display: flex;
+  gap: clamp(1rem, 5vw, 6rem);
+  align-items: baseline;
+}
+.venue-countdown-values > div {
+  display: grid;
+  gap: 0.55rem;
+}
+.venue-countdown-values small {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 0.65rem;
+}
+.venue-register {
+  display: flex;
+  font: 300 clamp(2.5rem, 6vw, 6.5rem)/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+.register-cell {
+  display: block;
+  width: 0.6em;
+  height: 1em;
+  overflow: hidden;
+  text-align: center;
+}
+.register-stack {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-66.666667%);
+}
+.register-stack i {
+  height: 1em;
+  font: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .venue-countdown[data-visible] .register-stack {
+    animation: venue-register-roll 0.7s cubic-bezier(0.22, 0.72, 0.22, 1) both;
+  }
+  .venue-countdown[data-visible] .register-cell:nth-child(2) .register-stack {
+    animation-delay: 40ms;
+  }
+}
+@keyframes venue-register-roll {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-66.666667%);
+  }
+}
+.editorial-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.countdown-error {
+  font-size: 0.8rem;
+}
+.venue-statement .invitation-line {
+  display: block;
+  overflow: clip;
+  padding: 0.08em 0.1em;
+  margin: -0.08em -0.1em;
+}
+.venue-statement .invitation-line > span {
+  display: block;
+}
+.venue-footer .venue-signature,
+.venue-footer .venue-signature:hover {
+  position: relative;
+  letter-spacing: -0.055em;
+}
+.signature-overlay {
+  display: block;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.signature-slot {
+  position: relative;
+  display: inline-block;
+}
+.signature-slot > i,
+.signature-slot > b {
+  font: inherit;
+  letter-spacing: inherit;
+}
+.signature-slot > b {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  clip-path: inset(-0.1em 0 -0.1em -0.01em);
+}
+.venue-signature[data-decoding] .signature-slot > b {
+  visibility: visible;
+}
+.venue-signature[data-decoding] .signature-slot > i {
+  visibility: hidden;
+}
+.venue-faq details summary {
+  position: relative;
+}
+.venue-faq details summary::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 0.45s cubic-bezier(0.22, 0.72, 0.22, 1);
+}
+.venue-faq details:is([open], :focus-within) summary::after {
+  transform: scaleX(1);
+}
+.venue-faq details[open] summary .faq-plus {
+  display: block;
+  transform: rotate(45deg);
+}
+.venue-faq details summary .faq-plus {
+  transition: transform 0.34s ease;
+}
+.venue-faq details[open] summary .faq-minus {
+  display: none;
+}
+@supports (interpolate-size: allow-keywords) {
+  .venue-faq details {
+    interpolate-size: allow-keywords;
+  }
+  .venue-faq details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 0.38s cubic-bezier(0.22, 0.72, 0.22, 1),
+      content-visibility 0.38s allow-discrete;
+  }
+  .venue-faq details[open]::details-content {
+    height: auto;
+  }
+}
+.venue-contact .venue-enquiry :is(input, select, textarea) {
+  transition:
+    border-color 0.3s ease,
+    color 0.3s ease;
+}
+.venue-contact .venue-enquiry :is(input, select, textarea):focus-visible {
+  border-color: #e8d8b3;
+  outline-offset: 4px;
+}
+@media (max-width: 650px) {
+  .venue-countdown {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1.7rem;
+  }
+  .venue-countdown-values {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .venue-faq details::details-content,
+  .venue-faq summary::after,
+  .venue-faq summary svg {
+    transition: none;
+  }
+}

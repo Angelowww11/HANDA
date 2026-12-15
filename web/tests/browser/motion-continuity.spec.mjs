@@ -36,6 +36,9 @@ for (const width of [1440, 390]) {
             time: Number(intro.getAnimations()[0]?.currentTime ?? 0),
             ready: photo?.complete && photo.naturalWidth > 0,
             assetsReady: intro.dataset.assetsReady === 'true',
+            rail: new DOMMatrix(
+              getComputedStyle(intro.querySelector('.venue-intro-rail i')).transform,
+            ).m11,
             alignment:
               heroBox && overlayBox
                 ? Math.max(
@@ -71,6 +74,7 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => window.introHoldOpacity)).toBeGreaterThan(0.98);
     expect(blendFrames.length).toBeGreaterThan(2);
     expect(frames.every((frame) => frame.ready && frame.assetsReady)).toBe(true);
+    expect(frames.every((frame) => frame.rail >= 0.999)).toBe(true);
     // The hidden hero can prepare while the loader is opaque. Check actual overlap frames.
     expect(Math.max(...blendFrames.map((frame) => frame.alignment))).toBeLessThan(1);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -125,6 +129,22 @@ test('the introduction keeps text beside the photograph and draws its line gradu
   expect(Math.max(...frames.slice(1).map((value, i) => Math.abs(value - frames[i])))).toBeLessThan(
     0.3,
   );
+  // Moving below and above the scene must draw the line again in either direction.
+  const beforeReplay = await page.evaluate(() => window.lineFrames.length);
+  await page.locator('.venue-details').scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
+    .toBeGreaterThan(0.98);
+  await page
+    .locator('.venue-heritage')
+    .evaluate((el) =>
+      window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 100, behavior: 'instant' }),
+    );
+  await expect
+    .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
+    .toBeLessThan(0.01);
+  const replayFrames = await page.evaluate((start) => window.lineFrames.slice(start), beforeReplay);
+  expect(replayFrames.filter((value) => value > 0.05 && value < 0.95).length).toBeGreaterThan(5);
 });
 
 test('desktop navigation opens on hover, retracts, and remains available from the keyboard', async ({

@@ -6,6 +6,8 @@ import { useGSAP } from '@gsap/react';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { useVenueScrollState } from './useVenueScrollState';
+import { setupOccasionMotion } from './useOccasionMotion';
+import { setupEditorialMotion } from './useEditorialMotion';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -137,24 +139,44 @@ export function useVenueMotion(
                     duration: 1.15,
                     stagger: { amount: 0.16, ease: 'power2.out' },
                     ease: 'expo.out',
-                    scrollTrigger: { trigger: heading, start: 'top 92%', once: true },
+                    scrollTrigger: {
+                      trigger: heading,
+                      start: 'top 92%',
+                      toggleActions: 'play reverse play reverse',
+                    },
                   },
                 );
               },
             }),
           );
         });
-      gsap.fromTo(
-        '.venue-title-window > *',
-        { yPercent: 110 },
-        {
-          yPercent: 0,
-          duration: 1.25,
-          stagger: { amount: 0.14, ease: 'power2.out' },
-          ease: 'expo.out',
-          scrollTrigger: { trigger: '.venue-manifesto-title', start: 'top 92%', once: true },
-        },
-      );
+      host.querySelectorAll<HTMLElement>('.venue-title-window > *').forEach((row) => {
+        splitHeadings.push(
+          SplitText.create(row, {
+            type: 'chars',
+            mask: 'chars',
+            autoSplit: true,
+            onSplit(self) {
+              return gsap.fromTo(
+                self.chars,
+                { yPercent: 106 },
+                {
+                  yPercent: 0,
+                  duration: 1.05,
+                  stagger: { amount: 0.35, ease: 'power1.out' },
+                  ease: 'expo.out',
+                  scrollTrigger: {
+                    trigger: '.venue-manifesto-title',
+                    start: 'top 88%',
+                    end: 'bottom top',
+                    toggleActions: 'play reverse play reverse',
+                  },
+                },
+              );
+            },
+          }),
+        );
+      });
       gsap.utils.toArray<HTMLElement>('[data-venue-reveal]:not(h2)', host).forEach((element) => {
         if (element.closest('.venue-journal-grid')) return;
         const photo = element.matches('figure, button');
@@ -162,7 +184,11 @@ export function useVenueMotion(
           ...(photo ? { clipPath: 'inset(0%)' } : { opacity: 1 }),
           duration: photo ? 1.3 : 0.65,
           ease,
-          scrollTrigger: { trigger: element, start: 'top 93%', once: true },
+          scrollTrigger: {
+            trigger: element,
+            start: 'top 93%',
+            toggleActions: 'play reverse play reverse',
+          },
         });
         if (photo)
           gsap.fromTo(
@@ -172,7 +198,11 @@ export function useVenueMotion(
               scale: 1,
               duration: 1.7,
               ease,
-              scrollTrigger: { trigger: element, start: 'top 93%', once: true },
+              scrollTrigger: {
+                trigger: element,
+                start: 'top 93%',
+                toggleActions: 'play reverse play reverse',
+              },
             },
           );
       });
@@ -192,9 +222,9 @@ export function useVenueMotion(
         ['.row-one', '.row-two'].forEach((selector, i) =>
           gsap.fromTo(
             `.venue-manifesto-title ${selector}`,
-            { xPercent: i ? -1.5 : 1.5 },
+            { xPercent: i ? 3 : -3 },
             {
-              xPercent: i ? 1.5 : -1.5,
+              xPercent: i ? -3 : 3,
               ease: 'none',
               scrollTrigger: {
                 trigger: '.venue-manifesto-title',
@@ -222,7 +252,11 @@ export function useVenueMotion(
             counter.textContent = '15';
             counter.dataset.counted = 'true';
           },
-          scrollTrigger: { trigger: '.venue-years', start: 'top 90%', once: true },
+          scrollTrigger: {
+            trigger: '.venue-years',
+            start: 'top 90%',
+            toggleActions: 'play reverse play reverse',
+          },
         });
       }
       gsap.fromTo(
@@ -237,7 +271,7 @@ export function useVenueMotion(
           scrollTrigger: {
             trigger: '.venue-heritage',
             start: 'top 70%',
-            once: true,
+            toggleActions: 'play reverse play reverse',
           },
         },
       );
@@ -248,7 +282,11 @@ export function useVenueMotion(
           opacity: 0.65,
           duration: 0.8,
           delay: 1.8,
-          scrollTrigger: { trigger: '.venue-heritage', start: 'top 70%', once: true },
+          scrollTrigger: {
+            trigger: '.venue-heritage',
+            start: 'top 70%',
+            toggleActions: 'play reverse play reverse',
+          },
         },
       );
       const thread = host.querySelector<SVGSVGElement>('.celebration-thread');
@@ -299,7 +337,11 @@ export function useVenueMotion(
           {
             opacity: 1,
             duration: 0.7,
-            scrollTrigger: { trigger: card, start: 'top 96%', once: true },
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 96%',
+              toggleActions: 'play reverse play reverse',
+            },
           },
         );
       });
@@ -330,81 +372,17 @@ export function useVenueMotion(
           '--line-progress': 1,
           duration: 1.1,
           ease: 'power2.inOut',
-          scrollTrigger: { trigger: element, start: 'top 90%', once: true },
+          scrollTrigger: {
+            trigger: element,
+            start: 'top 90%',
+            toggleActions: 'play reverse play reverse',
+          },
         });
       });
 
-      const stage = host.querySelector<HTMLElement>('.venue-gallery-stage')!;
-      const slides = [...stage.querySelectorAll<HTMLElement>('.venue-slide')];
-      const count = stage.querySelector('.venue-gallery-count');
-      const bar = stage.querySelector<HTMLElement>('.venue-gallery-bar > i');
-      stage.classList.add('is-pinned');
-      slides.forEach((slide, i) => {
-        gsap.set(slide, { zIndex: i, clipPath: i ? 'inset(100% 0% 0% 0%)' : 'inset(0%)' });
-        slide.inert = i !== 0;
-      });
-      const gallery = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: {
-          trigger: stage,
-          pin: true,
-          scrub: 0.65,
-          anticipatePin: 1,
-          start: 'top top',
-          end: () => `+=${innerHeight * (slides.length - 1) * 1.05}`,
-          invalidateOnRefresh: true,
-          refreshPriority: 1,
-          onUpdate: (self) => {
-            const index = Math.min(slides.length - 1, Math.floor(self.progress * 3.3 + 0.05));
-            if (count) count.textContent = String(index + 1).padStart(2, '0');
-            if (bar) bar.style.transform = `scaleX(${(index + 1) / slides.length})`;
-            slides.forEach((slide, i) => {
-              slide.inert = i !== index;
-            });
-          },
-        },
-      });
-      galleryTrigger.current = gallery.scrollTrigger!;
-      slides.forEach((slide, i) => {
-        if (!i) return;
-        const position = i - 1;
-        gallery
-          .fromTo(
-            slide,
-            { clipPath: 'inset(100% 0% 0% 0%)' },
-            { clipPath: 'inset(0% 0% 0% 0%)', duration: 1, ease: 'power2.inOut' },
-            position,
-          )
-          .fromTo(
-            slide.querySelector('.venue-slide-media'),
-            { scale: 1.14 },
-            { scale: 1, duration: 1.15, ease },
-            position,
-          )
-          .to(
-            slides[i - 1].querySelector('.venue-slide-media'),
-            { yPercent: -8, duration: 1 },
-            position,
-          )
-          .to(
-            slides[i - 1].querySelector('.venue-slide-copy'),
-            { opacity: 0, duration: 0.25 },
-            position,
-          )
-          .fromTo(
-            slide.querySelector('.venue-line > span'),
-            { yPercent: 105 },
-            { yPercent: 0, duration: 0.55, ease: 'expo.out' },
-            position + 0.42,
-          )
-          .fromTo(
-            slide.querySelectorAll('.venue-kicker,.venue-slide-meta'),
-            { opacity: 0 },
-            { opacity: 1, duration: 0.35 },
-            position + 0.6,
-          );
-      });
-      gallery.to({}, { duration: 0.3 });
+      setupEditorialMotion(host);
+      const occasion = setupOccasionMotion(host);
+      galleryTrigger.current = occasion.trigger;
 
       // A timed entrance completes without requiring another scroll gesture.
       gsap
@@ -413,7 +391,7 @@ export function useVenueMotion(
           scrollTrigger: {
             trigger: '.venue-experience-stage',
             start: 'top 70%',
-            once: true,
+            toggleActions: 'play reverse play reverse',
           },
         })
         .fromTo(
@@ -455,15 +433,18 @@ export function useVenueMotion(
         const photo = card.querySelector<HTMLElement>('.event-photo');
         gsap.fromTo(
           frame,
-          { y: 32, scale: 0.97, opacity: 0 },
+          { clipPath: 'inset(12% 0 12% 0)', opacity: 0.25 },
           {
-            y: 0,
-            scale: 1,
+            clipPath: 'inset(0%)',
             opacity: 1,
             duration: 0.95,
             delay: [0, 0.07, 0.115, 0.145][i] ?? 0,
             ease: 'expo.out',
-            scrollTrigger: { trigger: card, start: 'top 94%', once: true },
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 94%',
+              toggleActions: 'play reverse play reverse',
+            },
           },
         );
         // Keep one entrance on the frame; the photograph only moves in response to the pointer.
@@ -536,8 +517,9 @@ export function useVenueMotion(
         }
       };
       refresh();
-      void document.fonts.ready.then(refresh);
-      window.addEventListener('load', refresh, { once: true });
+      if (document.fonts.status !== 'loaded') void document.fonts.ready.then(refresh);
+      if (document.readyState !== 'complete')
+        window.addEventListener('load', refresh, { once: true });
       return () => {
         alive = false;
         window.removeEventListener('load', refresh);
@@ -548,10 +530,7 @@ export function useVenueMotion(
         splitHeadings.forEach((split) => split.revert());
         if (counter) counter.textContent = '15';
         galleryTrigger.current = null;
-        stage.classList.remove('is-pinned');
-        slides.forEach((slide) => {
-          slide.inert = false;
-        });
+        occasion.cleanup();
       };
     },
     { scope: root, dependencies: [reduced, ready], revertOnUpdate: true },
@@ -560,7 +539,11 @@ export function useVenueMotion(
   const jumpGallery = (index: number) => {
     const trigger = galleryTrigger.current;
     if (trigger)
-      scrollTo(trigger.start + (trigger.end - trigger.start) * Math.min(1, (index + 0.07) / 3));
+      scrollTo(
+        trigger.start +
+          ((trigger.end - trigger.start) * index) /
+            Math.max(1, (root.current?.querySelectorAll('.venue-slide').length ?? 1) - 1),
+      );
     else
       root.current
         ?.querySelectorAll('.venue-slide')
