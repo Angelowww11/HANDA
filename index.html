@@ -11,6 +11,7 @@
       imagesrcset="./images/wedding-768.webp 768w, ./images/wedding-1440.webp 1440w"
       imagesizes="100vw"
     />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/cormorant-garamond-latin-300-normal-Cw-E_7L1.woff2" />
     <style>
       html {
         scrollbar-gutter: stable;
@@ -45,6 +46,23 @@
           sans-serif;
         letter-spacing: 0.24em;
       }
+      .site-boot-progress {
+        position: absolute;
+        left: 5%;
+        right: 5%;
+        bottom: 28px;
+        height: 1px;
+        background: #e0ceab;
+        transform-origin: left;
+        transform: scaleX(0);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .site-boot-progress { animation: boot-ink 2.5s ease-out both; }
+        @keyframes boot-ink { to { transform: scaleX(.18); } }
+      }
+      @media (max-width: 900px) {
+        .site-boot-progress { bottom: 22px; }
+      }
       @media (max-width: 767px) {
         html {
           scrollbar-gutter: auto;
@@ -73,14 +91,15 @@
     />
     <link rel="icon" type="image/png" href="./images/albertos-logo.png" />
     <title>Alberto’s Banquet Hall · A place to come together</title>
-    <script type="module" crossorigin src="./assets/index-DRVsLBuh.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BAbqEsq6.css">
+    <script type="module" crossorigin src="./assets/index-CYEo3B8X.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Ci4OIdu9.css">
   </head>
   <body>
     <div id="root">
       <div class="site-boot" role="status">
+        <i class="site-boot-progress" aria-hidden="true"></i>
         <img src="./images/albertos-logo.png" alt="" /><span>MAKE ROOM FOR YOUR MOMENT</span>
       </div>
-    </div>
+    </div>
   </body>
 </html>
