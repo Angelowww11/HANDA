@@ -21,40 +21,13 @@
 .venue-intro-photo {
   clip-path: none;
   animation: none;
-  opacity: 0.38;
+  opacity: 0;
 }
 .venue-intro-photo img {
   transform: scale(1.12);
 }
 .venue-intro {
   will-change: opacity;
-}
-.venue-intro-leaf {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 50%;
-  background: #141815;
-  z-index: 1;
-  will-change: transform;
-}
-.venue-intro-leaf--right {
-  left: 50%;
-}
-.venue-intro-thread {
-  position: absolute;
-  inset: 5% 0;
-  width: 100%;
-  height: 90%;
-  z-index: 2;
-  opacity: 0.5;
-  pointer-events: none;
-}
-.venue-intro-thread path {
-  stroke: #9aa68b;
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
 }
 .venue-intro[data-phase='handover'] {
   pointer-events: none;
@@ -90,11 +63,14 @@
   top: calc(50% + 126px);
   left: 20px;
   right: 20px;
-  opacity: 0;
+  opacity: 1;
 }
 .venue-intro-bottom {
   z-index: 3;
 }
+.venue-intro-bottom { grid-template-columns: 1fr auto; }
+.venue-intro-bottom button { grid-column: 2; grid-row: 1; justify-self: end; }
+.venue-intro-rail { grid-row: 2; }
 .venue-intro-rail > i {
   transform: scaleX(0);
 }
@@ -305,10 +281,10 @@
   transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .navigation-open .venue-menu-lines i:first-child {
-  transform: translateX(3px);
+  transform: translateY(-1px);
 }
 .navigation-open .venue-menu-lines i:last-child {
-  transform: translateX(-3px);
+  transform: translateY(1px);
 }
 .venue-desktop-nav {
   order: 2;

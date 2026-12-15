@@ -35,6 +35,7 @@ for (const width of [1440, 390]) {
             opacity: Number(getComputedStyle(intro).opacity),
             time: Number(intro.getAnimations()[0]?.currentTime ?? 0),
             ready: photo?.complete && photo.naturalWidth > 0,
+            rail: new DOMMatrix(getComputedStyle(intro.querySelector('.venue-intro-rail i')).transform).m11,
             assetsReady: intro.dataset.assetsReady === 'true',
             alignment:
               heroBox && overlayBox
@@ -69,6 +70,7 @@ for (const width of [1440, 390]) {
     const frames = await page.evaluate(() => window.introFrames);
     const blendFrames = frames.filter((frame) => frame.opacity > 0.05 && frame.opacity < 0.95);
     expect(await page.evaluate(() => window.introHoldOpacity)).toBeGreaterThan(0.98);
+    expect(frames.every((frame) => frame.rail > 0.999)).toBe(true);
     expect(blendFrames.length).toBeGreaterThan(2);
     expect(frames.every((frame) => frame.ready && frame.assetsReady)).toBe(true);
     // The hidden hero can prepare while the loader is opaque. Check actual overlap frames.

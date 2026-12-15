@@ -45,7 +45,9 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
     >
       <div className="venue-experience-stage">
         <ExperienceImages active={selected ?? idle} reduced={reduced} />
-        <MovingWord word="YOUR" side="one" />
+        <h2 className="experience-signature">
+          <MovingWord word="Your" side="one" /> <MovingWord word="way." side="two" />
+        </h2>
         <div className="venue-experience-list">
           {['CELEBRATION', 'SETTING', 'STORY'].map((word, i) => (
             <a
@@ -57,11 +59,11 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
               onFocus={() => setSelected(i)}
               onBlur={() => setSelected(null)}
             >
-              {word}
+              <span>{word}</span>
+              <ArrowUpRight size={18} aria-hidden="true" />
             </a>
           ))}
         </div>
-        <MovingWord word="WAY" side="two" />
         <a className="venue-pill venue-pill--light venue-experience-action" href="#create">
           Begin your event
           <ArrowUpRight size={16} />

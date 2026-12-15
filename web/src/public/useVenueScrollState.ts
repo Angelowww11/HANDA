@@ -56,13 +56,10 @@ export function useVenueScrollState(
       });
       images = [
         ...host.querySelectorAll<HTMLElement>(
-          '.venue-hero,.venue-gallery-stage,.venue-experience,.venue-statement,.venue-contact,.venue-footer',
+          '.venue-hero,.occasion-deck,.venue-experience,.venue-statement,.venue-contact,.venue-footer',
         ),
       ].map((element) => {
-        const measured = element.parentElement?.classList.contains('pin-spacer')
-          ? element.parentElement
-          : element;
-        const rect = measured.getBoundingClientRect();
+        const rect = element.getBoundingClientRect();
         return { start: y + rect.top, end: y + rect.bottom };
       });
       heroEnd = sections[0]?.height ?? innerHeight;

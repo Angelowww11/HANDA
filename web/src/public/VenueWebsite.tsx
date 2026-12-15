@@ -13,6 +13,7 @@ import { EventPhoto } from '../components/EventPhoto';
 import { useVenueMotion } from './useVenueMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
 import { useMotionPreference } from '../services/motionPreference';
+import { DateCountdown, FooterSignature, PlanningStages } from './EditorialSections';
 import { ExperienceScene } from './ExperienceScene';
 
 const occasions = [
@@ -371,7 +372,12 @@ export function VenueWebsite({
           </div>
           <h2 id="venue-about-title" className="venue-manifesto-title">
             <span className="venue-title-window">
-              <span className="row-one">FROM A LITTLE IDEA</span>
+              <span className="row-one">
+                FROM A LITTLE IDEA
+                <span className="manifesto-photo-strip" aria-hidden="true">
+                  <EventPhoto type="Debut" />
+                </span>
+              </span>
             </span>
             <span className="venue-title-window">
               <em className="row-two">to a lasting memory.</em>
@@ -472,6 +478,7 @@ export function VenueWebsite({
               <figcaption>THE PEOPLE WHO MATTER</figcaption>
             </figure>
           </div>
+          <DateCountdown />
           <div className="venue-marquee" aria-label="Weddings, debuts, milestones, and gatherings">
             <div>
               {[0, 1].map((copy) => (
@@ -503,103 +510,65 @@ export function VenueWebsite({
               Explore a few ways to make it yours.
             </p>
           </div>
-          <div className="venue-gallery-stage">
-            {occasions.map((occasion, i) => (
-              <article
-                key={occasion.type}
-                className="venue-slide"
-                aria-label={`${i + 1} of 4: ${occasion.title}`}
-              >
-                <div className="venue-slide-media">
-                  <EventPhoto type={occasion.type} />
-                </div>
-                <div className="venue-slide-veil" />
-                <div className="venue-slide-copy">
-                  <div>
-                    <span className="venue-kicker">{occasion.line}</span>
-                    <h3 className="venue-line">
-                      <span>{occasion.title.toUpperCase()}</span>
-                    </h3>
+          <div className="occasion-deck">
+            <div className="venue-gallery-stage">
+              {occasions.map((occasion, i) => (
+                <article
+                  key={occasion.type}
+                  className="venue-slide"
+                  aria-label={`${i + 1} of 4: ${occasion.title}`}
+                >
+                  <div className="venue-slide-media">
+                    <EventPhoto type={occasion.type} />
                   </div>
-                  <div className="venue-slide-meta">
-                    <span>ILLUSTRATIVE EVENT SETTING</span>
-                    <button
-                      className="venue-pill venue-pill--light"
-                      onClick={() => goPlan(occasion.type)}
-                    >
-                      Plan this occasion
-                      <ArrowUpRight size={16} />
-                    </button>
+                  <div className="venue-slide-veil" />
+                  <div className="venue-slide-copy">
+                    <div>
+                      <span className="venue-kicker">{occasion.line}</span>
+                      <h3 className="venue-line">
+                        <span>{occasion.title}</span>
+                      </h3>
+                    </div>
+                    <div className="venue-slide-meta">
+                      <span>ILLUSTRATIVE EVENT SETTING</span>
+                      <button
+                        className="venue-pill venue-pill--light"
+                        onClick={() => goPlan(occasion.type)}
+                      >
+                        Plan this occasion
+                        <ArrowUpRight size={16} />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
-            <div className="venue-gallery-hud">
-              <span>
-                <b className="venue-gallery-count">01</b> / 04
-              </span>
-              <span className="venue-gallery-bar">
-                <i />
-              </span>
-            </div>
-            <div className="venue-gallery-controls" aria-label="Occasion gallery controls">
-              <button onClick={() => jumpGallery(0)} aria-label="Show weddings">
-                01
-              </button>
-              <button onClick={() => jumpGallery(1)} aria-label="Show debuts">
-                02
-              </button>
-              <button onClick={() => jumpGallery(2)} aria-label="Show celebrations">
-                03
-              </button>
-              <button onClick={() => jumpGallery(3)} aria-label="Show gatherings">
-                04
-              </button>
-              <a href="#experience">
-                Skip gallery
-                <ArrowDown size={12} />
-              </a>
+                </article>
+              ))}
+              <div className="venue-gallery-hud">
+                <span>
+                  <b className="venue-gallery-count">01</b> / 04
+                </span>
+                <span className="venue-gallery-bar">
+                  <i />
+                </span>
+              </div>
+              <div className="venue-gallery-controls" aria-label="Occasion gallery controls">
+                <button onClick={() => jumpGallery(0)} aria-label="Show weddings">
+                  01
+                </button>
+                <button onClick={() => jumpGallery(1)} aria-label="Show debuts">
+                  02
+                </button>
+                <button onClick={() => jumpGallery(2)} aria-label="Show celebrations">
+                  03
+                </button>
+                <button onClick={() => jumpGallery(3)} aria-label="Show gatherings">
+                  04
+                </button>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="venue-details" aria-labelledby="venue-details-title">
-          <div className="venue-section-top">
-            <span className="venue-kicker" id="venue-details-title">
-              A LITTLE MORE POSSIBILITY
-            </span>
-            <p>
-              Your celebration begins with a clear plan.
-              <br />
-              Shape the details at your own pace.
-            </p>
-          </div>
-          <div className="venue-detail-columns">
-            {[
-              [
-                '01',
-                'YOUR OCCASION',
-                'A wedding, a debut, a milestone. Begin with the people and the moment you want to celebrate.',
-              ],
-              [
-                '02',
-                'YOUR SETTING',
-                'Explore table arrangements, chair colours, and your own palette in the interactive design studio.',
-              ],
-              [
-                '03',
-                'YOUR PLAN',
-                'Keep your event brief, quotation, agreement, and payment records together in HANDA.',
-              ],
-            ].map(([number, title, copy]) => (
-              <div key={number} data-venue-reveal>
-                <span className="venue-large-number">{number}</span>
-                <h3>{title}</h3>
-                <p>{copy}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+        <PlanningStages />
 
         <ExperienceScene reduced={reduced} />
 
@@ -608,14 +577,20 @@ export function VenueWebsite({
             <EventPhoto type="Family gathering" />
           </div>
           <div className="venue-statement-veil" />
-          <div data-venue-reveal>
+          <div className="venue-statement-copy">
             <span className="venue-kicker">MORE THAN A DATE ON THE CALENDAR</span>
             <p>
-              Some days
-              <br />
-              stay with you.
-              <br />
-              <em>Make this one yours.</em>
+              <span>
+                <i>Some days</i>
+              </span>
+              <span>
+                <i>stay with you.</i>
+              </span>
+              <span>
+                <i>
+                  <em>Make this one yours.</em>
+                </i>
+              </span>
             </p>
           </div>
         </section>
@@ -660,7 +635,7 @@ export function VenueWebsite({
         </section>
 
         <section className="venue-faq" aria-labelledby="venue-faq-title">
-          <div data-venue-reveal>
+          <div className="venue-faq-intro">
             <span className="venue-kicker">BEFORE YOU BEGIN</span>
             <h2 id="venue-faq-title">
               A few
@@ -671,6 +646,9 @@ export function VenueWebsite({
               Catering can be discussed with your event package. The setting and your celebration
               come first.
             </p>
+            <div className="faq-detail-photo" aria-hidden="true">
+              <EventPhoto type="Debut" />
+            </div>
           </div>
           <div>
             {faqs.map(([question, answer]) => (
@@ -704,7 +682,10 @@ export function VenueWebsite({
             </a>
           </div>
           <div className="venue-contact-grid">
-            <div>
+            <div className="venue-contact-note">
+              <div className="contact-detail-photo" aria-hidden="true">
+                <EventPhoto type="Wedding" />
+              </div>
               <p className="venue-contact-intro">
                 Tell us what you have in mind.
                 <br />
@@ -826,9 +807,7 @@ export function VenueWebsite({
         </section>
       </main>
       <footer className="venue-footer" inert={menuOpen}>
-        <a href="#home" className="venue-footer-wordmark">
-          ALBERTO’S
-        </a>
+        <FooterSignature />
         <div className="venue-footer-bottom">
           <span>BANQUET HALL · HANDA PROTOTYPE</span>
           <div>

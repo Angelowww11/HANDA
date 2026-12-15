@@ -13,19 +13,18 @@ export function IntroSequence({
   onReveal: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const number = useRef<HTMLSpanElement>(null);
   const rail = useRef<HTMLElement>(null);
-  const thread = useRef<SVGPathElement>(null);
   const skip = useRef<() => void>(() => {});
   useLayoutEffect(() => {
     const host = root.current;
     if (!host) return;
-    const start = performance.now();
-    let frame = 0;
+    let holdTimer: ReturnType<typeof setTimeout>;
     let alive = true;
     let exiting = false;
     let assetsReady = false;
     let skipRequested = false;
+    let finishing = false;
+    let preludeComplete = false;
     const animations: Animation[] = [];
     const animate = (
       element: Element | null,
@@ -53,46 +52,40 @@ export function IntroSequence({
     alignPhotograph();
     window.addEventListener('resize', alignPhotograph);
 
-    // The invitation is one composition: still logo, one text entrance, opening photographic leaves.
+    // The loader uses one photograph. A second masked panel would introduce a moving seam.
+    const photo = host.querySelector('.venue-intro-photo');
+    const exposure = animate(photo, [{ opacity: 0 }, { opacity: 0.36 }], {
+      duration: 2300,
+      easing: 'ease-in-out',
+    });
     animate(
       host.querySelector('.venue-intro-center p'),
       [
-        { opacity: 0, transform: 'translateY(18px)' },
+        { opacity: 0, transform: 'translateY(8px)' },
         { opacity: 1, transform: 'translateY(0)' },
       ],
-      { delay: 100, duration: 1050, easing: invitationEase },
+      { duration: 1100, easing: invitationEase },
     );
-    animate(host.querySelector('.venue-intro-center > span'), [{ opacity: 0 }, { opacity: 1 }], {
-      delay: 180,
-      duration: 850,
-      easing: invitationEase,
-    });
-    const leaves = [...host.querySelectorAll<HTMLElement>('.venue-intro-leaf')];
-    const prelude = leaves.map((leaf, index) =>
-      animate(
-        leaf,
-        [{ transform: 'translateX(0)' }, { transform: `translateX(${index ? 5 : -5}%)` }],
-        { duration: 2200, easing: invitationEase },
-      ),
+    const progress = animate(
+      rail.current,
+      [{ transform: 'scaleX(var(--boot-progress, 0))' }, { transform: 'scaleX(.86)' }],
+      {
+        duration: 2650,
+        easing: 'cubic-bezier(.24,.44,.38,1)',
+      },
     );
 
     const reveal = (quick = false) => {
       if (exiting) return;
       exiting = true;
-      cancelAnimationFrame(frame);
+      clearTimeout(holdTimer);
       const duration = quick ? 900 : 1350;
       host.dataset.phase = 'handover';
       onReveal();
-      leaves.forEach((leaf, index) => {
-        const from = getComputedStyle(leaf).transform;
-        prelude[index]?.cancel();
-        animate(leaf, [{ transform: from }, { transform: `translateX(${index ? 102 : -102}%)` }], {
-          duration: duration * 0.88,
-          easing: openingEase,
-        });
-      });
-      animate(host.querySelector('.venue-intro-photo'), [{ opacity: 0.38 }, { opacity: 1 }], {
-        duration: duration * 0.8,
+      const currentExposure = photo ? getComputedStyle(photo).opacity : '0.36';
+      exposure?.cancel();
+      animate(photo, [{ opacity: currentExposure }, { opacity: 1 }], {
+        duration: duration * 0.85,
         easing: invitationEase,
       });
       animate(host.querySelector('.venue-intro-center'), [{ opacity: 1 }, { opacity: 0 }], {
@@ -101,10 +94,6 @@ export function IntroSequence({
       });
       animate(host.querySelector('.venue-intro-bottom'), [{ opacity: 1 }, { opacity: 0 }], {
         duration: duration * 0.3,
-        easing: invitationEase,
-      });
-      animate(host.querySelector('.venue-intro-thread'), [{ opacity: 0.5 }, { opacity: 0 }], {
-        duration: duration * 0.4,
         easing: invitationEase,
       });
       const exit = animate(
@@ -124,9 +113,33 @@ export function IntroSequence({
         () => undefined,
       );
     };
+    const finishRail = () => {
+      if (!alive || finishing || !assetsReady || (!preludeComplete && !skipRequested)) return;
+      finishing = true;
+      const bar = rail.current!;
+      const from = getComputedStyle(bar).transform;
+      progress?.cancel();
+      const finish = animate(bar, [{ transform: from }, { transform: 'scaleX(1)' }], {
+        duration: skipRequested ? 220 : 460,
+        easing: invitationEase,
+      });
+      void finish?.finished.then(
+        () => {
+          if (alive) holdTimer = setTimeout(() => reveal(skipRequested), 130);
+        },
+        () => undefined,
+      );
+    };
+    void progress?.finished.then(
+      () => {
+        preludeComplete = true;
+        finishRail();
+      },
+      () => undefined,
+    );
     skip.current = () => {
       skipRequested = true;
-      if (assetsReady) reveal(true);
+      finishRail();
     };
     const photographs = [
       host.querySelector<HTMLImageElement>('.venue-intro-photo img'),
@@ -139,22 +152,12 @@ export function IntroSequence({
       if (!alive) return;
       assetsReady = true;
       host.dataset.assetsReady = 'true';
-      if (skipRequested) reveal(true);
+      finishRail();
     });
-    const tick = (now: number) => {
-      const progress = Math.min(assetsReady ? 1 : 0.92, (now - start) / 2200);
-      if (rail.current) rail.current.style.transform = `scaleX(${progress})`;
-      if (thread.current) thread.current.style.strokeDashoffset = String(1 - progress);
-      if (number.current)
-        number.current.textContent = String(Math.round(progress * 100)).padStart(2, '0');
-      if (progress < 1 || !assetsReady) frame = requestAnimationFrame(tick);
-      else reveal();
-    };
-    frame = requestAnimationFrame(tick);
     return () => {
       alive = false;
       window.removeEventListener('resize', alignPhotograph);
-      cancelAnimationFrame(frame);
+      clearTimeout(holdTimer);
       animations.forEach((animation) => animation.cancel());
     };
   }, [onComplete, onReveal]);
@@ -175,21 +178,6 @@ export function IntroSequence({
           fetchPriority="high"
         />
       </div>
-      <div className="venue-intro-leaf venue-intro-leaf--left" aria-hidden="true" />
-      <div className="venue-intro-leaf venue-intro-leaf--right" aria-hidden="true" />
-      <svg
-        className="venue-intro-thread"
-        viewBox="0 0 1200 900"
-        preserveAspectRatio="none"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          ref={thread}
-          pathLength="1"
-          d="M-40 600 C140 400 300 730 570 630 C880 510 1070 590 950 340 C850 130 360 240 420 420 C470 580 1130 740 1250 520"
-        />
-      </svg>
       <div className="venue-intro-center">
         <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall" />
         <p>
@@ -204,9 +192,6 @@ export function IntroSequence({
       </div>
       <div className="venue-intro-bottom">
         <span>ALBERTO’S · THE NEXT CHAPTER</span>
-        <span ref={number} aria-hidden="true">
-          00
-        </span>
         <button onClick={() => skip.current()} autoFocus>
           Skip introduction <ArrowRight size={16} />
         </button>

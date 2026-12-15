@@ -1,0 +1,309 @@
+/* The venue book pairs stationary information with animated photographs, rules and type. */
+.venue-site .venue-planning-index {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: clamp(42px, 7vw, 132px);
+  padding: clamp(70px, 9vw, 155px) var(--venue-gutter);
+}
+.venue-planning-index header {
+  position: sticky;
+  top: clamp(90px, 14vh, 155px);
+}
+.venue-planning-index header h2 {
+  font: 300 clamp(36px, 4.9vw, 92px)/0.99 var(--serif);
+  letter-spacing: -0.045em;
+  margin: 1.6rem 0;
+}
+.venue-planning-index header p {
+  max-width: 39ch;
+  margin-bottom: 1.7rem;
+}
+.venue-planning-index ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.venue-planning-index li {
+  padding: clamp(17px, 2.2vw, 35px) 0;
+  display: grid;
+  grid-template-columns: clamp(55px, 6vw, 105px) 1fr;
+  gap: 4%;
+  align-items: baseline;
+  position: relative;
+}
+.venue-planning-index li::before,
+.venue-faq details::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  background: currentColor;
+  height: 1px;
+  opacity: 0.4;
+  transform: scaleX(var(--row-progress, 1));
+  transform-origin: left;
+}
+.planning-index-number {
+  font: italic 300 clamp(28px, 3.8vw, 64px)/1 var(--serif);
+  color: #52604e;
+}
+.venue-planning-index li h3 {
+  font: 400 clamp(25px, 2.9vw, 50px)/1 var(--serif);
+  letter-spacing: -0.035em;
+  margin: 0 0 0.45rem;
+}
+.venue-planning-index li p {
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 44ch;
+}
+.venue-site .celebration-countdown {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 28px;
+  padding: clamp(24px, 4vw, 58px) 0;
+  border-top: 1px solid #798070;
+  margin: 0 0 24px;
+}
+.celebration-countdown label {
+  display: grid;
+  gap: 14px;
+}
+.celebration-countdown input {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.62em 0.8em;
+  border: 1px solid #858d7e;
+  border-radius: 3px;
+  background: #f4f3ed;
+  color: #293225;
+  font: inherit;
+}
+.countdown-digits {
+  display: flex;
+  gap: clamp(18px, 4vw, 72px);
+}
+.countdown-digits > span {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 2.3em;
+}
+.countdown-digits b {
+  font: 400 clamp(42px, 5.2vw, 80px)/0.95 var(--serif);
+  letter-spacing: -0.06em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.countdown-digits small {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.venue-site .venue-statement {
+  text-align: left;
+  justify-content: start;
+  align-content: center;
+  padding-inline: var(--venue-gutter);
+  overflow: hidden;
+}
+.venue-site .venue-statement-copy {
+  margin: 0;
+  width: 100%;
+  position: relative;
+}
+.venue-statement-copy p > span {
+  display: block;
+  overflow: clip;
+  padding-bottom: 0.09em;
+  margin-bottom: -0.09em;
+}
+.venue-statement-copy p > span > i {
+  display: block;
+  font-style: normal;
+}
+.venue-statement-copy p > span:nth-child(2) {
+  padding-left: clamp(15px, 6vw, 100px);
+}
+.venue-statement-copy p > span:nth-child(3) {
+  padding-left: clamp(25px, 11vw, 200px);
+}
+.venue-site .venue-statement-veil {
+  background: #16221978;
+}
+.venue-site .venue-faq {
+  align-items: start;
+  padding-top: clamp(55px, 6vw, 100px);
+}
+.faq-detail-photo {
+  width: clamp(145px, 17vw, 285px);
+  aspect-ratio: 1.8;
+  margin-top: 23px;
+  overflow: hidden;
+  clip-path: inset(0 round 56% 56% 0 0 / 90% 90% 0 0);
+}
+.faq-detail-photo .event-photo,
+.contact-detail-photo .event-photo {
+  height: 100%;
+  width: 100%;
+}
+.faq-detail-photo img {
+  object-position: 50% 40%;
+}
+.venue-site .venue-faq details {
+  position: relative;
+  border-top: 0;
+}
+.venue-faq summary {
+  font-size: clamp(14px, 1.18vw, 21px);
+  transition: color 0.2s;
+}
+.venue-faq summary svg {
+  border: 1px solid #899181;
+  border-radius: 50%;
+  width: 29px;
+  height: 29px;
+  padding: 5px;
+}
+.venue-faq details[open] summary {
+  color: #4a5944;
+}
+.venue-faq details[open] summary svg {
+  background: #4a5944;
+  color: #fff;
+}
+.venue-site .venue-contact {
+  background: #28302b;
+}
+.venue-site .venue-contact-grid {
+  align-items: start;
+  gap: 8%;
+  padding-top: 38px;
+}
+.venue-site .venue-contact-grid .venue-enquiry {
+  background: #eae8df;
+  color: #28302b;
+  padding: clamp(22px, 3.5vw, 60px);
+}
+.venue-site .venue-enquiry :is(label, .venue-kicker, .venue-enquiry-note) {
+  color: inherit;
+}
+.venue-site .venue-enquiry :is(input, select, textarea) {
+  color: #28302b;
+  border-bottom-color: #8f9588;
+}
+.venue-site .venue-enquiry :is(input, textarea)::placeholder {
+  color: #5b6359;
+}
+.venue-site .venue-enquiry .venue-pill {
+  background: #28302b;
+  color: #fff;
+}
+.contact-detail-photo {
+  overflow: clip;
+  aspect-ratio: 3.8;
+  max-width: 520px;
+  margin-bottom: 22px;
+}
+.venue-site .venue-contact-note dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.venue-site .signature-lettering,
+.venue-site .signature-lettering:hover {
+  display: flex;
+  width: 100%;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+  transition: none;
+}
+.signature-letter {
+  display: inline-flex;
+  overflow: clip;
+}
+.signature-letter i {
+  display: inline-block;
+  font-style: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signature-lettering[data-visible] .signature-letter i {
+    animation: signature-arrive 0.76s cubic-bezier(0.22, 1, 0.36, 1) var(--letter-delay) backwards;
+  }
+  @keyframes signature-arrive {
+    from {
+      transform: translateY(99%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  .countdown-digits b {
+    animation: countdown-flip 0.42s cubic-bezier(0.2, 0.85, 0.32, 1);
+  }
+  @keyframes countdown-flip {
+    from {
+      opacity: 0.4;
+      transform: translateY(0.12em);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @supports (interpolate-size: allow-keywords) {
+    .venue-faq details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 0.34s ease,
+        content-visibility 0.34s allow-discrete;
+    }
+    .venue-faq details[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+@media (max-width: 767px) {
+  .venue-site .venue-planning-index {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+  .venue-planning-index header {
+    position: static;
+  }
+  .venue-site .venue-statement-copy p {
+    font-size: clamp(35px, 8vw, 61px);
+  }
+  .venue-site .venue-contact-note dl {
+    grid-template-columns: 1fr 1fr;
+  }
+  .venue-site .venue-faq .faq-detail-photo {
+    width: 140px;
+  }
+}
+.venue-manifesto-title .manifesto-photo-strip {
+  display: inline-block;
+  vertical-align: 0.03em;
+  margin-inline-start: 0.32em;
+  width: clamp(94px, 16vw, 300px);
+  height: 0.68em;
+  clip-path: inset(0 round 50px);
+  overflow: hidden;
+}
+.manifesto-photo-strip .event-photo,
+.manifesto-photo-strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.manifesto-photo-strip img {
+  object-position: 50% 52%;
+}
+@media (max-width: 760px) {
+  .venue-manifesto-title .manifesto-photo-strip {
+    display: none;
+  }
+}

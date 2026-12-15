@@ -1,88 +1,12 @@
-/* An invitation opens once. Its photograph, wordmark, and thread travel together. */
+/* The paper surface stays visible while the active content changes. */
 :root {
   --motion-out: cubic-bezier(0.23, 1, 0.32, 1);
   --motion-move: cubic-bezier(0.77, 0, 0.175, 1);
   --motion-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
-.motion-curtain .motion-curtain-invitation {
-  position: absolute;
-  inset: 0;
+html[data-site-handover] body {
+  background: #e9e5dc;
 }
-.motion-curtain .motion-curtain-picture {
-  position: absolute;
-  top: 14%;
-  bottom: 14%;
-  right: 10%;
-  width: 31%;
-  max-width: 410px;
-  overflow: clip;
-  background: #29342e;
-}
-.motion-curtain .motion-curtain-photograph {
-  display: block;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.75;
-  filter: saturate(0.58);
-}
-.motion-curtain .motion-curtain-mark {
-  position: absolute;
-  display: block;
-  inset: 40% auto auto 10%;
-  max-width: 60%;
-  font:
-    300 clamp(36px, 6.4vw, 94px)/1 'Cormorant Garamond',
-    Georgia,
-    serif;
-  letter-spacing: -0.025em;
-  z-index: 2;
-  animation: none;
-}
-.motion-curtain-mark > span {
-  display: block;
-}
-.motion-curtain-mark > small {
-  display: block;
-  margin-top: 22px;
-  font:
-    500 9px/1.4 'DM Sans',
-    sans-serif;
-  letter-spacing: 0.2em;
-}
-.motion-curtain-thread {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: #e6e7dd;
-  stroke-width: 1;
-  opacity: 0.42;
-  pointer-events: none;
-}
-.motion-curtain-thread path {
-  vector-effect: non-scaling-stroke;
-  stroke-dasharray: 0.28 0.04 0.12 0.08;
-  stroke-linecap: round;
-}
-.motion-curtain--panel .motion-curtain-thread {
-  opacity: 0.25;
-}
-.motion-curtain--panel .motion-curtain-thread path {
-  stroke-width: 0.8;
-}
-.motion-curtain[data-direction='back'] .motion-curtain-picture {
-  right: auto;
-  left: 10%;
-}
-.motion-curtain[data-direction='back'] .motion-curtain-mark {
-  left: 42%;
-}
-
-/* Frequent controls respond together. The panel's one mask carries all its text. */
 .app-shell .button,
 .app-shell .icon-button,
 .app-shell .text-button,
@@ -157,28 +81,7 @@
     transform: scale(1.04);
   }
 }
-@media (max-width: 700px) {
-  .motion-curtain .motion-curtain-mark,
-  .motion-curtain[data-direction='back'] .motion-curtain-mark {
-    top: 15%;
-    left: 8%;
-    max-width: 84%;
-    font-size: clamp(42px, 10vw, 68px);
-  }
-  .motion-curtain .motion-curtain-picture,
-  .motion-curtain[data-direction='back'] .motion-curtain-picture {
-    top: 35%;
-    bottom: 8%;
-    right: 8%;
-    left: auto;
-    width: 55%;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .motion-curtain-thread,
-  .motion-curtain-picture {
-    display: none;
-  }
   .app-shell *,
   .app-shell *::before,
   .app-shell *::after {
