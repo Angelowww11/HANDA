@@ -82,9 +82,14 @@ function SignIn({ destination }: { destination: string }) {
         />
         <span className="venue-kicker">WELCOME TO HANDA</span>
         <h1>
-          Make room
-          <br />
-          for <em>your moment.</em>
+          <span className="venue-line">
+            <span>Make room</span>
+          </span>
+          <span className="venue-line">
+            <span>
+              for <em>your moment.</em>
+            </span>
+          </span>
         </h1>
         <p>Sign in to create your event brief, explore layouts, and keep your ideas together.</p>
         <form

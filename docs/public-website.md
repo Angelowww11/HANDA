@@ -16,12 +16,12 @@ The live reference was inspected at desktop and mobile widths. Public styles and
 | Opposing headline rows and a portrait/text grid | Venue introduction, 12-column grid, opposite horizontal scroll movement |
 | Text becomes readable with scroll progress | Word-opacity reveal in the introduction |
 | Four pinned full-screen project scenes | Four occasion scenes with bottom-up image wipes |
-| Scrub of 0.6 seconds; 1.15 viewport heights per transition | The same scrub and scroll-distance values |
-| Incoming image scale 1.25 to 1; outgoing image moves up 14% | The same image transition values |
-| Image wipe uses power2.inOut; title reveal uses power3.out | The same easing curves and masked title sequence |
-| Split central services title and revealed category list | YOUR / WAY with celebration, setting, and story links |
+| Scrub of 0.6 seconds; 1.15 viewport heights per transition | A 0.65-second scrub and 1.05 viewport heights per transition |
+| Incoming image scale 1.25 to 1; outgoing image moves up 14% | A smaller 1.14-to-1 scale and 8% outgoing movement |
+| Image wipe uses power2.inOut; title reveal uses power3.out | The same image wipe with a separate expo.out title entrance |
+| Split central services title and revealed category list | YOUR / WAY with a timed entrance and complete links |
 | Full-height image statement, four-image journal, dark contact section | Event statement, interactive inspiration gallery, venue contact placeholders |
-| Mobile overlay menu, 0.35-second fade and 0.45-second position transition | Responsive menu with the same timing and cubic-bezier(0.16,1,0.3,1) |
+| Mobile overlay menu | A 0.65-second mask with short staggered link entrances |
 
 GSAP recommends animating children of a pinned scene and cleaning up animations when React removes the component. The motion hook scopes its animations and reverts them when the route or motion setting changes. [GSAP React guidance](https://gsap.com/resources/React/), [ScrollTrigger documentation](https://gsap.com/docs/v3/Plugins/ScrollTrigger/).
 
@@ -76,7 +76,7 @@ The current website does not send enquiries, accept live reservations, process p
 
 The user confirmed that Alberto’s has operated for 15 years. The anniversary section counts from zero to 15 when it enters view.
 
-The opening sequence shows the original logo, a photograph, a progress rail, and a counter. A dark curtain reveals the homepage after 1.9 seconds. The reveal takes 650 milliseconds. The sequence plays once per browser session. Customers can skip it. Reduced motion removes it.
+The opening sequence shows the original logo, a photograph, a progress rail, and a counter. A dark curtain reveals the homepage after 1.9 seconds. The reveal takes 900 milliseconds. The skip button uses a shorter 500-millisecond reveal. The sequence plays once per browser session. Reduced motion removes it.
 
 This paragraph uses normal English for the reference comparison. BeeVrac’s homepage and inner pages use looping paths, moving text bands, image masks, and layered cards. Alberto’s adapts those behaviors with a thin celebration thread, moving occasion names, photographic cards, and muted venue colors. Capezzone’s dark entrance and large photographic scenes remain the other motion reference. The implementation preserves Alberto’s typography and branding; it does not copy either company’s identity or imagery. [BeeVrac](https://beevrac.fr/), [BeeVrac about page](https://beevrac.fr/a-propos-de-beevrac/), [Capezzone](https://www.capezzonearchitecture.com/).
 
@@ -87,12 +87,13 @@ This paragraph uses normal English for the reference comparison. BeeVrac’s hom
 | `public/IntroSequence.tsx` | Session entrance, counter, skip button, and exit mask |
 | `public/useVenueMotion.ts` | Scroll scenes, anniversary count, path drawing, card reveals, and section colors |
 | `public/VenueWebsite.tsx` | Experience image cycle and hover or focus selection |
+| `public/ExperienceImages.tsx` | Photograph layers, circular image reveals, and interrupted image changes |
 | `services/motion.ts` | Opaque route and panel curtains, backward direction, cancellation, and lazy-page readiness |
 | `services/motionPreference.ts` | Shared system preference and persistent customer preference |
 | `components/useWorkspaceMotion.ts` | Visible headings, event cards, reports, quotations, agreements, and payment content |
 | `public/atmosphere.css` | Photo motion, text bands, lines, selection effects, and mobile alignment |
 
-Page curtains cover the old view for 260 milliseconds. They reveal the new view for 520 milliseconds. Panel timings are 170 and 340 milliseconds.
+Page curtains cover the old view for 360 milliseconds. They reveal the new view for 580 milliseconds. Panel timings are 180 and 300 milliseconds. A second muted layer leads the cover and trails the reveal. Its page delays are 55 and 65 milliseconds. Its panel delays are 25 and 30 milliseconds.
 
 The gallery effect sweeps sideways. The invitation effect sweeps vertically. The unfold effect closes from the sides and opens vertically. The folio effect uses a diagonal mask. The dissolve effect uses a circular mask. Each effect uses a solid, muted color.
 
@@ -112,4 +113,22 @@ The creation page has a direct Back to Alberto’s website link. Its existing ev
 
 The mobile experience section centers each text group and action. It reserves space below the fixed header. Mobile browsers retain image cycles, masked reveals, moving lines, and section color changes. Reduced motion keeps all content available without pinning.
 
-The December 15 build passes 30 domain checks, 30 browser checks, and four hosting checks. Browser checks cover rapid navigation, form guidance, mobile alignment, the anniversary counter, pause behavior, and the complete planning workflow.
+The browser checks cover rapid navigation, form guidance, mobile alignment, the anniversary counter, pause behavior, and the complete planning workflow.
+
+### Motion polish after the visual review
+
+The public website uses Lenis for desktop wheel movement and anchor navigation. Touch scrolling remains native. The motion hook removes the Lenis instance and its ticker callback when the public website closes. The shared motion preference removes smooth scrolling. [Lenis integration guidance](https://github.com/darkroomengineering/lenis).
+
+Public headings reveal each line inside its own mask. The large manifesto heading keeps its two original rows and their opposite horizontal movement. Form text stays still.
+
+The experience section uses a timed entrance. Its links appear when the section enters view. It does not require a second pinned scroll sequence. A new photograph reveals over the outgoing photograph. Both photographs remain behind the text.
+
+One tween controls each anniversary card’s position and angle. A separate opacity entrance does not change that position. The moving thread and text band continue while the section remains visible.
+
+Paper sections share the same background variable. Their color changes continue across section boundaries. The fixed header includes a thin reading progress line.
+
+Direct section links wait for the fonts and pin spacing. A width change records the visible section and its relative position. After the layout refresh, the website restores that section. A later deliberate navigation takes priority.
+
+The workspace waits for the curtain reveal before it starts content entrances. It uses short opacity sequences for text and controls. Photographs, selection lines, and the separate curtain provide spatial movement.
+
+The final motion polish build passes 34 browser checks, 30 domain checks, and four hosting checks. The responsive review also checks phone rotation and direct experience links at three widths.

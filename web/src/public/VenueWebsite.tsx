@@ -13,6 +13,7 @@ import { EventPhoto } from '../components/EventPhoto';
 import { useVenueMotion } from './useVenueMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
 import { setMotionReduced, useMotionPreference } from '../services/motionPreference';
+import { ExperienceImages } from './ExperienceImages';
 
 const occasions = [
   {
@@ -103,7 +104,8 @@ export function VenueWebsite({
   const [enquirySaved, setEnquirySaved] = useState(false);
   const [enquiryDraft] = useState(loadEnquiryDraft);
   const [enquiryError, setEnquiryError] = useState('');
-  const jumpGallery = useVenueMotion(root, reduced, ready);
+  const { jumpGallery, scrollSection } = useVenueMotion(root, reduced, ready);
+  const firstSection = useRef(true);
   useEffect(() => {
     document.title = 'Alberto’s Banquet Hall · A place to come together';
   }, []);
@@ -126,14 +128,27 @@ export function VenueWebsite({
   }, [activeExperience, reduced]);
   useEffect(() => {
     setMenuOpen(false);
-    if (section === 'home') window.scrollTo({ top: 0, behavior: 'instant' });
-    else
-      root.current
-        ?.querySelector<HTMLElement>(
-          `[data-section="${['venue', 'occasions', 'experience', 'gallery', 'contact'].includes(section) ? section : 'home'}"]`,
-        )
-        ?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
-  }, [section, reduced]);
+    if (!ready) return;
+    let alive = true;
+    let frame = 0;
+    // Wait for the font layout and pin spacing before resolving a deep link.
+    void document.fonts.ready.then(() => {
+      frame = requestAnimationFrame(() => {
+        if (!alive) return;
+        scrollSection(
+          ['venue', 'occasions', 'experience', 'gallery', 'contact'].includes(section)
+            ? section
+            : 'home',
+          firstSection.current,
+        );
+        firstSection.current = false;
+      });
+    });
+    return () => {
+      alive = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [section, ready, scrollSection]);
   useEffect(() => {
     if (!menuOpen) return;
     const previous = document.body.style.overflow;
@@ -181,15 +196,14 @@ export function VenueWebsite({
         if (location.hash !== anchor?.hash && !(id === 'home' && !location.hash)) return;
         event.preventDefault();
         setMenuOpen(false);
-        root.current
-          ?.querySelector<HTMLElement>(`[data-section="${id}"]`)
-          ?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' });
+        scrollSection(id);
       }}
     >
       <a className="venue-skip" href="#venue">
         Skip to venue information
       </a>
       <header className={`venue-header ${menuOpen ? 'menu-open' : ''}`}>
+        <div className="venue-reading-progress" aria-hidden="true" />
         <a className="venue-brand" href="#home" aria-label="Alberto’s Banquet Hall home">
           <img src="./images/albertos-logo.png" alt="" />
           <span>
@@ -293,8 +307,12 @@ export function VenueWebsite({
             <span className="venue-kicker">MADE FOR YOUR OCCASION</span>
           </div>
           <h2 id="venue-about-title" className="venue-manifesto-title">
-            <span className="row-one">FROM A LITTLE IDEA</span>
-            <em className="row-two">to a lasting memory.</em>
+            <span className="venue-title-window">
+              <span className="row-one">FROM A LITTLE IDEA</span>
+            </span>
+            <span className="venue-title-window">
+              <em className="row-two">to a lasting memory.</em>
+            </span>
           </h2>
           <div className="venue-manifesto-grid">
             <figure className="venue-portrait" data-venue-reveal>
@@ -519,16 +537,7 @@ export function VenueWebsite({
           aria-label="Explore your event experience"
         >
           <div className="venue-experience-stage">
-            <div className="venue-experience-images" aria-hidden="true">
-              {['Wedding', 'Debut', 'Corporate'].map((type, i) => (
-                <div
-                  key={type}
-                  className={(activeExperience ?? idleExperience) === i ? 'is-active' : ''}
-                >
-                  <EventPhoto type={type} />
-                </div>
-              ))}
-            </div>
+            <ExperienceImages active={activeExperience ?? idleExperience} reduced={reduced} />
             <span className="venue-experience-word venue-experience-word--one">YOUR</span>
             <div className="venue-experience-list">
               {['CELEBRATION', 'SETTING', 'STORY'].map((word, i) => (

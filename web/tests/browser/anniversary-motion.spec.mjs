@@ -39,7 +39,9 @@ test('15-year counter, drawn thread, color changes, and idle motion work togethe
   const count = page.locator('[data-years-count]');
   await expect(count).toHaveText('0');
   const section = page.locator('.venue-heritage');
-  const before = await section.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const before = await page
+    .locator('.venue-site')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
   await count.scrollIntoViewIfNeeded();
   await expect.poll(async () => Number(await count.textContent())).toBeGreaterThan(0);
   expect(Number(await count.textContent())).toBeLessThan(15);
@@ -48,7 +50,7 @@ test('15-year counter, drawn thread, color changes, and idle motion work togethe
     window.scrollTo(0, scrollY + el.getBoundingClientRect().top + 150),
   );
   await expect
-    .poll(() => section.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .poll(() => page.locator('.venue-site').evaluate((el) => getComputedStyle(el).backgroundColor))
     .not.toBe(before);
   await expect
     .poll(() =>
@@ -80,9 +82,7 @@ test('mobile experience stays centered, visible, and animated after a resize', a
   await page.goto('./#experience');
   await page.setViewportSize({ width: 390, height: 844 });
   const section = page.locator('.venue-experience');
-  await section.evaluate((el) =>
-    window.scrollTo(0, scrollY + el.getBoundingClientRect().top + innerHeight * 1.35),
-  );
+  await section.evaluate((el) => window.scrollTo(0, scrollY + el.getBoundingClientRect().top));
   await expect
     .poll(() =>
       page.locator('.venue-experience-list').evaluate((el) => Number(getComputedStyle(el).opacity)),
@@ -94,6 +94,13 @@ test('mobile experience stays centered, visible, and animated after a resize', a
     '.venue-experience-word--two',
     '.venue-experience-action',
   ]) {
+    await expect
+      .poll(async () => {
+        const box = await page.locator(selector).boundingBox();
+        const width = await page.evaluate(() => document.documentElement.clientWidth);
+        return Math.abs(box.x + box.width / 2 - width / 2);
+      })
+      .toBeLessThan(3);
     const box = await page.locator(selector).boundingBox();
     const width = await page.evaluate(() => document.documentElement.clientWidth);
     expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(3);
@@ -113,6 +120,76 @@ test('mobile experience stays centered, visible, and animated after a resize', a
     .not.toBe(selected);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await page.screenshot({ path: '../qa/motion-mobile-experience.png' });
+});
+
+for (const width of [390, 768, 1440]) {
+  test(`experience deep link shows every link without extra scrolling at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('./#experience');
+    await expect
+      .poll(() =>
+        page
+          .locator('.venue-experience-stage')
+          .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+      )
+      .toBeLessThan(5);
+    await expect
+      .poll(() =>
+        page
+          .locator('.venue-experience-list a')
+          .evaluateAll((links) => links.every((el) => Number(getComputedStyle(el).opacity) > 0.98)),
+      )
+      .toBe(true);
+    const links = await page.locator('.venue-experience-list a').all();
+    for (const link of links) {
+      const box = await link.boundingBox();
+      expect(box.y).toBeGreaterThan(80);
+      expect(box.y + box.height).toBeLessThan(844);
+    }
+    const position = await page.evaluate(() => scrollY);
+    await expect(page.getByRole('link', { name: 'Begin your event' })).toBeInViewport();
+    expect(await page.evaluate(() => scrollY)).toBeCloseTo(position, 0);
+    expect(position).toBeGreaterThan(0);
+  });
+}
+
+test('rotating a phone preserves the experience scene and its controls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#experience');
+  await expect(page.getByRole('link', { name: 'Begin your event' })).toBeInViewport();
+  await expect
+    .poll(() =>
+      page
+        .locator('.venue-experience-list a')
+        .evaluateAll((links) => links.every((el) => Number(getComputedStyle(el).opacity) > 0.98)),
+    )
+    .toBe(true);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect
+    .poll(() =>
+      page
+        .locator('.venue-experience-stage')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(5);
+  await expect(page.getByRole('link', { name: 'Begin your event' })).toBeInViewport();
+  const links = await page.locator('.venue-experience-list a').all();
+  for (const link of links) {
+    const box = await link.boundingBox();
+    expect(box.y).toBeGreaterThan(82);
+    expect(box.y + box.height).toBeLessThan(390);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      page
+        .locator('.venue-experience-stage')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(5);
+  await expect(page.getByRole('link', { name: 'Begin your event' })).toBeInViewport();
 });
 
 test('missing fields show specific guidance, focus, and scroll into view on a phone', async ({

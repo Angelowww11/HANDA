@@ -1,5 +1,57 @@
 # HANDA prototype review
 
+## December 15 motion polish after reference replay
+
+final result: passed
+
+The reviewed flows have no remaining actionable P0, P1, or P2 findings. All 68 checks pass.
+
+### Source and rendered evidence
+
+- Source captures come from [BeeVrac](https://beevrac.fr/), its [about page](https://beevrac.fr/a-propos-de-beevrac/), and [Capezzone Architecture](https://www.capezzonearchitecture.com/).
+- The review records both homepages, scrolling scenes, and inner pages. The source files remain in the ignored `qa/motion-audit` directory.
+- Desktop captures use 1440 × 900 CSS pixels and 1× density. Phone captures use 390 × 844 pixels. Landscape captures use 844 × 390 pixels.
+- The source and implementation appear together in the image result that contains `cape-scene-3.png` and `polished-manifesto.png`.
+- The comparison checks the source’s two-row heading, photographic rhythm, moving lines, and layered transitions. Alberto’s retains its existing typography, colors, content, and imagery.
+- The full-size phone capture provides a focused review of the text, links, fixed header, and main action. A further crop adds no useful detail.
+- The interactive preview is unavailable in this chat. The project’s browser runner records and captures the rendered website.
+- Final implementation captures: [desktop](design/motion-polish-desktop.png), [phone](design/motion-polish-mobile.png), and [landscape](design/motion-polish-landscape.png).
+- The revised landscape capture retains the experience section after rotation. Its text and main action clear the fixed header.
+
+### Findings and corrections
+
+| Priority | Finding | Correction | Evidence |
+| --- | --- | --- | --- |
+| P1 | Direct links resolve before the font layout and pin spacing. | Resolve the section after both complete. | Direct-link checks at 390, 768, and 1440 pixels. |
+| P1 | The experience links require extra scrolling to appear. | Replace the second pinned scene with a complete timed entrance. | Entry captures and visibility checks. |
+| P1 | Photograph layers can cover the text. | Keep the image stack inside its own lower stacking context. | Revised desktop and phone captures. |
+| P1 | Changing photographs can expose the empty background. | Retain the outgoing image until the incoming image covers it. | Wipe and settled captures. |
+| P2 | Separate card movements compete for position and angle. | Use one scroll tween for these properties. | Anniversary capture and scene recording. |
+| P2 | A full-heading mask clips or misaligns the manifesto rows. | Give each original row a separate mask. | Revised source and implementation comparison. |
+| P2 | Desktop Home navigation can stop before the top. | Remove competing native smooth behavior and lock the programmed return. | Endpoint recording and repeated Home checks. |
+| P2 | Phone rotation changes the visible section. | Restore the section and relative position after the layout refresh. | Rotation regression and landscape capture. |
+
+### Fidelity review
+
+| Surface | Review |
+| --- | --- |
+| Typography | Existing Cormorant and DM Sans faces remain. Separate line masks preserve line spacing and italic rows. |
+| Spacing and layout | The original page structure remains. Mobile links and actions share a center. The fixed header clears the content. |
+| Colors | A shared paper surface blends between muted colors. Transition layers remain flat and solid. |
+| Images | Existing local photographs retain their subjects and crops. The original Alberto’s logo remains unchanged. |
+| Content | The website focuses on the events venue. The 15-year statement and prototype labels remain. |
+
+### Verification
+
+- [x] Capture and open both reference websites and their inner pages.
+- [x] Compare the source and implementation together.
+- [x] Correct the text and photograph layering findings.
+- [x] Complete the final browser checks and responsive captures.
+
+All 34 browser checks, 30 domain checks, and four hosting checks pass. The final recorded desktop flow reports no application errors.
+
+The review adapts the references’ motion to Alberto’s existing identity. It does not claim a literal visual clone of either reference.
+
 ## December 15 anniversary, motion, and form guidance
 
 final result: passed

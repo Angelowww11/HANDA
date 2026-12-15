@@ -91,7 +91,7 @@ test('phone menu closes with Escape and routes without horizontal overflow', asy
 test('scroll gallery wipes, reverses, and cleans up when the route changes', async ({ page }) => {
   await page.goto('./#occasions');
   await expect(page.locator('.venue-gallery-stage')).toHaveClass(/is-pinned/);
-  await expect(page.locator('.pin-spacer')).toHaveCount(2);
+  await expect(page.locator('.pin-spacer')).toHaveCount(1);
   await page.getByRole('button', { name: 'Show debuts' }).click();
   await expect.poll(() => page.locator('.venue-gallery-count').textContent()).toBe('02');
   await expect
@@ -117,7 +117,7 @@ test('scroll gallery wipes, reverses, and cleans up when the route changes', asy
   await expect(page.locator('.venue-auth')).toBeVisible();
   await expect(page.locator('.pin-spacer')).toHaveCount(0);
   await page.getByRole('link', { name: 'Back to Alberto’s' }).click();
-  await expect(page.locator('.pin-spacer')).toHaveCount(2);
+  await expect(page.locator('.pin-spacer')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
 

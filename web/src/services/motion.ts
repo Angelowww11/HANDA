@@ -65,6 +65,10 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     curtain.dataset.effect = effect;
     curtain.dataset.target = selector;
     curtain.setAttribute('aria-hidden', 'true');
+    const underlay = document.createElement('div');
+    underlay.className = 'motion-curtain-underlay';
+    underlay.dataset.effect = effect;
+    underlay.setAttribute('aria-hidden', 'true');
     const line = document.createElement('span');
     line.className = 'motion-curtain-line';
     curtain.append(line);
@@ -85,9 +89,10 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
         width: `${isSite ? innerWidth : Math.max(0, Math.min(innerWidth, rect.right) - left)}px`,
         height: `${isSite || kind === 'page' ? innerHeight - top : Math.max(0, Math.min(innerHeight, rect.bottom) - top)}px`,
       });
+      underlay.style.cssText = curtain.style.cssText;
     };
     place(before);
-    document.body.append(curtain);
+    document.body.append(underlay, curtain);
     const back = direction === 'back';
     const masks: Record<Exclude<MotionEffect, 'swap'>, [string, string, string]> = {
       gallery: [
@@ -114,9 +119,12 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     };
     let cancelled = false;
     let animation: Animation;
+    let echo: Animation | undefined;
     const clean = () => {
       release();
       curtain.remove();
+      echo?.cancel();
+      underlay.remove();
       if (root.dataset.slideSequence !== String(ticket)) return;
       delete root.dataset.slideDirection;
       delete root.dataset.slideKind;
@@ -124,6 +132,7 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
       delete root.dataset.slideState;
       delete root.dataset.slideSequence;
       stopActive = undefined;
+      document.dispatchEvent(new CustomEvent('handa:motion-settled'));
     };
     stopActive = () => {
       cancelled = true;
@@ -131,10 +140,17 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
       clean();
     };
     const [start, covered, end] = masks[effect];
-    animation = curtain.animate([{ clipPath: start }, { clipPath: covered }], {
-      duration: kind === 'page' ? 260 : 170,
-      easing: 'cubic-bezier(.65,0,.35,1)',
+    echo = underlay.animate([{ clipPath: start }, { clipPath: covered }], {
+      duration: kind === 'page' ? 360 : 180,
+      easing: 'cubic-bezier(.76,0,.24,1)',
       fill: 'forwards',
+    });
+    animation = curtain.animate([{ clipPath: start }, { clipPath: covered }], {
+      duration: kind === 'page' ? 360 : 180,
+      delay: kind === 'page' ? 55 : 25,
+      easing: 'cubic-bezier(.76,0,.24,1)',
+      // Cover the delayed first frame as well. Do not expose an unmasked rectangle.
+      fill: 'both',
     });
     await animation.finished.catch(() => undefined);
     if (cancelled || ticket !== sequence) return;
@@ -145,13 +161,21 @@ export function slideChange(change: () => void, options: SlideOptions = {}) {
     const after = document.querySelector<HTMLElement>(selector);
     if (after) place(after);
     curtain.dataset.phase = 'reveal';
+    document.dispatchEvent(new CustomEvent('handa:motion-enter', { detail: { target: selector } }));
     animation = curtain.animate([{ clipPath: covered }, { clipPath: end }], {
-      duration: kind === 'page' ? 520 : 340,
-      easing: 'cubic-bezier(.22,1,.36,1)',
+      duration: kind === 'page' ? 580 : 300,
+      easing: 'cubic-bezier(.16,1,.3,1)',
       fill: 'forwards',
     });
+    echo?.cancel();
+    echo = underlay.animate([{ clipPath: covered }, { clipPath: end }], {
+      duration: kind === 'page' ? 580 : 300,
+      delay: kind === 'page' ? 65 : 30,
+      easing: 'cubic-bezier(.16,1,.3,1)',
+      fill: 'both',
+    });
     // Release the update queue. A new request can cancel the reveal immediately.
-    void animation.finished.then(clean, clean);
+    void echo.finished.then(clean, clean);
   });
   pendingUpdate = task.catch(() => undefined);
   return task;

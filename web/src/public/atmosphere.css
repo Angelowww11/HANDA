@@ -1,4 +1,129 @@
 /* Flat color, photographic movement, and a continuous celebration thread. */
+html.lenis,
+html.lenis body {
+  scroll-behavior: auto !important;
+}
+.venue-title-window {
+  overflow: clip;
+  padding: 0.08em 0 !important;
+  margin-block: -0.08em;
+}
+.venue-title-window > * {
+  display: block;
+  padding-inline: var(--venue-gutter);
+}
+.venue-manifesto,
+.venue-heritage,
+.venue-gallery-intro,
+.venue-details,
+.venue-photo-journal,
+.venue-faq {
+  background: transparent;
+}
+.venue-reading-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: #8b967e;
+  transform-origin: left;
+  transform: scaleX(var(--page-progress, 0));
+  pointer-events: none;
+}
+.venue-experience-images {
+  z-index: 0;
+  isolation: isolate;
+}
+.venue-experience-stage > .venue-experience-word,
+.venue-experience-stage > .venue-experience-list,
+.venue-experience-stage > .venue-experience-action {
+  z-index: 1;
+}
+.venue-experience-images > div {
+  transition: none;
+  clip-path: inset(0%);
+}
+.venue-experience-list > a {
+  --link-reveal: 1;
+}
+.venue-experience-list > a::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background: #ffffff65;
+  transform-origin: center;
+  transform: scaleX(var(--link-reveal));
+}
+.venue-experience-stage {
+  padding-block: 100px 65px;
+}
+.venue-manifesto-title [class*='-mask'],
+.venue-site h2 [class*='-mask'] {
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+.venue-desktop-nav > a {
+  position: relative;
+}
+.venue-desktop-nav > a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -8px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.venue-desktop-nav > a:hover::after,
+.venue-desktop-nav > a:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+.venue-pill > svg {
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.venue-pill:hover > svg {
+  transform: translate(3px, -3px);
+}
+@media (max-width: 1024px) {
+  .venue-mobile-nav {
+    transform: none;
+    clip-path: inset(0 0 100%);
+    transition:
+      clip-path 0.65s cubic-bezier(0.76, 0, 0.24, 1),
+      opacity 0.3s,
+      visibility 0.65s;
+  }
+  .venue-mobile-nav.is-open {
+    clip-path: inset(0);
+  }
+  .venue-mobile-nav.is-open > a {
+    animation: mobile-menu-type 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .venue-mobile-nav.is-open > a:nth-child(2) {
+    animation-delay: 0.045s;
+  }
+  .venue-mobile-nav.is-open > a:nth-child(3) {
+    animation-delay: 0.09s;
+  }
+  .venue-mobile-nav.is-open > a:nth-child(4) {
+    animation-delay: 0.135s;
+  }
+  .venue-mobile-nav.is-open > a:nth-child(5) {
+    animation-delay: 0.18s;
+  }
+}
+@keyframes mobile-menu-type {
+  from {
+    opacity: 0;
+    translate: 20px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
 .motion-curtain {
   position: fixed;
   z-index: 10000;
@@ -7,6 +132,28 @@
   background: #28332e;
   color: #f1eee7;
   isolation: isolate;
+}
+.motion-curtain-underlay {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: #9da993;
+}
+.motion-curtain-underlay[data-effect='invitation'] {
+  background: #b3a18f;
+}
+.motion-curtain-underlay[data-effect='folio'] {
+  background: #a9b3b6;
+}
+.motion-curtain-underlay[data-effect='dissolve'] {
+  background: #aaa18e;
+}
+.motion-curtain--page .motion-curtain-mark {
+  animation: curtain-letterpress 0.7s 0.1s both;
+}
+.motion-curtain-line {
+  transform-origin: left;
+  animation: curtain-rule 0.7s both;
 }
 .motion-curtain[data-effect='invitation'] {
   background: #65574f;
@@ -106,7 +253,19 @@
     serif;
   letter-spacing: -0.035em;
   margin: 30px 0 24px;
-  animation: ink-reveal 1s 0.15s both;
+}
+.venue-intro-center p > span {
+  display: block;
+  overflow: clip;
+  padding-block: 0.06em;
+  margin-block: -0.06em;
+}
+.venue-intro-center p > span > * {
+  display: block;
+  animation: invitation-type 1.3s 0.12s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.venue-intro-center p > span:nth-child(2) > * {
+  animation-delay: 0.26s;
 }
 .venue-intro-center > span {
   font-size: 9px;
@@ -165,9 +324,14 @@
 .site-loading img {
   animation: slow-orbit 18s linear infinite;
 }
-.venue-auth-panel > h1,
 .venue-auth-caption {
-  animation: ink-reveal 1s 0.2s both;
+  animation: paper-appear 0.9s 0.2s both;
+}
+.venue-auth-panel > h1 .venue-line > span {
+  animation: invitation-type 1.2s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.venue-auth-panel > h1 .venue-line:nth-child(2) > span {
+  animation-delay: 0.27s;
 }
 .venue-auth-image img {
   animation: photograph-breathe 16s ease-in-out infinite alternate;
@@ -176,7 +340,7 @@
   position: relative;
   overflow: clip;
   padding: 65px var(--venue-gutter) 0;
-  background: #e6e5de;
+  background: transparent;
 }
 .venue-heritage-top {
   display: flex;
@@ -253,12 +417,10 @@
 .venue-memory-card--one {
   justify-self: end;
   margin-top: -15px;
-  rotate: -8deg;
 }
 .venue-memory-card--two {
   justify-self: start;
   margin: 65px 0 -15px 15%;
-  rotate: 7deg;
 }
 .celebration-thread {
   position: absolute;
@@ -282,7 +444,7 @@
 }
 .thread-traveller {
   stroke: #4a5549;
-  stroke-width: 4;
+  stroke-width: 2.5;
   stroke-dasharray: 0.025 0.975;
   animation: thread-travel 16s linear infinite;
 }
@@ -328,10 +490,9 @@
   background: #ece1c7;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 4s linear;
 }
 .venue-experience-list > a.is-current::after {
-  transform: scaleX(1);
+  animation: experience-rule 4.2s linear both;
 }
 .venue-experience-list > a.is-current {
   color: #efe1c6;
@@ -432,7 +593,7 @@
   animation: chapter-ring 0.55s ease both;
 }
 .package-detail {
-  animation: ink-reveal 0.5s ease both;
+  animation: paper-appear 0.45s ease both;
 }
 .package-options button:hover,
 .create-palette-option:hover {
@@ -491,7 +652,7 @@
   transform: scaleX(1);
 }
 .review-group {
-  animation: ink-reveal 0.55s both;
+  animation: paper-appear 0.55s both;
 }
 .review-group:nth-child(3) {
   animation-delay: 0.07s;
@@ -509,7 +670,7 @@
   animation: aperture-close 0.2s ease both;
 }
 .precision-panel {
-  animation: ink-reveal 0.28s ease;
+  animation: paper-appear 0.28s ease;
 }
 .event-form [aria-invalid='true'] {
   border: 2px solid #9f3e35 !important;
@@ -578,6 +739,48 @@
   to {
     opacity: 1;
     clip-path: inset(0);
+  }
+}
+@keyframes invitation-type {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes paper-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes experience-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes curtain-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes curtain-letterpress {
+  from {
+    opacity: 0;
+    letter-spacing: 0.13em;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.05em;
   }
 }
 @keyframes photograph-breathe {
@@ -801,6 +1004,23 @@
   .venue-experience-list > a {
     font-size: 8vw;
     padding: 6px 0;
+  }
+}
+@media (max-height: 600px) and (min-width: 768px) and (max-width: 1100px) {
+  .venue-experience-stage {
+    padding: 92px 5vw 24px;
+    min-height: 380px;
+    gap: 10px 4vw;
+  }
+  .venue-experience-word {
+    font-size: 7vw;
+  }
+  .venue-experience-list > a {
+    font-size: 27px;
+    padding-block: 5px;
+  }
+  .venue-experience-action {
+    margin-top: 12px;
   }
 }
 html[data-reduced-motion] *,
