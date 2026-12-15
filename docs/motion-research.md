@@ -87,6 +87,8 @@ A width change also exposed a navigation race. The resize restoration sometimes 
 
 The desktop navigation keeps a visible Menu control. Hover or keyboard focus opens the links. Pointer departure retracts them after a short delay. The mobile menu uses a separate masked entrance and an animated close control.
 
+The automated release check also exposes a hover boundary defect. The header originally listens only for pointer entry across its outer boundary. Moving from inside the header to the Menu control does not cross that boundary. A handler on the control opens the navigation in that case. The regression reproduces the earlier failure after Escape closes the navigation.
+
 The card frame, photograph, caption, and experience letters have separate motion responsibilities. The photograph responds to the pointer while its caption remains still.
 
 Raw measurements, reference recordings, and intermediate captures remain in the ignored `qa/motion-audit` directory. The selected final captures appear in [the visual review](../design-qa.md).

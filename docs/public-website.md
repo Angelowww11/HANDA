@@ -146,6 +146,8 @@ The introduction keeps its existing welcome text beside the detail photograph. T
 
 The desktop navigation retracts behind a visible Menu control. Hover or keyboard focus reveals the links. Escape closes the links and focuses the control. The mobile navigation uses a masked panel and an animated close control. Its focus trap and scroll lock remain active.
 
+The Menu control handles its own pointer entry. It opens when the pointer moves within an already hovered header. The regression covers this case after Escape closes the navigation.
+
 The fixed header keeps the same position and height across sections. Its text and surface colors change through CSS transitions. Section geometry updates after layout refreshes. Scroll frames update only the local progress element and necessary header state.
 
 The journal cards have staggered entrances. Their photographs respond to the pointer. Their captions remain still. The shared route curtain includes the venue photograph between the public website, sign-in, and planning workspace.

@@ -112,7 +112,14 @@ test('desktop navigation opens on hover, retracts, and remains available from th
   await page.goto('./#venue');
   const reveal = page.getByRole('button', { name: 'Show website navigation' });
   const nav = page.locator('.venue-desktop-nav');
+  await expect(page.locator('.venue-header')).toHaveAttribute('data-theme', 'paper');
   await expect(nav).toHaveAttribute('inert', '');
+  // Moving within the header must work without another entry into its outer boundary.
+  await page.mouse.move(700, 30);
+  await reveal.focus();
+  await page.keyboard.press('Escape');
+  await expect(nav).toHaveAttribute('inert', '');
+  await page.keyboard.press('Tab');
   await reveal.hover();
   await expect(nav).not.toHaveAttribute('inert', '');
   await expect
@@ -130,7 +137,6 @@ test('desktop navigation opens on hover, retracts, and remains available from th
   await page.keyboard.press('Escape');
   await expect(reveal).toBeFocused();
   await expect(nav).toHaveAttribute('inert', '');
-  await expect(page.locator('.venue-header')).toHaveAttribute('data-theme', 'paper');
 });
 
 test('the experience text moves with scroll and card photographs respond without moving captions', async ({

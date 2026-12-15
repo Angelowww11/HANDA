@@ -248,6 +248,9 @@ export function VenueWebsite({
           aria-label="Show website navigation"
           aria-controls="venue-desktop-nav"
           aria-expanded={navigationOpen}
+          onPointerEnter={(event) => {
+            if (event.pointerType !== 'touch') showNavigation();
+          }}
           onFocus={showNavigation}
           onClick={(event) => setNavigationOpen((open) => event.detail > 0 || !open)}
         >

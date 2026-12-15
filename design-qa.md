@@ -30,6 +30,7 @@ The reviewed flows have no remaining actionable P0, P1, or P2 findings. All 74 c
 | P1 | Resize restoration overrides a newer section request. | Give recent section navigation priority and clear it after manual scrolling. | The concurrent resize and navigation check reaches the requested section. |
 | P2 | Scroll frames change inherited styles and repeatedly read section geometry. | Cache geometry and update the local progress element and separate background surface. | The measured scroll path uses less layout and style time. |
 | P2 | Header position and colors change abruptly. | Keep fixed geometry and blend local colors. Retract links after pointer departure. | Hover, keyboard, Escape, and theme checks pass. |
+| P2 | The Menu control misses hover when the pointer already sits inside the header. | Handle pointer entry on the Menu control as well as the header. | The regression reproduces the failure before the fix and passes after the fix. |
 | P2 | Card and experience motion lacks separation and response. | Animate card frames, photographs, and letters separately. | Pointer checks keep captions still while photographs move. |
 | P2 | The loader logo sits off center during the local review. | Center its existing image with automatic inline margins. | The revised loader recording retains the original logo. |
 
