@@ -259,9 +259,10 @@ test('the mobile menu uses a separate masked entrance and animated close control
         .evaluate((el) => getComputedStyle(el).transform),
     )
     .not.toBe(before);
-  const menu = page.getByRole('navigation', { name: 'Mobile website navigation' });
+  const menu = page.locator('#venue-mobile-nav');
   await expect(menu.getByRole('link', { name: /The venue/ })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   await expect(menu).toHaveAttribute('inert', '');
+  await expect(menu).not.toBeVisible();
 });
