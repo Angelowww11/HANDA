@@ -115,6 +115,73 @@ html.lenis body {
     translate: 0 0;
   }
 }
+.motion-curtain {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  overflow: clip;
+  background: #28332e;
+  color: #f1eee7;
+  isolation: isolate;
+}
+.motion-curtain-underlay {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: #9da993;
+}
+.motion-curtain-underlay[data-effect='invitation'] {
+  background: #b3a18f;
+}
+.motion-curtain-underlay[data-effect='folio'] {
+  background: #a9b3b6;
+}
+.motion-curtain-underlay[data-effect='dissolve'] {
+  background: #aaa18e;
+}
+.motion-curtain--page .motion-curtain-mark {
+  animation: curtain-letterpress 0.7s 0.1s both;
+}
+.motion-curtain-line {
+  transform-origin: left;
+  animation: curtain-rule 0.7s both;
+}
+.motion-curtain[data-effect='invitation'] {
+  background: #65574f;
+}
+.motion-curtain[data-effect='unfold'] {
+  background: #343b32;
+}
+.motion-curtain[data-effect='folio'] {
+  background: #5a626b;
+}
+.motion-curtain[data-effect='dissolve'] {
+  background: #33302d;
+}
+.motion-curtain--panel {
+  opacity: 1;
+}
+.motion-curtain-mark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font:
+    300 clamp(30px, 6vw, 90px) 'Cormorant Garamond',
+    serif;
+  letter-spacing: 0.05em;
+}
+.motion-curtain-line {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 50%;
+  height: 1px;
+  background: #ffffff35;
+}
+.motion-curtain--page .motion-curtain-line {
+  top: 65%;
+}
 .venue-intro {
   position: fixed;
   inset: 0;
@@ -664,6 +731,24 @@ html.lenis body {
   }
   to {
     transform: scaleX(1);
+  }
+}
+@keyframes curtain-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes curtain-letterpress {
+  from {
+    opacity: 0;
+    letter-spacing: 0.13em;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.05em;
   }
 }
 @keyframes photograph-breathe {

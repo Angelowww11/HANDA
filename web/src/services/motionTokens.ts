@@ -6,7 +6,7 @@ export const motionEase = {
 } as const;
 
 export const motionTiming = {
-  // Editing panels settle faster than full routes.
-  page: { cover: 155, reveal: 320 },
-  panel: { cover: 95, reveal: 180 },
+  // Major route changes are infrequent invitation moments. Panels stay responsive.
+  page: { cover: 440, reveal: 720, coverLead: 42, revealTrail: 56 },
+  panel: { cover: 160, reveal: 240, coverLead: 12, revealTrail: 18 },
 } as const;

@@ -119,8 +119,9 @@ test('mobile experience stays centered, visible, and animated after a resize', a
     )
     .toBeGreaterThan(0.98);
   for (const selector of [
-    '.experience-signature',
+    '.venue-experience-word--one',
     '.venue-experience-list',
+    '.venue-experience-word--two',
     '.venue-experience-action',
   ]) {
     await expect
@@ -274,13 +275,13 @@ test('missing fields show specific guidance, focus, and scroll into view on a ph
   await expect(page).toHaveURL(/#home$/);
 });
 
-test('sign-in fades on warm paper without a slash overlay', async ({ page }) => {
+test('sign-in uses a visible ink curtain with no white interval', async ({ page }) => {
   await page.addInitScript(() => {
     window.curtainFrames = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
-      if (this.matches('#site-stage') && this.dataset.motionPhase)
-        window.curtainFrames.push({ color: getComputedStyle(document.body).backgroundColor, frames });
+      if (this.matches('.motion-curtain'))
+        window.curtainFrames.push({ color: getComputedStyle(this).backgroundColor, frames });
       return animate.call(this, frames, options);
     };
   });
@@ -290,8 +291,7 @@ test('sign-in fades on warm paper without a slash overlay', async ({ page }) => 
   await expect(page.locator('.venue-auth')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.curtainFrames.length)).toBe(2);
   const frames = await page.evaluate(() => window.curtainFrames);
-  expect(frames.every((frame) => frame.color === 'rgb(233, 229, 220)')).toBe(true);
-  expect(frames[0].frames.at(-1).opacity).toBe(0);
-  expect(frames[1].frames[0].opacity).toBe(0);
+  expect(frames.every((frame) => frame.color === 'rgb(52, 59, 50)')).toBe(true);
+  expect(frames[0].frames.at(-1).clipPath).toBe(frames[1].frames[0].clipPath);
   await expect(page.locator('.motion-curtain')).toHaveCount(0);
 });

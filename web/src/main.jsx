@@ -21,16 +21,7 @@ import './occasion-theme.css';
 import './public/booking-polish.css';
 import './public/atmosphere.css';
 import './public/continuity.css';
-import './public/occasion-editorial.css';
 import './workspace-choreography.css';
-import './public/editorial.css';
-
-// Carry the first painted progress position into React, even on a slow connection.
-const bootRail = document.querySelector('.site-boot-progress');
-const bootTransform = bootRail && getComputedStyle(bootRail).transform;
-if (bootTransform && bootTransform !== 'none') {
-  document.documentElement.style.setProperty('--boot-progress', new DOMMatrix(bootTransform).m11);
-}
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

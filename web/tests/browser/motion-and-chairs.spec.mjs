@@ -5,20 +5,11 @@ async function observeSlides(page) {
     window.observedSlides = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
-      if (this.dataset.motionPhase) {
-        const target = this;
-        const selector = [
-          '.wizard-fields',
-          '.studio-panels',
-          '.catalog-content',
-          '.product-grid',
-          '.analytics-panels',
-          '#main-content',
-          '.hero',
-        ].find((s) => target.matches(s));
+      if (this.matches('.motion-curtain')) {
+        const target = document.querySelector(this.dataset.target);
         window.observedSlides.push({
-          target: selector,
-          phase: this.dataset.motionPhase,
+          target: this.dataset.target,
+          phase: this.dataset.phase || 'cover',
           direction: document.documentElement.dataset.slideDirection,
           effect: document.documentElement.dataset.slideEffect,
           kind: document.documentElement.dataset.slideKind,
@@ -45,21 +36,25 @@ async function expectTransition(page, action, { target, direction, effect, panel
     count,
   );
   const [cover, reveal] = entries;
-  expect(cover.phase).toBe('out');
-  expect(reveal.phase).toBe('in');
+  expect(cover.phase).toBe('cover');
+  expect(reveal.phase).toBe('reveal');
   if (target) expect(entries.map((entry) => entry.target)).toEqual([target, target]);
   if (direction) expect(cover.direction).toBe(direction);
   if (effect) expect(cover.effect).toBe(effect);
   if (panel) expect(cover.kind).toBe('panel');
-  expect(
-    entries.every((entry) => entry.duration > 0 && entry.duration <= (panel ? 240 : 400)),
-  ).toBe(true);
-  expect(cover.frames.map((frame) => frame.opacity)).toEqual([1, 0]);
-  expect(reveal.frames.map((frame) => frame.opacity)).toEqual([0, 1]);
+  expect(entries.map((entry) => entry.duration)).toEqual(
+    cover.kind === 'page' ? [440, 720] : [160, 240],
+  );
+  // The update happens behind a completely opaque, fully closed curtain.
+  expect(cover.frames.at(-1).clipPath).toBe(reveal.frames[0].clipPath);
+  expect(cover.frames.at(-1).clipPath).toMatch(
+    /inset\(0% 0% 0% 0%\)|circle\(150%|polygon\(0% 0%,100% 0%,100% 100%,0% 100%\)/,
+  );
+  expect(cover.frames[0].clipPath).not.toBe(reveal.frames[0].clipPath);
+  expect(reveal.frames.at(-1).clipPath).not.toBe(reveal.frames[0].clipPath);
   expect(entries.every((entry) => entry.liveTransform === 'none')).toBe(true);
-  expect(
-    entries.every((entry) => entry.frames.every((frame) => !frame.transform && !frame.clipPath)),
-  ).toBe(true);
+  expect(entries.every((entry) => entry.frames.every((frame) => !frame.transform))).toBe(true);
+  expect(cover.background).not.toBe('rgb(255, 255, 255)');
   if (effect === 'unfold') expect(reveal.floorFallback).toBe(false);
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
   await expect(page.locator('.motion-curtain')).toHaveCount(0);
@@ -72,7 +67,7 @@ async function expectSlide(page, action, direction = 'forward', effect = 'galler
   await expectTransition(page, action, { direction, effect });
 }
 
-test('page fades separate both views, reverse for Back, and handle rapid navigation', async ({
+test('page curtains separate both views, reverse for Back, and handle rapid navigation', async ({
   page,
 }) => {
   const errors = [];

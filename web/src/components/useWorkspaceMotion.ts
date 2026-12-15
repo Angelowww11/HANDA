@@ -2,7 +2,7 @@ import { useLayoutEffect, type RefObject } from 'react';
 import { useMotionPreference } from '../services/motionPreference';
 import { motionEase } from '../services/motionTokens';
 
-/** Photographs enter independently when the route is still. */
+/** A curtain carries its content. Only independent photograph changes receive a short fade. */
 export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: string) {
   const reduced = useMotionPreference();
   useLayoutEffect(() => {
@@ -25,7 +25,7 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
           observer.unobserve(entry.target);
           const element = entry.target as HTMLElement;
           // Never start a second entrance after a page or panel has already opened.
-          if (document.documentElement.dataset.slideState === 'running' || document.hidden) {
+          if (document.querySelector('.motion-curtain') || document.hidden) {
             restore(element);
             return;
           }
@@ -47,7 +47,7 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
     );
     const scan = () => {
       frame = 0;
-      const carried = document.documentElement.dataset.slideState === 'running';
+      const carried = !!document.querySelector('.motion-curtain');
       host
         .querySelectorAll(
           '.hero-photo, .celebration .event-photo, .event-row .event-photo, .create-photo-strip .event-photo, .event-preview-photo .event-photo, .event-preview-photo > img',
