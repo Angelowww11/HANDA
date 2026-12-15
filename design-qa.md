@@ -56,6 +56,8 @@ These development measurements do not guarantee a frame rate on every device. [T
 
 The production build and TypeScript checks pass. Frame checks verify the loader alignment, image readiness, crossfade, gradual line drawing, moving words, and card response.
 
+The loader check starts before image loading completes. It measures alignment while both photograph layers are visible. Opaque preparation frames remain outside that alignment comparison.
+
 All 40 browser checks, 30 domain checks, and four hosting checks pass. The complete planning workflow retains package choices, stable canvas measurements, chair colors, layers, agreements, and payment demonstrations. Reduced motion, keyboard navigation, phone rotation, and form guidance remain available.
 
 ## December 15 motion polish after reference replay

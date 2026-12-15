@@ -15,6 +15,7 @@ for (const width of [1440, 390]) {
           window.introFrames.push({
             opacity: Number(getComputedStyle(intro).opacity),
             ready: photo?.complete && photo.naturalWidth > 0,
+            assetsReady: intro.dataset.assetsReady === 'true',
             alignment:
               heroBox && overlayBox
                 ? Math.max(
@@ -34,24 +35,23 @@ for (const width of [1440, 390]) {
       await new Promise((resolve) => setTimeout(resolve, 1700));
       await route.continue();
     });
-    await page.goto('./');
+    // Start before image loading completes so Skip cannot race the automatic exit.
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
     const intro = page.getByRole('dialog', { name: 'Welcome to Alberto’s' });
     await expect(intro).toBeVisible();
     await page.getByRole('button', { name: 'Skip introduction' }).click();
-    await expect(intro).toHaveAttribute('data-assets-ready', 'true');
-    await expect(intro).toHaveAttribute('data-phase', 'handover');
+    await expect(intro).toHaveCount(0);
     expect(
       await page
         .locator('.venue-hero-image img')
         .evaluate((img) => img.complete && img.naturalWidth > 0),
     ).toBe(true);
-    await expect(intro).toHaveCount(0);
     const frames = await page.evaluate(() => window.introFrames);
-    expect(
-      frames.filter((frame) => frame.opacity > 0.05 && frame.opacity < 0.95).length,
-    ).toBeGreaterThan(2);
-    expect(frames.every((frame) => frame.ready)).toBe(true);
-    expect(Math.max(...frames.map((frame) => frame.alignment))).toBeLessThan(1);
+    const blendFrames = frames.filter((frame) => frame.opacity > 0.05 && frame.opacity < 0.95);
+    expect(blendFrames.length).toBeGreaterThan(2);
+    expect(frames.every((frame) => frame.ready && frame.assetsReady)).toBe(true);
+    // The hidden hero can prepare while the loader is opaque. Check actual overlap frames.
+    expect(Math.max(...blendFrames.map((frame) => frame.alignment))).toBeLessThan(1);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 }
