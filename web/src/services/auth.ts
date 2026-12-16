@@ -100,6 +100,7 @@ export const workspaceRoutes = new Set([
   'agreements',
   'payments',
   'analytics',
+  'staff',
 ]);
 export function workspaceDestination(hash: string) {
   const route = hash.replace(/^#/, '').split('?')[0];

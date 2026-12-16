@@ -128,19 +128,67 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
       data: { op: 'drafts.list' },
     });
     expect((await withoutPhoto.json()).briefs[0].brief.inspiration.photos).toEqual([]);
-    await page.setViewportSize({width:390,height:844});
-    await page.emulateMedia({reducedMotion:'reduce'});
-    await page.getByRole('button',{name:'Continue to contact',exact:true}).click();
-    await page.getByLabel('Contact name',{exact:true}).fill('HANDA QA');
-    await page.getByLabel('Email address',{exact:true}).fill(email);
-    await page.getByLabel('The venue team can use these contact details for this event request.',{exact:true}).check();
-    await page.getByRole('button',{name:'Continue to review',exact:true}).click();
-    await page.getByRole('button',{name:'Submit event brief',exact:true}).click();
-    await expect(page.getByRole('heading',{name:'Your brief is with us.',exact:true})).toBeVisible({timeout:45000});
+    await page
+      .getByLabel('Add reference pictures', { exact: true })
+      .setInputFiles({ name: 'staff-reference.png', mimeType: 'image/png', buffer: image });
+    await expect(page.getByText('Pictures saved privately.', { exact: true })).toBeVisible({
+      timeout: 45000,
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.getByRole('button', { name: 'Continue to contact', exact: true }).click();
+    await page.getByLabel('Contact name', { exact: true }).fill('HANDA QA');
+    await page.getByLabel('Email address', { exact: true }).fill(email);
+    await page
+      .getByLabel('The venue team can use these contact details for this event request.', {
+        exact: true,
+      })
+      .check();
+    await page.getByRole('button', { name: 'Continue to review', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit event brief', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Your brief is with us.', exact: true }),
+    ).toBeVisible({ timeout: 45000 });
     await expect(page.locator('.receipt-reference')).toContainText('HND-');
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)).toBe(false);
-    const submitted = await request.post('/api/handa',{headers:{Authorization:`Bearer ${token}`},data:{op:'drafts.list'}});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
+      false,
+    );
+    const submitted = await request.post('/api/handa', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { op: 'drafts.list' },
+    });
     expect((await submitted.json()).briefs[0].status).toBe('New');
+    await page.goto('./#staff');
+    await expect(page.locator('.staff-message')).toContainText(
+      'This account does not have staff access.',
+    );
+    await expect(page.locator('.staff-list')).toHaveCount(0);
+    execFileSync('python', ['scripts/grant-qa-staff.py', uid], {
+      cwd: webRoot,
+      timeout: 60000,
+      stdio: 'pipe',
+    });
+    await page.getByRole('button', { name: 'Check staff access', exact: true }).click();
+    await page.getByRole('button', { name: /HANDA QA cloud offline celebration/ }).click();
+    await expect(
+      page.getByRole('article', { name: 'Read-only event brief', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByAltText('Reference: staff-reference.png')).toBeVisible({
+      timeout: 45000,
+    });
+    await expect(page.locator('.staff-detail canvas')).toBeVisible();
+    await page.getByLabel('Review status', { exact: true }).selectOption('Contacted');
+    await expect(page.locator('.staff-message')).toHaveText('Status saved: Contacted.');
+    await page.getByLabel('Review status', { exact: true }).selectOption('Confirmed');
+    await expect(page.locator('.staff-message')).toHaveText('Status saved: Confirmed.');
+    const reviewed = await request.post('/api/handa', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { op: 'drafts.list' },
+    });
+    expect((await reviewed.json()).briefs[0].status).toBe('Confirmed');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
+      false,
+    );
   } finally {
     await second?.close().catch(() => undefined);
     if (uid) {

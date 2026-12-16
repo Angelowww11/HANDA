@@ -28,7 +28,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] 4. Refine the header, hero, occasions, gallery, closing section, footer, and loader.
 - [x] 5. Add the room-to-plan entrance and repeat-visit behavior.
 - [x] 6. Complete editor scrolling, context menu, chairs, numbers, keyboard tools, history, and autosave.
-- [ ] 7. Add server validation, private storage, login, staff review, and server tests.
+- [x] 7. Add server validation, private storage, login, staff review, and server tests.
 - [ ] A. Add the layered hall scene and capture instructions.
 - [ ] B. Add the circular theme change.
 - [ ] C. Add the evening lighting.
@@ -205,3 +205,10 @@ The receipt shows the server reference. Submitted briefs become read-only. The l
 A new coordinator regression verifies remote-version adoption after a clean refresh. Later offline edits now use the refreshed version.
 The development servers ignore build and test artifacts. Production builds no longer reload active development forms.
 The staff page remains the next stage. No signature moment or final deployment completion claim applies yet.
+
+Stage 7g checks: nine access and navigation browser checks pass. Two opt-in Firebase checks remain skipped in this routine run.
+The complete real cloud browser flow passes separately. It verifies visitor denial, approved staff access, private pictures, and the read-only floor plan.
+The staff screen saves New, Contacted, and Confirmed states through the private API. Refresh retains the saved state.
+The staff screen fits 390px. Its sign-in link preserves the staff destination. An explicit button requests email verification when needed.
+The test creates a fresh temporary account. A restricted helper grants its test-only staff claim. Cleanup removes the account and its records.
+The production build passes. All sixty domain and server checks remain green. Signature moments A through E and final deployment remain open.

@@ -49,7 +49,11 @@ export class DraftSync {
   }
   seed(event: EventRecord) {
     const entry = this.entry(event);
-    if ((!entry.wanted || entry.hash === entry.ack) && event.remoteVersion && event.remoteVersion >= entry.version) {
+    if (
+      (!entry.wanted || entry.hash === entry.ack) &&
+      event.remoteVersion &&
+      event.remoteVersion >= entry.version
+    ) {
       entry.version = event.remoteVersion;
       try {
         entry.ack = JSON.stringify(toEventBrief(event));

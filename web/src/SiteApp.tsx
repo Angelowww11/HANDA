@@ -41,6 +41,7 @@ const warmWorkspace = () => {
   void preloadWorkspace().catch(() => undefined);
 };
 const WorkspaceApp = lazy(() => preloadWorkspace().then((module) => ({ default: module.App })));
+const StaffPage = lazy(() => import('./components/StaffPage'));
 function WorkspaceScreen() {
   // Sign-in preloads the module. Capture its real first page, not a Suspense fallback.
   const [Workspace] = useState(() => workspaceModule?.App ?? WorkspaceApp);
@@ -173,6 +174,7 @@ function Site() {
   }, []);
   const [rawSession, setRawSession] = useState(sessionSnapshot);
   const route = routeOf(hash);
+  const staff = route === 'staff';
   const workspace = workspaceRoutes.has(route);
   const signin = route === 'signin' || route === 'signup' || (workspace && !rawSession);
   const missing = !signin && !workspace && !publicRoutes.has(route);
@@ -254,6 +256,8 @@ function Site() {
               signup={route === 'signup'}
               destination={workspaceDestination(hash)}
             />
+          ) : staff ? (
+            <StaffPage />
           ) : workspace ? (
             <WorkspaceScreen key={JSON.parse(rawSession || 'null')?.uid || 'demo'} />
           ) : missing ? (
