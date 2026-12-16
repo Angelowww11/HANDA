@@ -30,6 +30,8 @@ export function EventPhoto({
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : undefined}
         decoding="async"
+        width={slot ? 768 : 1440}
+        height={slot ? 512 : 810}
       />
     </div>
   );

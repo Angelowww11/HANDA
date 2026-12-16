@@ -21,7 +21,7 @@ for (const width of [1440,768,390]) {
     await page.mouse.move(width/2,500);
     await page.mouse.wheel(0,width>=1024?650:350);
     await expect.poll(()=>section.locator('.process-path path').evaluate(p=>getComputedStyle(p).strokeDashoffset)).not.toBe(before);
-    await page.screenshot({path:`../design/dec17/stage3-steps-${width}.png`});
+    await page.screenshot({path:`../qa/process-steps-${width}.png`});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   });
 }

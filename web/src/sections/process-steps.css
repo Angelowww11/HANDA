@@ -1,27 +1,139 @@
-.venue-site .setting-process { position: relative; background: #dce2d9; }
-.setting-process .process-top-rule { display: block; height: 1px; background: #9aa57e; margin-top: 40px; transform-origin: left; }
-.venue-site .setting-process .venue-detail-columns { position: relative; margin-top: 28px; padding-top: 0; gap: 40px; isolation: isolate; }
-.setting-process .venue-detail-columns::before { content: none; }
-.setting-process .process-path { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; }
-.process-path path { stroke: #9aa57e; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.venue-site .setting-process .process-stage { padding: 20px 20px 12px; display: block; transition: background-color var(--motion-touch); }
-.setting-process .process-stage:hover, .setting-process .process-stage:focus-within { background: #f4f1e8; }
-.setting-process .process-number-wrap { display: flex; align-items: center; justify-content: space-between; min-height: 0; gap: 24px; }
-.venue-site .setting-process .venue-large-number { font-size: clamp(80px,7.2vw,112px); font-variant-numeric: lining-nums tabular-nums; line-height: 1; padding: 0; margin: 0; background: #dce2d9; }
-.setting-process .process-number-ink { font-variant-numeric: lining-nums tabular-nums; }
-.setting-process .process-icon { flex-shrink: 0; background: #dce2d9; color: #4f5d42; }
-.venue-site .setting-process h3 { margin: 28px 0 12px; font-size: 13px; letter-spacing: .14em; overflow: visible; }
-.venue-site .setting-process p { font-size: 16px; line-height: 1.6; color: #444b40; margin-bottom: 12px; }
-.setting-process .process-start { display: inline-flex; gap: 18px; align-items: center; min-height: 36px; font-size: 13px; color: #232520; opacity: 0; transform: translateY(4px); transition: opacity var(--motion-touch),transform var(--motion-touch); }
-.process-stage:is(:hover,:focus-within) .process-start { opacity: 1; transform: none; }
-.setting-process.has-process-pin { padding-block: 56px; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
-.setting-process.has-process-pin .venue-detail-columns { row-gap: 16px; }
-.process-stage:is(:hover,:focus-within) :is(.venue-large-number,.process-icon) { background: #f4f1e8; }
-@media (max-width:767px) {
-  .venue-site .setting-process .venue-detail-columns { display: grid; grid-template-columns: 1fr; gap: 28px; }
-  .venue-site .setting-process .process-stage { display: block; padding: 16px 12px 20px 40px; }
-  .setting-process .process-number-wrap { display: flex; min-height: 0; }
-  .venue-site .setting-process h3 { margin-top: 28px; }
-  .setting-process .process-start { opacity: 1; transform: none; }
+.venue-site .setting-process {
+  position: relative;
+  background: #dce2d9;
 }
-@media (hover:none), (prefers-reduced-motion:reduce) { .setting-process .process-start { opacity: 1; transform: none; } }
+.setting-process .process-top-rule {
+  display: block;
+  height: 1px;
+  background: #9aa57e;
+  margin-top: 40px;
+  transform-origin: left;
+}
+.venue-site .setting-process .venue-detail-columns {
+  position: relative;
+  margin-top: 28px;
+  padding-top: 0;
+  gap: 40px;
+  isolation: isolate;
+}
+.setting-process .venue-detail-columns::before {
+  content: none;
+}
+.setting-process .process-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  overflow: visible;
+}
+.process-path path {
+  stroke: #9aa57e;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.venue-site .setting-process .process-stage {
+  padding: 20px 20px 12px;
+  display: block;
+  transition: background-color var(--motion-touch);
+}
+.setting-process .process-stage:hover,
+.setting-process .process-stage:focus-within {
+  background: #f4f1e8;
+}
+.setting-process .process-number-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+  gap: 24px;
+}
+.venue-site .setting-process .venue-large-number {
+  font-size: clamp(80px, 7.2vw, 112px);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  padding: 0;
+  margin: 0;
+  background: #dce2d9;
+}
+.setting-process .process-number-ink {
+  display: block;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.setting-process .process-icon {
+  flex-shrink: 0;
+  background: #dce2d9;
+  color: #4f5d42;
+}
+.venue-site .setting-process h3 {
+  margin: 28px 0 12px;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  overflow: visible;
+}
+.venue-site .setting-process p {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #444b40;
+  margin-bottom: 12px;
+}
+.setting-process .process-start {
+  display: inline-flex;
+  gap: 18px;
+  align-items: center;
+  min-height: 36px;
+  font-size: 13px;
+  color: #232520;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--motion-touch),
+    transform var(--motion-touch);
+}
+.process-stage:is(:hover, :focus-within) .process-start {
+  opacity: 1;
+  transform: none;
+}
+.setting-process.has-process-pin {
+  padding-block: 56px;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.setting-process.has-process-pin .venue-detail-columns {
+  row-gap: 16px;
+}
+.process-stage:is(:hover, :focus-within) :is(.venue-large-number, .process-icon) {
+  background: #f4f1e8;
+}
+@media (max-width: 767px) {
+  .venue-site .setting-process .venue-detail-columns {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .venue-site .setting-process .process-stage {
+    display: block;
+    padding: 16px 12px 20px 40px;
+  }
+  .setting-process .process-number-wrap {
+    display: flex;
+    min-height: 0;
+  }
+  .venue-site .setting-process h3 {
+    margin-top: 28px;
+  }
+  .setting-process .process-start {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .setting-process .process-start {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -16,13 +16,11 @@ test('a selected photograph carries through sign-in and the brief without cover 
     };
   });
   await page.goto('./#occasions');
-  await page.getByRole('button', {name:'Show debuts', exact:true}).click();
   const debut = page.getByRole('article', {name:'2 of 4: Debuts'});
-  await expect(page.getByRole('button', {name:'Show debuts', exact:true})).toHaveAttribute('aria-pressed', 'true');
   await debut.getByRole('button', {name:'Plan this occasion'}).click();
   await expect(page.locator('.venue-auth-image img')).toHaveAttribute('src', './images/occasion-debut.webp');
   await page.waitForTimeout(350);
-  await page.screenshot({path:'../design/dec17/stage2-shared-frame.png'});
+  await page.screenshot({path:'../qa/carry-shared-frame.png'});
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
   const carries = await page.evaluate(() => window.carriedPhotos);
   expect(carries.some(pair => pair.outgoing?.includes('occasion-debut') && pair.incoming?.includes('occasion-debut'))).toBe(true);
@@ -31,7 +29,7 @@ test('a selected photograph carries through sign-in and the brief without cover 
   await page.getByRole('button', {name:'Continue with demo account'}).click();
   await expect(page.locator('.create-photo-strip [aria-pressed="true"]')).toHaveAttribute('aria-label', 'Choose Debut');
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
-  await page.screenshot({path:'../design/dec17/stage2-carried-occasion.png'});
+  await page.screenshot({path:'../qa/carry-carried-occasion.png'});
   expect(errors).toEqual([]);
 });
 

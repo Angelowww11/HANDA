@@ -25,7 +25,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] 1. Define motion tokens. Remove the route cover, geometry, CSS, and timers.
 - [x] 2. Add carried photographs, preload, fallback, history, and focus restoration.
 - [x] 3. Add scroll-linked process steps, six icons, direct links, and lining numerals.
-- [ ] 4. Refine the header, hero, occasions, gallery, closing section, footer, and loader.
+- [x] 4. Refine the header, hero, occasions, gallery, closing section, footer, and loader.
 - [ ] 5. Add the room-to-plan entrance and repeat-visit behavior.
 - [ ] 6. Complete editor scrolling, context menu, chairs, numbers, keyboard tools, history, and autosave.
 - [ ] 7. Add server validation, private storage, login, staff review, and server tests.
@@ -65,3 +65,20 @@ Stage 3 checks: four browser checks pass. All three widths use lining figures an
 Desktop uses a 150% scroll pin. Mobile uses a vertical path without a pin. Reduced motion removes the pin.
 The keyboard step link opens Inspiration directly. The production build passes.
 The user selected Firebase project `handa-bd618`. Use that project for all backend setup.
+
+Stage 4 checks: 18 targeted browser checks pass across the public sections, process, navigation, and carried photographs.
+The 39 domain checks and four hosting checks pass. The production build passes.
+The public website uses an arched hero, three occasion cards, and a separate gathering option. All existing occasion copy remains available.
+The gallery supports dragging, momentum, arrow controls, keyboard navigation, and a carried lightbox. The lightbox also supports touch swipes.
+The header becomes solid after 80px. Upward wheel input reveals it immediately, including during Lenis deceleration.
+Direct contact links settle after font and pin geometry. The mobile menu works at 768px and 390px.
+The loader uses completed asset requests for its plate and chair marks. It lasts 800–2500ms and has a four-second release deadline.
+The loader appears once per session. It retains the original logo, text, and thread artwork. GSAP Flip moves the logo into the header.
+Captured frames exposed clipped loading letters. Explicit zero translation repairs the final letter position. A browser check now measures visible letter clearance.
+The three responsive captures and two loader frames are in `design/dec17/stage4-*`.
+The unknown-hash page provides the requested empty-chair message and a working home link.
+New color variables use a setting-specific prefix. Existing workspace color variables retain their earlier values.
+Routine browser runs save temporary captures under the ignored QA directory. Earlier stage images remain unchanged.
+
+Backend setup evidence: Firebase web app `1:234446486326:web:302669c9f576825d1b9197` exists in project `handa-bd618`.
+No server integration or production backend completion claim applies yet.

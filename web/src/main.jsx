@@ -23,6 +23,7 @@ import './public/atmosphere.css';
 import './public/continuity.css';
 import './workspace-choreography.css';
 import './transitions/carry-frame.css';
+import './public/setting-table.css';
 
 const bootRail = document.querySelector('.site-boot i');
 if (bootRail) {

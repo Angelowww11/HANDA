@@ -11,8 +11,13 @@ import {
 import { slideChange } from './services/motion';
 import { installMotionTokens } from './services/motionTokens';
 import { installCarryFrame } from './transitions/carryFrame';
-import { installRouteHistory, navigationDirection, restorePagePosition } from './services/routeHistory';
+import {
+  installRouteHistory,
+  navigationDirection,
+  restorePagePosition,
+} from './services/routeHistory';
 import { EventPhoto } from './components/EventPhoto';
+import { MissingPage } from './public/MissingPage';
 import { useMotionPreference } from './services/motionPreference';
 import { IntroSequence } from './public/IntroSequence';
 import './public/public.css';
@@ -39,6 +44,22 @@ function WorkspaceScreen() {
   return <Workspace />;
 }
 const routeOf = (hash: string) => hash.replace(/^#/, '').split('?')[0];
+const publicRoutes = new Set([
+  '',
+  'home',
+  'venue',
+  'occasions',
+  'experience',
+  'gallery',
+  'contact',
+]);
+const introSeen = () => {
+  try {
+    return sessionStorage.getItem('handa.intro-seen.v2') === 'true';
+  } catch {
+    return false;
+  }
+};
 
 class SiteBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -62,8 +83,11 @@ class SiteBoundary extends Component<{ children: ReactNode }, { failed: boolean 
 
 function SignIn({ destination, signup = false }: { destination: string; signup?: boolean }) {
   const [occasion] = useState(() => {
-    try { return sessionStorage.getItem('handa.occasion-intent') || 'Wedding'; }
-    catch { return 'Wedding'; }
+    try {
+      return sessionStorage.getItem('handa.occasion-intent') || 'Wedding';
+    } catch {
+      return 'Wedding';
+    }
   });
   const [name, setName] = useState(() => {
     const saved = sessionSnapshot();
@@ -179,18 +203,28 @@ function Site() {
   const reduced = useMotionPreference();
   const [introRevealing, setIntroRevealing] = useState(false);
   const revealIntro = useCallback(() => setIntroRevealing(true), []);
-  // Replay the invitation when returning from planning, while public section links remain direct.
-  const [introDone, setIntroDone] = useState(() => !!location.hash && location.hash !== '#home');
-  const finishIntro = useCallback(() => setIntroDone(true), []);
+  const [introDone, setIntroDone] = useState(
+    () => introSeen() || (!!location.hash && location.hash !== '#home'),
+  );
+  const finishIntro = useCallback(() => {
+    try {
+      sessionStorage.setItem('handa.intro-seen.v2', 'true');
+    } catch {
+      /* Keep navigation available. */
+    }
+    setIntroDone(true);
+  }, []);
   const [rawSession, setRawSession] = useState(sessionSnapshot);
   const route = routeOf(hash);
   const workspace = workspaceRoutes.has(route);
   const signin = route === 'signin' || route === 'signup' || (workspace && !rawSession);
-  const mode = signin ? 'signin' : workspace ? 'workspace' : 'public';
+  const missing = !signin && !workspace && !publicRoutes.has(route);
+  const mode = signin ? 'signin' : workspace ? 'workspace' : missing ? 'missing' : 'public';
   const introActive = !introDone && !reduced && mode === 'public';
   useEffect(() => {
     document.documentElement.toggleAttribute('data-reduced-motion', reduced);
-  }, [reduced]);
+    if (reduced) finishIntro();
+  }, [reduced, finishIntro]);
   useEffect(() => {
     if (!introActive) return;
     const previous = document.body.style.overflow;
@@ -211,12 +245,10 @@ function Site() {
           ? 'signin'
           : workspaceRoutes.has(nextRoute)
             ? 'workspace'
-            : 'public';
+            : publicRoutes.has(nextRoute)
+              ? 'public'
+              : 'missing';
       const apply = () => {
-        if (nextMode === 'public' && mode !== 'public') {
-          setIntroRevealing(false);
-          setIntroDone(false);
-        }
         setHash(next);
         setRawSession(nextSession);
       };
@@ -267,6 +299,8 @@ function Site() {
             />
           ) : workspace ? (
             <WorkspaceScreen />
+          ) : missing ? (
+            <MissingPage />
           ) : (
             <VenueWebsite
               section={route || 'home'}

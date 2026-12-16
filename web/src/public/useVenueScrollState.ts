@@ -21,23 +21,37 @@ export function useVenueScrollState(
     let heroEnd = innerHeight,
       lastTheme = '',
       lastFill = '';
+    let previousY = scrollY;
+    let intent = 0;
     let anchor: { element: HTMLElement; progress: number } | undefined;
     const paper = ['#f3f2ef', '#e6e5de', '#d8ddd2', '#eeece5', '#dce2d7', '#e5ddd3', '#eeece5'];
     const update = () => {
       frame = 0;
       const y = scrollY;
-      const solid = y > heroEnd - 90;
+      const solid = y > 80;
       if (header?.hasAttribute('data-solid') !== solid)
         header?.toggleAttribute('data-solid', solid);
+      if (header && Math.abs(y - previousY) > 4) {
+        const interacting =
+          header.matches(':focus-within,:hover') ||
+          header.classList.contains('menu-open') ||
+          header.classList.contains('navigation-open') ||
+          performance.now() - navigationStamp.current < 1500;
+        header.toggleAttribute(
+          'data-hidden',
+          y > 160 && (intent ? intent > 0 : y > previousY) && !interacting,
+        );
+        previousY = y;
+      }
       const image = images.some((area) => y + 38 >= area.start && y + 38 < area.end);
-      const theme = image ? 'image' : 'paper';
+      const theme = y <= 80 ? 'image' : 'paper';
       if (header && theme !== lastTheme) {
         header.dataset.theme = theme;
         lastTheme = theme;
       }
       const index = sections.findIndex((section) => section.start + section.height > y + 85);
       const section = sections[Math.max(0, index)];
-      const fill = image ? '#252b27' : paper[Math.min(paper.length - 1, Math.max(0, index))];
+      const fill = '#dce2d9';
       if (header && fill !== lastFill) {
         header.style.setProperty('--header-fill', fill);
         lastFill = fill;
@@ -50,7 +64,9 @@ export function useVenueScrollState(
     };
     const measure = () => {
       const y = scrollY;
-      sections = [...host.querySelectorAll<HTMLElement>('main > section')].map((element) => {
+      sections = [
+        ...host.querySelectorAll<HTMLElement>('main > section, main > .pin-spacer > section'),
+      ].map((element) => {
         const rect = element.getBoundingClientRect();
         return { element, start: y + rect.top, height: rect.height };
       });
@@ -102,19 +118,28 @@ export function useVenueScrollState(
       }, 280);
     };
     measure();
-    const userScroll = () => {
+    const userScroll = (event: Event) => {
       navigationStamp.current = -Infinity;
+      if (event instanceof WheelEvent) {
+        intent = Math.sign(event.deltaY);
+        if (intent < 0) header?.removeAttribute('data-hidden');
+      }
+    };
+    const resetIntent = () => {
+      intent = 0;
     };
     window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('wheel', userScroll, { passive: true });
     window.addEventListener('touchmove', userScroll, { passive: true });
     window.addEventListener('resize', resize);
+    window.addEventListener('pointerdown', resetIntent, { passive: true });
     ScrollTrigger.addEventListener('refresh', measure);
     return () => {
       window.removeEventListener('scroll', queue);
       window.removeEventListener('resize', resize);
       window.removeEventListener('wheel', userScroll);
       window.removeEventListener('touchmove', userScroll);
+      window.removeEventListener('pointerdown', resetIntent);
       ScrollTrigger.removeEventListener('refresh', measure);
       clearTimeout(resizeTimer);
       cancelAnimationFrame(frame);
