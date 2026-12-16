@@ -103,10 +103,15 @@ export const workspaceRoutes = new Set([
   'staff',
 ]);
 export function workspaceDestination(hash: string) {
-  const route = hash.replace(/^#/, '').split('?')[0];
-  if (workspaceRoutes.has(route)) return route;
-  const next = new URLSearchParams(hash.split('?')[1]).get('next') ?? 'overview';
-  return workspaceRoutes.has(next) ? next : 'overview';
+  const [route, ...query] = hash.replace(/^#/, '').split('?');
+  const parameters = new URLSearchParams(query.join('?'));
+  const target = workspaceRoutes.has(route) ? `${route}?${parameters}` : parameters.get('next') ?? 'overview';
+  const [destination, ...details] = target.split('?');
+  if (!workspaceRoutes.has(destination)) return 'overview';
+  const draft = new URLSearchParams(details.join('?')).get('draft') ?? parameters.get('draft');
+  return destination === 'create' && draft && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(draft)
+    ? `create?draft=${encodeURIComponent(draft)}`
+    : destination;
 }
 
 export function authMessage(error: unknown) {
