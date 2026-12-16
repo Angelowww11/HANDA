@@ -8,6 +8,7 @@ import type { Placement } from '../domain/types';
 import { FurniturePreview } from './FurniturePreview';
 import { ChairColorControls, type ChairStyle } from './ChairColorControls';
 import { slideChange } from '../services/motion';
+import { tableLimit } from '../domain/tableLimits';
 
 type Props = {
   initialItem?: string;
@@ -121,6 +122,7 @@ export function CatalogKiosk({
               y: 0,
               rotation: 0,
               finish,
+              chairCount: tableLimit(item.id)?.default,
               ...chairStyle,
             }).map(([name, n]) => (
               <li key={name}>

@@ -103,3 +103,12 @@ The production build passes. The menu blocks background wheel, touch, page keys,
 Its own scrollport remains active. Escape restores canvas focus and document scrolling. Outside clicks close the menu.
 The canvas wheel pans its camera. Ctrl or Cmd plus wheel changes zoom around the pointer. Fit resets the camera.
 A 500ms touch hold opens the same editor. Camera movement does not change the measured frame or saved placement coordinates.
+
+Stage 6b checks: 41 domain checks and ten browser checks pass. The production build passes.
+New round tables start with eight chairs. New rectangular tables start with six. One configuration supplies the defaults and limits.
+Saved tables without explicit counts retain their earlier maximum. Duplicates retain the source count and chair colors.
+Chair steppers and number fields share inventory validation. Chairs reposition in 300ms; removed chairs fade. Reduced motion removes that movement.
+Numbers roll in the change direction. Table footprints remain fixed. Materials, seating, quotation snapshots, and exports use the edited count.
+Duplicate table numbers offer an atomic swap. Renumbering sorts by horizontal position, then vertical position, without changing layer order.
+Double-clicking a table number opens its number field. The number remains upright. Saving retains the selection and undo history.
+Quotation fixtures explicitly request ten chairs where their original scenario needs 100 seats. New checks separately verify the eight/six defaults.

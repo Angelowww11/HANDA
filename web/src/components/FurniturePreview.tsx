@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { itemById } from '../domain/catalog';
 import { paintFurniture } from './furniture-art';
 import type { Placement } from '../domain/types';
+import { tableLimit } from '../domain/tableLimits';
 export function FurniturePreview({
   itemId,
   finish,
@@ -34,6 +35,7 @@ export function FurniturePreview({
       finish,
       chairColor,
       cushionColor,
+      chairCount: tableLimit(itemId)?.default,
     });
   }, [itemId, finish, chairColor, cushionColor]);
   return (

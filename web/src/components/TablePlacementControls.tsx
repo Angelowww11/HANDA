@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { itemById, placementSeats } from '../domain/catalog';
 import { stockShortages } from '../domain/inventory';
 import type { Placement } from '../domain/types';
@@ -8,13 +8,18 @@ export function TablePlacementControls({
   placement,
   placements,
   onChange,
+  onSwap,
 }: {
   placement: Placement;
   placements: Placement[];
   onChange: (patch: Partial<Placement>) => void;
+  onSwap?: (number: number) => void;
 }) {
   const id = useId();
   const seats = placementSeats(placement);
+  const previousSeats = useRef(seats);
+  const direction = seats >= previousSeats.current ? 1 : -1;
+  useEffect(() => { previousSeats.current = seats; }, [seats]);
   const maximum = itemById(placement.itemId).seats;
   const [number, setNumber] = useState(String(placement.tableNumber ?? ''));
   const [count, setCount] = useState(String(seats));
@@ -39,9 +44,9 @@ export function TablePlacementControls({
     setError('number');
     if (value !== placement.tableNumber) onChange({ tableNumber: value });
   };
-  const applyCount = () => {
-    const value = Number(count);
-    if (!count.trim() || !Number.isInteger(value) || value < 0 || value > maximum) {
+  const applyCount = (candidate = count) => {
+    const value = Number(candidate);
+    if (!candidate.trim() || !Number.isInteger(value) || value < 0 || value > maximum) {
       setError('count', `Choose a whole-number chair count from 0 to ${maximum}.`);
       return;
     }
@@ -96,7 +101,7 @@ export function TablePlacementControls({
             aria-invalid={errors.count ? true : undefined}
             aria-describedby={id + '-capacity' + (errors.count ? ' ' + id + '-count-error' : '')}
             onChange={(event) => setCount(event.target.value)}
-            onBlur={applyCount}
+            onBlur={() => applyCount()}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -106,12 +111,20 @@ export function TablePlacementControls({
           />
         </label>
       </div>
+      <div className="chair-stepper" aria-label="Adjust included chairs">
+        <button type="button" aria-label="Remove one chair" disabled={seats === 0} onClick={() => applyCount(String(seats - 1))}>−</button>
+        <span className="chair-count-window"><output key={seats} style={{ '--chair-direction': direction } as React.CSSProperties} className="chair-count-roll" aria-live="polite">{seats}</output></span>
+        <button type="button" aria-label="Add one chair" disabled={seats === maximum} onClick={() => applyCount(String(seats + 1))}>+</button>
+      </div>
       <p id={id + '-capacity'} className="table-capacity-note">
         0–{maximum} chairs · The table footprint stays reserved.
       </p>
       {errors.number && (
         <p id={id + '-number-error'} className="table-editor-error" role="alert">
           {errors.number}
+          {onSwap && placements.some(p => p.id !== placement.id && p.tableNumber === Number(number)) && (
+            <button className="text-button" type="button" onClick={() => onSwap(Number(number))}>Swap with table {number}</button>
+          )}
         </p>
       )}
       {errors.count && (

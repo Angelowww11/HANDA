@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { RoomArrival, type RoomArrivalHandle } from '../transitions/RoomArrival';
 import { createPortal } from 'react-dom';
 import Konva from 'konva';
-import { Stage, Layer, Rect, Circle, Group, Text, Line, Shape, Transformer } from 'react-konva';
+import { Stage, Layer, Rect, Circle, Group, Text, Line, Transformer } from 'react-konva';
 import {
   finishes,
   hasFabric,
@@ -14,7 +14,7 @@ import {
   withTableNumbers,
 } from '../domain/catalog';
 import { modelSize, normalizeAngle, roomZones, snapValue } from '../domain/geometry';
-import { paintFurniture } from './furniture-art';
+import { AnimatedFurniture } from './AnimatedFurniture';
 import { TablePlacementControls } from './TablePlacementControls';
 import './planner-editing.css';
 import { lockEditorScroll } from '../services/lockEditorScroll';
@@ -35,6 +35,7 @@ type Props = {
   onDuplicate?: (id: string) => void;
   onRemove?: (id: string) => void;
   onArrange?: (id: string, direction: 'front' | 'back' | 'forward' | 'backward') => void;
+  onSwapNumber?: (id: string, number: number) => void;
   onEditChairColors?: () => void;
   zoom: number;
   onZoom?: (zoom: number) => void;
@@ -58,6 +59,7 @@ export function RoomCanvas({
   onDuplicate,
   onRemove,
   onArrange,
+  onSwapNumber,
   onEditChairColors,
   zoom,
   onZoom,
@@ -79,7 +81,7 @@ export function RoomCanvas({
   const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const [width, setWidth] = useState(0),
     [points, setPoints] = useState<Point[]>([]);
-  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number; number?: boolean } | null>(null);
   const [measureHover, setMeasureHover] = useState<Point | null>(null);
   const [camera, setCamera] = useState<Point>({ x: 0, y: 0 });
   const longPress = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
@@ -224,7 +226,7 @@ export function RoomCanvas({
     };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', escape);
-    menuRef.current?.querySelector('button')?.focus({ preventScroll: true });
+    menuRef.current?.querySelector<HTMLElement>(menu.number ? 'input' : 'button')?.focus({ preventScroll: true });
     return () => {
       release();
       document.removeEventListener('pointerdown', close);
@@ -590,24 +592,12 @@ export function RoomCanvas({
                         dash={[4, 3]}
                       />
                     )}
-                    <Shape
-                      listening={false}
-                      width={w}
-                      height={h}
-                      x={-w / 2}
-                      y={-h / 2}
-                      perfectDrawEnabled={false}
-                      sceneFunc={(ctx) => {
-                        const g = ctx._context;
-                        g.save();
-                        g.translate(w / 2, h / 2);
-                        g.scale(scale, scale);
-                        paintFurniture(g, p, false);
-                        g.restore();
-                      }}
-                    />
+                    <AnimatedFurniture placement={p} width={w} height={h} scale={scale} />
                     {p.tableNumber !== undefined && (
-                      <Group rotation={-p.rotation} listening={false}>
+                      <Group rotation={-p.rotation} onDblClick={(e) => {
+                        e.cancelBubble = true;
+                        if (!locked) setMenu({ id: p.id, x: e.evt.clientX, y: e.evt.clientY, number: true });
+                      }}>
                         <Rect
                           x={-Math.max(18, String(p.tableNumber).length * 7 + 8) / 2}
                           y={-8}
@@ -734,6 +724,7 @@ export function RoomCanvas({
                   placement={menuPlacement}
                   placements={placements}
                   onChange={(patch) => onChange(menu.id, patch)}
+                  onSwap={onSwapNumber ? (number) => onSwapNumber(menu.id, number) : undefined}
                 />
               )}
               <span>Quick actions</span>

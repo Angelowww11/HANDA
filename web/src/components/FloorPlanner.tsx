@@ -30,6 +30,7 @@ import {
   itemById,
   materialList,
   withTableNumbers,
+  placementSeats,
 } from '../domain/catalog';
 import { layoutIssues, money, quoteLines, seatCount, totalLines } from '../domain/engine';
 import { normalizeAngle, snapValue } from '../domain/geometry';
@@ -44,6 +45,8 @@ import { Modal } from './ui';
 import { ColorInput } from './ColorPaletteEditor';
 import { ChairColorControls, type ChairStyle } from './ChairColorControls';
 import { TablePlacementControls } from './TablePlacementControls';
+import { renumberTables, swapTableNumbers } from '../domain/tableNumbers';
+import { placementsSchema } from '../domain/storage-schema';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
 
 type Props = {
@@ -159,6 +162,10 @@ export default function FloorPlanner({
     total = totalLines(lines);
   function commit(next: Placement[]) {
     if (locked) return;
+    if (!placementsSchema.safeParse(next).success) {
+      notify('Each table needs a unique number and a valid chair count.');
+      return;
+    }
     setPast([...past.slice(-69), placements]);
     setPlacements(next);
     setFuture([]);
@@ -226,7 +233,8 @@ export default function FloorPlanner({
       notify(issues[0]);
       return;
     }
-    if (dirty && !locked)
+    if (dirty && !locked) {
+      priorVersion.current = event.designVersion + 1;
       onUpdate(
         {
           ...event,
@@ -236,7 +244,7 @@ export default function FloorPlanner({
         },
         'Layout and material list saved.',
       );
-    else if (!review) notify('The layout is saved.');
+    } else if (!review) notify('The layout is saved.');
     if (review) onQuote();
   }
   function recordGuide(guide: Guidance, action: 'Previewed' | 'Applied' | 'Dismissed') {
@@ -451,6 +459,7 @@ export default function FloorPlanner({
               onSelect={setSelected}
               onChange={change}
               onArrange={arrange}
+              onSwapNumber={(id, number) => commit(swapTableNumbers(placements, id, number))}
               onEditChairColors={() => {
                 requestAnimationFrame(() => {
                   selectionRef.current
@@ -468,7 +477,7 @@ export default function FloorPlanner({
                   placement.rotation,
                   placement.customColor,
                   { chairColor: placement.chairColor, cushionColor: placement.cushionColor },
-                  placement.chairCount,
+                  isDiningTable(placement.itemId) ? placementSeats(placement) : undefined,
                 );
                 if (message) notify(message);
               }}
@@ -565,6 +574,7 @@ export default function FloorPlanner({
                     placement={current}
                     placements={placements}
                     onChange={(patch) => change(current.id, patch)}
+                    onSwap={(number) => commit(swapTableNumbers(placements, current.id, number))}
                   />
                 )}
                 <div className="selection-tools">
@@ -587,7 +597,7 @@ export default function FloorPlanner({
                         current.rotation,
                         current.customColor,
                         { chairColor: current.chairColor, cushionColor: current.cushionColor },
-                        current.chairCount,
+                        isDiningTable(current.itemId) ? placementSeats(current) : undefined,
                       );
                       if (msg) notify(msg);
                     }}
@@ -732,6 +742,7 @@ export default function FloorPlanner({
           )}
           <details className="work-details">
             <summary>Placed items & layers ({placements.length})</summary>
+            <button type="button" className="text-button" disabled={locked} onClick={() => commit(renumberTables(placements))}>Renumber left to right</button>
             <p className="layer-hint">
               Front to back. Select any item here, including items hidden under other items.
             </p>

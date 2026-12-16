@@ -1,4 +1,5 @@
 import type { CatalogItem, Placement } from './types';
+import { tableLimits } from './tableLimits';
 
 export const inch = 0.0254;
 export const chairSize = { width: 15.5 * inch, depth: 15.75 * inch };
@@ -95,11 +96,11 @@ export const catalog: Product[] = [
     cost: 850,
     width: 2 * roundRadius,
     height: 2 * roundRadius,
-    seats: 10,
+    seats: tableLimits['round-set'].maximum,
     shape: 'circle',
     color: '#e1ceb1',
     description:
-      'One round table, ten chairs and one full-length linen. Choose the chair colors below.',
+      'One round table and one full-length linen. Start with eight chairs; adjust up to ten. Choose the chair colors below.',
     specs: '1.83 m tabletop · 3.35 m round linen',
     tags: [
       'round',
@@ -123,10 +124,10 @@ export const catalog: Product[] = [
     cost: 750,
     width: banquetTop.width,
     height: banquetTop.depth + 2 * (chairGap + chairSize.depth),
-    seats: 8,
+    seats: tableLimits['long-set'].maximum,
     shape: 'rect',
     color: '#d2d5be',
-    description: 'One long table with four chairs on each side and one full-length linen.',
+    description: 'One long table and one full-length linen. Start with six chairs; adjust up to eight.',
     specs: '2.44 × 0.76 m tabletop · 2.29 × 3.96 m linen',
     tags: [
       'long',

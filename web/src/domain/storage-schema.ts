@@ -3,7 +3,7 @@ import { catalog } from './catalog';
 import { finishes, isDiningTable, itemById } from './catalog';
 const finishNames = Object.keys(finishes) as [keyof typeof finishes, ...(keyof typeof finishes)[]];
 const positive = z.number().finite().nonnegative();
-const placement = z
+export const placementSchema = z
   .object({
     id: z.string().min(1),
     itemId: z.string().refine((id) => catalog.some((i) => i.id === id)),
@@ -36,7 +36,7 @@ const placement = z
   .refine((p) => p.tableNumber === undefined || isDiningTable(p.itemId), {
     message: 'Only dining tables have table numbers.',
   });
-const placements = z.array(placement).refine(
+export const placementsSchema = z.array(placementSchema).refine(
   (items) => {
     const numbers = items.flatMap((item) =>
       item.tableNumber === undefined ? [] : [item.tableNumber],
@@ -45,6 +45,7 @@ const placements = z.array(placement).refine(
   },
   { message: 'Each table needs a different table number.' },
 );
+const placements = placementsSchema;
 const zones = z
   .array(
     z.object({

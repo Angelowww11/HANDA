@@ -3,6 +3,7 @@ import { findSpace, layoutIssues } from './geometry';
 import { quoteLines, totalLines, seatCount } from './engine';
 import type { EventRecord, Placement } from './types';
 import { demoStock, stockShortages } from './inventory';
+import { tableLimit } from './tableLimits';
 export { demoStock } from './inventory';
 export function costScenario(
   placements: Placement[],
@@ -65,7 +66,8 @@ export function addToPlan(
           itemById(id).name.toLowerCase() +
           '. Move items or reduce the quantity.',
       );
-    next.push({ ...p, ...(finish ? { finish } : {}), ...appearance });
+    const limit = tableLimit(id);
+    next.push({ ...p, ...(limit ? { chairCount: limit.default } : {}), ...(finish ? { finish } : {}), ...appearance });
   }
   const shortages = stockShortages(next);
   if (shortages.length) throw Error('Sample inventory needs review. ' + shortages.join(', '));

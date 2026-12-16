@@ -104,7 +104,38 @@ function at(g: Brush, x: number, y: number, angle: number, fn: (g: Brush) => voi
   fn(g);
   g.restore();
 }
-export function paintFurniture(g: Brush, p: Placement, drawLabel = true) {
+export type ChairPose = { x: number; y: number; angle: number; opacity: number };
+export function diningChairPoses(p: Placement): ChairPose[] {
+  const seats = placementSeats(p);
+  if (p.itemId === 'round-set') {
+    const radius = roundTop / 2 + chairGap + chairSize.depth / 2;
+    return Array.from({ length: seats }, (_, i) => {
+      const angle = i * 2 * Math.PI / seats;
+      return { x: -Math.sin(angle) * radius, y: Math.cos(angle) * radius, angle, opacity: 1 };
+    });
+  }
+  if (p.itemId !== 'long-set') return [];
+  return Array.from({ length: seats }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
+    const count = side === -1 ? Math.ceil(seats / 2) : Math.floor(seats / 2);
+    return {
+      x: ((Math.floor(i / 2) + 0.5) / count - 0.5) * banquetTop.width,
+      y: side * (banquetTop.depth / 2 + chairGap + chairSize.depth / 2),
+      angle: side === 1 ? 0 : Math.PI,
+      opacity: 1,
+    };
+  });
+}
+export function blendChairs(from: ChairPose[], to: ChairPose[], progress: number): ChairPose[] {
+  return Array.from({ length: Math.max(from.length, to.length) }, (_, i) => {
+    const a = from[i] ?? { ...to[i], y: to[i].y - 0.16, opacity: 0 };
+    const b = to[i] ?? { ...from[i], opacity: 0 };
+    const angle = Math.atan2(Math.sin(b.angle - a.angle), Math.cos(b.angle - a.angle));
+    return { x: a.x + (b.x - a.x) * progress, y: a.y + (b.y - a.y) * progress,
+      angle: a.angle + angle * progress, opacity: a.opacity + (b.opacity - a.opacity) * progress };
+  });
+}
+export function paintFurniture(g: Brush, p: Placement, drawLabel = true, chairFrame = diningChairPoses(p)) {
   const item = itemById(p.itemId),
     size = modelSize(p),
     linen = p.customColor ?? finishes[p.finish ?? 'Ivory'];
@@ -115,15 +146,16 @@ export function paintFurniture(g: Brush, p: Placement, drawLabel = true) {
     h = item.height;
   g.lineJoin = 'round';
   g.lineCap = 'round';
+  for (const pose of chairFrame) {
+    g.save();
+    g.globalAlpha *= pose.opacity;
+    at(g, pose.x, pose.y, pose.angle, drawChair);
+    g.restore();
+  }
   switch (p.itemId) {
     case 'round-set': {
-      const radius = roundTop / 2,
-        cr = radius + chairGap + chairSize.depth / 2;
+      const radius = roundTop / 2;
       const seats = placementSeats(p);
-      for (let i = 0; i < seats; i++) {
-        const a = (i * 2 * Math.PI) / seats;
-        at(g, -Math.sin(a) * cr, Math.cos(a) * cr, a, drawChair);
-      }
       disc(g, 0, 0, radius, linen);
       disc(g, 0, 0, radius - 0.052, linen, '#cabfa6');
       for (let i = 0; i < seats; i++) {
@@ -137,18 +169,6 @@ export function paintFurniture(g: Brush, p: Placement, drawLabel = true) {
       const tw = banquetTop.width,
         th = banquetTop.depth;
       const seats = placementSeats(p);
-      for (let i = 0; i < seats; i++) {
-        const side = i % 2 ? 1 : -1;
-        const count = side === -1 ? Math.ceil(seats / 2) : Math.floor(seats / 2);
-        const x = ((Math.floor(i / 2) + 0.5) / count - 0.5) * tw;
-        at(
-          g,
-          x,
-          side * (th / 2 + chairGap + chairSize.depth / 2),
-          side === 1 ? 0 : Math.PI,
-          drawChair,
-        );
-      }
       box(g, -tw / 2, -th / 2, tw, th, linen);
       box(g, -tw / 2 + 0.04, -0.078, tw - 0.08, 0.156, '#c4c3a3', '#b2b494');
       for (let i = 0; i < seats; i++) {

@@ -17,6 +17,8 @@ import {
 } from '../src/domain/catalog';
 import { footprint, layoutIssues, snapValue } from '../src/domain/geometry';
 import { addToPlan, planChecks } from '../src/domain/planning';
+import { renumberTables, swapTableNumbers } from '../src/domain/tableNumbers';
+import { blendChairs, diningChairPoses } from '../src/components/furniture-art';
 import { createEvent, initialState } from '../src/domain/seed';
 import {
   makeQuote,
@@ -86,7 +88,7 @@ test('chair colors cannot bypass shared inventory limits', () => {
 
 test('chair-only changes invalidate a quote and remain visible in delivery comparisons', () => {
   const event = initialState().events[0];
-  event.placements = addToPlan(event, event.placements, ['round-set', 'round-set']);
+  event.placements = addToPlan(event, event.placements, ['round-set', 'round-set'], undefined, 0, { chairCount: 10 });
   event.quote = makeQuote(event);
   assert.equal(quoteCurrent(event), true);
   const before = structuredClone(event.placements);
@@ -152,7 +154,7 @@ test('monthly operating contribution requires full cost coverage and unfiltered 
 });
 test('a priced alternative records a decision, freezes its discount and expires after a layout edit', () => {
   const e = initialState().events[0],
-    proposed = addToPlan(e, e.placements, ['round-set', 'round-set']);
+    proposed = addToPlan(e, e.placements, ['round-set', 'round-set'], undefined, 0, { chairCount: 10 });
   const withOption = offerDesign(e, proposed, 'round-set', 2, 500, 2400, 900),
     option = withOption.options![0];
   assert.equal(withOption.placements.length, e.placements.length);
@@ -213,7 +215,7 @@ test('circle rotation preserves its footprint, arbitrary rectangle angles and pr
 });
 test('batch placement is atomic; a duplicate keeps its finish and rotation and can pass all checks', () => {
   const e = initialState().events[0];
-  const next = addToPlan(e, e.placements, ['round-set', 'round-set'], 'Sage', 25);
+  const next = addToPlan(e, e.placements, ['round-set', 'round-set'], 'Sage', 25, { chairCount: 10 });
   assert.equal(next.length, e.placements.length + 2);
   assert.equal(next.at(-1)!.rotation, 25);
   assert.equal(next.at(-1)!.finish, 'Sage');
@@ -274,7 +276,7 @@ test('report coverage reconciles signed sales, costs, receipt dates, segments an
 });
 test('a versioned quote stores physical selections and detects a finish-only mismatch', () => {
   const e = initialState().events[0];
-  e.placements = addToPlan(e, e.placements, ['round-set', 'round-set']);
+  e.placements = addToPlan(e, e.placements, ['round-set', 'round-set'], undefined, 0, { chairCount: 10 });
   e.quote = makeQuote(e);
   assert.equal(quoteCurrent(e), true);
   e.placements[0].finish = 'Blush';
@@ -283,7 +285,8 @@ test('a versioned quote stores physical selections and detects a finish-only mis
 });
 test('late credits retain the baseline, require an owner exception and apply once', () => {
   const e = initialState().events[0];
-  e.placements = addToPlan(e, e.placements, ['round-set', 'round-set', 'cake']);
+  e.placements = addToPlan(e, e.placements, ['round-set', 'round-set'], undefined, 0, { chairCount: 10 });
+  e.placements = addToPlan(e, e.placements, ['cake']);
   e.quote = { ...makeQuote(e), ownerApproved: true, customerAccepted: true };
   e.agreement = {
     version: 1,
@@ -440,6 +443,31 @@ test('new and legacy tables receive unique numbers without rewriting saved sourc
     plan.slice(-2).map((p) => p.tableNumber),
     [9, 10],
   );
+  assert.deepEqual(plan.slice(-2).map(p => p.chairCount), [8, 6]);
+  assert.equal(placementSeats(numbered[0]), 10);
+});
+
+test('number swaps and spatial renumbering remain atomic and preserve item order', () => {
+  const original = withTableNumbers(initialState().events[0].placements);
+  const swapped = swapTableNumbers(original, original[0].id, 2);
+  assert.equal(swapped[0].tableNumber, 2);
+  assert.equal(swapped[1].tableNumber, 1);
+  assert.equal(original[0].tableNumber, 1);
+  const renumbered = renumberTables(swapped);
+  assert.deepEqual(renumbered.map(p => p.id), original.map(p => p.id));
+  const ordered = renumbered.filter(p => p.tableNumber !== undefined).sort((a,b) => a.x-b.x || a.y-b.y);
+  assert.deepEqual(ordered.map(p => p.tableNumber), ordered.map((_,i) => i+1));
+});
+
+test('chairs move evenly and removed chairs fade without changing the physical footprint', () => {
+  const p = initialState().events[0].placements[0];
+  const from = diningChairPoses({...p, chairCount:8});
+  const to = diningChairPoses({...p, chairCount:6});
+  const middle = blendChairs(from, to, 0.5);
+  assert.equal(middle.length, 8);
+  assert.equal(middle[7].opacity, 0.5);
+  assert.notEqual(middle[1].angle, from[1].angle);
+  assert.deepEqual(footprint({...p, chairCount:0}), footprint({...p, chairCount:10}));
 });
 
 test('saved quote sheets freeze table numbers and chair counts and identify later setup differences', () => {

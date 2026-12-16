@@ -94,6 +94,12 @@
   background: #edf0e7;
   margin-bottom: 18px;
 }
+.chair-stepper { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.chair-stepper button { width: 40px; height: 40px; border: 1px solid #8b947f; font-size: 22px; }
+.chair-count-window { display: block; overflow: hidden; width: 32px; text-align: center; }
+.chair-count-roll { display: block; font-variant-numeric: lining-nums tabular-nums; animation: chair-number-rise 180ms ease-out; }
+@keyframes chair-number-rise { from { transform: translateY(calc(100% * var(--chair-direction, 1))); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .chair-count-roll { animation: none; } }
 @keyframes planner-editor-enter {
   from {
     opacity: 0;
