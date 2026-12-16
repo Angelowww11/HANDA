@@ -25,7 +25,7 @@ test('the floor plan stays measured and edits an item beside the pointer', async
   await expect(page.getByRole('dialog', { name: 'Edit Round dining set' })).toBeVisible();
   await page.getByRole('menuitem', { name: /Rotate right/ }).click();
   await expect(canvas.locator('.konvajs-content')).toBeVisible();
-  await expect(page.locator('.plan-legend')).toContainText('Unsaved changes');
+  await expect(page.locator('.plan-legend')).toContainText(/Saved · V\d+/);
 
   for (let i = 0; i < 3; i++) {
     await page.getByRole('tab', { name: 'Design board' }).click();

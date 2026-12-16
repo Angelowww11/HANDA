@@ -95,49 +95,23 @@ test('business digits replay on return and isolate each rolling row', async ({ p
     .toBe(finalTransform);
 });
 
-test('the footer decodes on return and hover with stationary letter slots', async ({ page }) => {
-  await page.goto('./');
+test('the footer retains readable stationary letters on return and hover', async ({ page }) => {
+  await page.goto('./#contact');
   const mark = page.getByRole('link', { name: 'Alberto’s — back to top' });
   await mark.scrollIntoViewIfNeeded();
-  await expect(mark).not.toHaveAttribute('data-decoding', '');
+  await expect(mark.locator('[data-letter]')).toHaveCount(9);
+  const letters = () => mark.locator('[data-letter]').allTextContents();
   const positions = () =>
     mark
       .locator('.signature-slot')
       .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().x));
   const before = await positions();
-  await mark.evaluate((el) => {
-    window.footerFrames = [];
-    window.footerWatch = new MutationObserver(() => {
-      const letters = [...el.querySelectorAll('[data-letter]')];
-      const overflow = letters.map((letter) => {
-        const range = document.createRange();
-        range.selectNodeContents(letter);
-        return (
-          range.getBoundingClientRect().width - letter.parentElement.getBoundingClientRect().width
-        );
-      });
-      window.footerFrames.push({
-        text: letters.map((letter) => letter.textContent).join(''),
-        overflow: Math.max(...overflow),
-        positions: letters.map((letter) => letter.parentElement.getBoundingClientRect().x),
-      });
-    });
-    window.footerWatch.observe(el, { subtree: true, childList: true, characterData: true });
-  });
   await mark.hover();
-  await expect.poll(() => page.evaluate(() => window.footerFrames.length)).toBeGreaterThan(0);
-  await expect(mark).not.toHaveAttribute('data-decoding', '');
-  const frames = await page.evaluate(() => {
-    window.footerWatch.disconnect();
-    return window.footerFrames;
-  });
-  expect(frames.some((frame) => frame.text !== 'ALBERTO’S')).toBe(true);
-  expect(Math.max(...frames.map((frame) => frame.overflow))).toBeLessThan(1.5);
-  expect(frames.every((frame) => frame.positions.every((x, i) => x === before[i]))).toBe(true);
+  await expect.poll(letters).toEqual(Array.from('ALBERTO’S'));
   expect(await positions()).toEqual(before);
-  expect(await mark.locator('[data-letter]').allTextContents()).toEqual(Array.from('ALBERTO’S'));
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.mouse.move(0, 0);
-  await mark.hover();
   await expect(mark).not.toHaveAttribute('data-decoding', '');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mark.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.venue-hero')).toBeInViewport();
 });

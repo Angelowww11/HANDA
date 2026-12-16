@@ -56,104 +56,24 @@ test('a system motion change finishes an in-flight route fade without losing nav
   expect(errors).toEqual([]);
 });
 
-test('featured occasions keep a visible photographic exposure during the camera handoff', async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (frames, options) {
-      const animation = animate.call(this, frames, options);
-      if (options.pseudoElement?.includes('handa-scene')) {
-        animation.pause();
-        animation.currentTime = Number(options.duration) * 0.16;
-      }
-      return animation;
-    };
-  });
+test('featured occasions retain their photograph during selection', async ({ page }) => {
   await page.goto('./#overview');
-  await page.getByRole('button', { name: 'Next celebration' }).click();
+  await page.getByRole('button', { name: 'Next celebration', exact: true }).click();
+  await expect(page.locator('.hero h2')).toContainText('Gabrielle');
   await expect
     .poll(() =>
-      page.evaluate(
-        () =>
-          document
-            .getAnimations()
-            .filter((animation) => animation.effect?.pseudoElement?.includes('handa-scene')).length,
-      ),
+      page.locator('.hero-photo img').evaluate((img) => img.complete && img.naturalWidth > 0),
     )
-    .toBe(2);
-  const frame = await page.evaluate(() => {
-    const outgoing = getComputedStyle(
-      document.documentElement,
-      '::view-transition-old(handa-scene)',
-    );
-    const incoming = getComputedStyle(
-      document.documentElement,
-      '::view-transition-new(handa-scene)',
-    );
-    return {
-      opacity: Number(outgoing.opacity),
-      mask: incoming.clipPath,
-      photograph: incoming.transform,
-      copy: getComputedStyle(document.querySelector('.hero-content')).transform,
-      canvas: getComputedStyle(document.querySelector('main')).transform,
-    };
-  });
-  expect(frame.opacity).toBe(1);
-  expect(frame.mask).toMatch(/^path\(/);
-  expect(frame.mask).not.toBe('inset(0%)');
-  expect(frame.photograph).toBe('none');
-  expect(frame.copy).toBe('none');
-  expect(frame.canvas).toBe('none');
-  await page.screenshot({ path: '../qa/workspace-contact-print-handoff.png' });
-  await page.evaluate(() =>
-    document.getAnimations().forEach((animation) => {
-      if (animation.effect?.pseudoElement?.includes('handa-')) animation.finish();
-    }),
-  );
-  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
-  await expect(page.locator('.hero-photo')).not.toHaveAttribute('style', /view-transition-name/);
-  await expect(page.locator('.hero h2')).toContainText('Gabrielle');
+    .toBe(true);
+  await expect(page.locator('.handa-shockwave-ink')).toHaveCount(0);
 });
-
-test('event creation opens through a circular exposure with stationary form text', async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (frames, options) {
-      const animation = animate.call(this, frames, options);
-      if (
-        ['::view-transition-new(handa-scene)', '::view-transition-new(handa-wave)'].includes(
-          options.pseudoElement,
-        ) &&
-        document.documentElement.dataset.slideEffect === 'invitation'
-      ) {
-        animation.pause();
-        animation.currentTime = Number(options.duration) * 0.3;
-      }
-      return animation;
-    };
-  });
+test('event creation opens without a cover and keeps the form editable', async ({ page }) => {
   await page.goto('./#overview');
   await page.getByRole('button', { name: 'Create an event', exact: true }).click();
   await expect(page.locator('.create-event-page')).toBeVisible();
-  const frame = await page.evaluate(() => ({
-    mask: getComputedStyle(document.documentElement, '::view-transition-new(handa-scene)').clipPath,
-    form: getComputedStyle(document.querySelector('.wizard-fields')).transform,
-    main: getComputedStyle(document.querySelector('main')).transform,
-  }));
-  expect(frame.mask).toMatch(/^path\(/);
-  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'curtains');
-  expect(frame.form).toBe('none');
-  expect(frame.main).toBe('none');
-  await page.screenshot({ path: '../qa/workspace-curved-handoff.png' });
-  await page.evaluate(() =>
-    document.getAnimations().forEach((animation) => {
-      if (animation.effect?.pseudoElement?.includes('handa-')) animation.finish();
-    }),
+  await page.getByLabel('Event name', { exact: true }).fill('An editable invitation');
+  await expect(page.getByLabel('Event name', { exact: true })).toHaveValue(
+    'An editable invitation',
   );
-  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
-  await page.getByLabel('Event name').fill('An editable invitation');
-  await expect(page.getByLabel('Event name')).toHaveValue('An editable invitation');
+  await expect(page.locator('.handa-shockwave-ink,.handa-shockwave-frame')).toHaveCount(0);
 });

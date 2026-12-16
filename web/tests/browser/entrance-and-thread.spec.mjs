@@ -44,61 +44,39 @@ for (const viewport of [
   });
 }
 
-test('the celebration thread follows scroll and stops outside the scene and under reduced motion', async ({
-  page,
-}) => {
+test('the plain thread draws with scroll and remains still outside its scene', async ({ page }) => {
   await page.goto('./#venue');
-  // Finish the font-aware deep link before testing a separate manual scroll.
+  await page.evaluate(() => document.fonts.ready);
   await expect
     .poll(() =>
       page
         .locator('[data-section="venue"]')
         .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
     )
-    .toBeLessThan(2);
-  const heritage = page.locator('.venue-heritage');
-  const path = page.locator('.celebration-thread .thread-draw');
+    .toBeLessThan(5);
+  const heritage = page.locator('.venue-heritage'),
+    line = page.locator('.celebration-thread .thread-draw');
   await heritage.evaluate((el) =>
-    window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 80, behavior: 'instant' }),
+    scrollTo({
+      top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.9,
+      behavior: 'instant',
+    }),
   );
-  await expect(heritage).toHaveAttribute('data-in-view', '');
-  await page.waitForTimeout(2500);
-  const first = await path.getAttribute('d');
-  await page.evaluate(() => scrollBy({ top: 180, behavior: 'instant' }));
-  await expect.poll(() => path.getAttribute('d')).not.toBe(first);
-  expect(
-    await page
-      .locator('.celebration-thread > path')
-      .evaluateAll((paths) => new Set(paths.map((el) => el.getAttribute('d'))).size),
-  ).toBe(1);
-  await page.evaluate(() => {
-    location.hash = 'home';
-  });
-  await expect(heritage).not.toHaveAttribute('data-in-view', '');
+  const path = await line.getAttribute('d'),
+    before = await line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset));
+  await page.evaluate(() => scrollBy({ top: 200, behavior: 'instant' }));
+  await expect
+    .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
+    .toBeLessThan(before);
+  expect(await line.getAttribute('d')).toBe(path);
+  await page.evaluate(() => (location.hash = 'home'));
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-  // The scroll scrub settles after the section leaves, then remains idle.
-  await page.waitForTimeout(2500);
-  const outside = await path.getAttribute('d');
-  await page.waitForTimeout(350);
-  expect(await path.getAttribute('d')).toBe(outside);
-  await page.evaluate(() => {
-    location.hash = 'venue';
-  });
-  await expect
-    .poll(() =>
-      page
-        .locator('[data-section="venue"]')
-        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
-    )
-    .toBeLessThan(2);
-  await heritage.evaluate((el) =>
-    window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 80, behavior: 'instant' }),
-  );
+  const outside = await line.getAttribute('d');
+  await page.waitForTimeout(250);
+  expect(await line.getAttribute('d')).toBe(outside);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', '');
-  const reduced = await path.getAttribute('d');
-  await page.waitForTimeout(350);
-  expect(await path.getAttribute('d')).toBe(reduced);
+  expect(await line.getAttribute('d')).toBe(path);
 });
 
 test('rapid experience changes retain the current photograph blend and bounded layers', async ({

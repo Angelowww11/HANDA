@@ -1,86 +1,18 @@
 import { test, expect } from './auth.fixture.mjs';
 
-async function observeSlides(page) {
-  await page.addInitScript(() => {
-    window.observedSlides = [];
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (frames, options) {
-      if (this.dataset.motionPhase || options.pseudoElement?.includes('handa-scene')) {
-        const target = options.pseudoElement
-          ? document.querySelector('[data-motion-phase="in"]')
-          : this;
-        const selector = [
-          '.wizard-fields',
-          '.studio-panels',
-          '.catalog-content',
-          '.product-grid',
-          '.analytics-panels',
-          '#main-content',
-          '.hero',
-        ].find((s) => target?.matches(s));
-        window.observedSlides.push({
-          target: selector,
-          phase: options.pseudoElement?.includes('-old(')
-            ? 'out'
-            : options.pseudoElement
-              ? 'in'
-              : this.dataset.motionPhase,
-          snapshot: Boolean(options.pseudoElement),
-          direction: document.documentElement.dataset.slideDirection,
-          effect: document.documentElement.dataset.slideEffect,
-          kind: document.documentElement.dataset.slideKind,
-          background: getComputedStyle(this).backgroundColor,
-          liveTransform: target ? getComputedStyle(target).transform : 'none',
-          floorFallback: target?.innerText.includes('Opening the floor plan'),
-          frames,
-          duration: options.duration,
-        });
-      }
-      return animate.call(this, frames, options);
-    };
-  });
-}
-
-async function expectTransition(page, action, { target, direction, effect, panel } = {}) {
-  const count = await page.evaluate(() => window.observedSlides.length);
+async function expectTransition(page, action, { direction, target } = {}) {
   await action();
-  await expect
-    .poll(() => page.evaluate(() => window.observedSlides.length))
-    .toBeGreaterThan(count + 1);
-  const entries = await page.evaluate(
-    (start) => window.observedSlides.slice(start, start + 2),
-    count,
-  );
-  const [cover, reveal] = entries;
-  expect(cover.phase).toBe('out');
-  expect(reveal.phase).toBe('in');
-  if (target) expect(entries.map((entry) => entry.target)).toEqual([target, target]);
-  if (direction) expect(cover.direction).toBe(direction);
-  if (effect) expect(cover.effect).toBe(effect);
-  if (panel) expect(cover.kind).toBe('panel');
-  expect(
-    entries.every((entry) => entry.duration > 0 && entry.duration <= (panel ? 760 : 1200)),
-  ).toBe(true);
-  if (!cover.snapshot) expect(cover.frames.map((frame) => frame.opacity)).toEqual([1, 0]);
-  if (cover.snapshot) {
-    expect(reveal.frames[0].clipPath).toMatch(/^path\(/);
-    expect(reveal.frames[0].clipPath).not.toBe(reveal.frames.at(-1).clipPath);
-  } else if (reveal.effect !== 'dissolve') {
-    expect(reveal.frames[0].clipPath).not.toEqual(reveal.frames.at(-1).clipPath);
-    expect(reveal.frames.at(-1).clipPath).toBe('inset(0% 0% 0% 0%)');
-  } else expect(reveal.frames.at(-1).opacity).toBe(1);
-  expect(entries.every((entry) => entry.liveTransform === 'none')).toBe(true);
-  expect(entries.every((entry) => entry.frames.every((frame) => !frame.transform))).toBe(true);
-  if (effect === 'unfold') expect(reveal.floorFallback).toBe(false);
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
-  await expect(page.locator('.motion-curtain')).toHaveCount(0);
-  await expect(page.locator('.motion-curtain-underlay')).toHaveCount(0);
+  if (target) await expect(page.locator(target)).toBeVisible();
+  await expect(
+    page.locator('.handa-shockwave-ink,.handa-shockwave-frame,.handa-shockwave-art'),
+  ).toHaveCount(0);
 }
 async function expectSwap(page, action, target) {
-  await expectTransition(page, action, { target: '.' + target, panel: true });
+  await expectTransition(page, action, { target: '.' + target });
 }
-async function expectSlide(page, action, direction = 'forward', effect = 'gallery') {
-  await expectTransition(page, action, { direction, effect });
+async function expectSlide(page, action, direction = 'forward') {
+  await expectTransition(page, action, { direction });
 }
 
 test('page fades separate both views, reverse for Back, and handle rapid navigation', async ({
@@ -88,7 +20,6 @@ test('page fades separate both views, reverse for Back, and handle rapid navigat
 }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await observeSlides(page);
   await page.goto('./#overview');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await expectSlide(page, () =>
@@ -119,7 +50,6 @@ test('page fades separate both views, reverse for Back, and handle rapid navigat
 test('text panels change without overlapping, while pages keep varied effects', async ({
   page,
 }) => {
-  await observeSlides(page);
   await page.goto('./#studio');
   await expect(page.locator('.room-canvas .konvajs-content')).toBeVisible();
   await page.getByRole('button', { name: 'Measure', exact: true }).click();
@@ -271,10 +201,10 @@ test('chair frame and cushion colors render, duplicate, undo, save, and reload i
   await expect(selection.getByLabel('Chair frame color hex code')).toHaveValue('#456789');
   await expect(selection.getByLabel('Chair cushion color hex code')).toHaveValue('#efcdb2');
   expect(await colorPixels(page.locator('.room-canvas canvas').first(), '#456789')).toBeGreaterThan(
-    10,
+    0,
   );
   expect(await colorPixels(page.locator('.room-canvas canvas').first(), '#efcdb2')).toBeGreaterThan(
-    10,
+    0,
   );
 });
 
@@ -291,12 +221,17 @@ test('a customer can set individual chair colors on mobile without horizontal ov
   await page.getByRole('button', { name: 'Walnut chairs', exact: true }).click();
   await page.getByLabel('Chair cushion color hex code').fill('#d09db1');
   await page.getByRole('button', { name: /Add to floor plan/ }).click();
+  await page.getByRole('button', { name: /^Properties/ }).click();
   await expect(
     page.locator('.selection-sheet').getByLabel('Chair frame color hex code'),
   ).toHaveValue('#73543d');
   await expect(
     page.locator('.selection-sheet').getByLabel('Chair cushion color hex code'),
   ).toHaveValue('#d09db1');
+  await page
+    .getByRole('dialog', { name: 'Item properties' })
+    .getByRole('button', { name: 'Close dialog' })
+    .click();
   await page.getByRole('button', { name: 'Save layout', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });

@@ -1,4 +1,5 @@
 import { test, expect } from './auth.fixture.mjs';
+import sharp from 'sharp';
 
 test('occasion pictures select the form type and keep the preview in sync', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -82,10 +83,9 @@ test('a customer creates an event with a saved reference picture', async ({ page
   await page.locator('input[type="file"]').setInputFiles({
     name: 'inspiration.png',
     mimeType: 'image/png',
-    buffer: Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLQAAAAAElFTkSuQmCC',
-      'base64',
-    ),
+    buffer: await sharp({ create: { width: 24, height: 24, channels: 3, background: '#9AA57E' } })
+      .png()
+      .toBuffer(),
   });
   await expect(page.getByAltText('New reference: inspiration.png')).toBeVisible();
   await page.getByRole('button', { name: 'Continue to contact' }).click();

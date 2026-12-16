@@ -13,6 +13,20 @@ async function role(page, target) {
 async function capture(page, info, name) {
   await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
 }
+// This quotation fixture deliberately uses the catalog maximum on its two added tables.
+async function fillNewTables(page) {
+  const details = page.locator('.work-details').filter({ has: page.locator('.placement-rows') });
+  if (!(await details.evaluate((el) => el.open))) await details.locator('summary').click();
+  for (const number of [9, 10]) {
+    await page
+      .locator('.placement-rows button')
+      .filter({ hasText: `Table ${number} ·` })
+      .click();
+    const chairs = page.locator('.selection-sheet').getByLabel('Number of chairs', { exact: true });
+    await chairs.fill('10');
+    await chairs.press('Enter');
+  }
+}
 test('the drawing canvas snaps a dragged table and rotates it with the on-canvas handle', async ({
   page,
 }) => {
@@ -59,7 +73,11 @@ test('the drawing canvas snaps a dragged table and rotates it with the on-canvas
   expect(rotation).toBeLessThan(100);
   await open(page, 'Save layout');
   await page.reload();
-  await expect(page.getByText('Saved layout · V2')).toBeVisible();
+  await expect(page.locator('.plan-legend')).toContainText(/Saved · V\d+/);
+  await page.locator('.work-details summary').filter({ hasText: 'Placed items & layers' }).click();
+  await page.locator('.placement-rows button').filter({ hasText: 'Table 1 ·' }).click();
+  await open(page, 'Advanced tools');
+  await expect(page.getByLabel('Rotation (degrees)')).toHaveValue(String(rotation));
 });
 test('the owner offers a priced floor plan and the customer applies the exact discount', async ({
   page,
@@ -67,7 +85,7 @@ test('the owner offers a priced floor plan and the customer applies the exact di
   await page.goto('./#overview');
   await role(page, 'Owner');
   await open(page, 'Cost scenario');
-  await page.getByLabel('Quantity', { exact: true }).fill('2');
+  await page.getByLabel('Quantity', { exact: true }).fill('3');
   await page.getByLabel('Discount (PHP)').fill('500');
   await open(page, 'Offer this setup to the customer');
   await expect(
@@ -78,13 +96,13 @@ test('the owner offers a priced floor plan and the customer applies the exact di
   await page.getByText('Review the owner’s design option', { exact: false }).first().click();
   await expect(page.getByText(/proposed price includes a ₱500 discount/)).toBeVisible();
   await open(page, 'Apply priced option');
-  await expect(page.getByText('100 / 100', { exact: true })).toBeVisible();
+  await expect(page.getByText('104 / 100', { exact: true })).toBeVisible();
   await open(page, 'Review quotation');
   await open(page, 'Generate quotation');
   await expect(page.getByText('Owner design option discount', { exact: true })).toBeVisible();
-  await expect(page.getByText('₱45,000', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('₱46,800', { exact: true }).first()).toBeVisible();
   await page.reload();
-  await expect(page.getByText('₱45,000', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('₱46,800', { exact: true }).first()).toBeVisible();
 });
 test('an event moves from a measured design to an accepted quote, deposit, late addendum and delivery', async ({
   page,
@@ -110,9 +128,10 @@ test('an event moves from a measured design to an accepted quote, deposit, late 
   await open(page, 'Sage');
   await page.getByLabel('Quantity', { exact: true }).fill('2');
   await page.getByText('Materials and measurements', { exact: true }).click();
-  await expect(page.getByText(/20 × Gold Chiavari chair/)).toBeVisible();
+  await expect(page.getByText(/16 × Gold Chiavari chair/)).toBeVisible();
   await capture(page, info, 'catalog');
   await page.getByRole('button', { name: /Add to floor plan/ }).click();
+  await fillNewTables(page);
   await expect(page.getByText('100 / 100', { exact: true })).toBeVisible();
   await open(page, 'Advanced tools');
   await expect(page.getByLabel('Snap to grid')).toBeChecked();
@@ -246,7 +265,7 @@ test('owner reports reconcile, explain rules, publish guidance and filter empty 
   ).toBeVisible();
   await open(page, 'Cost scenario');
   await expect(page.getByRole('heading', { name: 'Compare a proposed setup' })).toBeVisible();
-  await page.getByLabel('Quantity', { exact: true }).fill('2');
+  await page.getByLabel('Quantity', { exact: true }).fill('3');
   await expect(page.getByText('Eligible for owner review.')).toBeVisible();
   await page.getByLabel('Discount (PHP)').fill('1000000');
   await expect(page.getByText(/above zero/)).toBeVisible();
@@ -276,6 +295,7 @@ test('owner reports reconcile, explain rules, publish guidance and filter empty 
     .click();
   await page.getByLabel('Quantity', { exact: true }).fill('2');
   await page.getByRole('button', { name: /Add to floor plan/ }).click();
+  await fillNewTables(page);
   await open(page, 'Preview option');
   await open(page, 'Apply to draft');
   await open(page, 'Save layout');

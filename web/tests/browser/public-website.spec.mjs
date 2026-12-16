@@ -85,70 +85,26 @@ test('phone menu closes with Escape and routes without horizontal overflow', asy
     .evaluate((el) => el.getBoundingClientRect().top);
   expect(contactLabelTop).toBeGreaterThan(headerBottom);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-  await page.getByRole('link', { name: 'Start planning' }).click();
+  await page
+    .locator('.venue-contact-head')
+    .getByRole('link', { name: 'Plan your celebration', exact: true })
+    .click();
   await expect(page.getByRole('button', { name: 'Continue with demo account' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
 
-test('full-bleed occasion photographs uncover continuously and reverse with the scroll', async ({
+test('occasion cards retain all four choices and carry the selected picture into planning', async ({
   page,
 }) => {
   await page.goto('./#occasions');
   const stage = page.locator('.venue-gallery-stage');
-  const slides = stage.locator('.venue-slide');
-  const incoming = slides.nth(1);
-  await expect(stage).toHaveCSS('position', 'sticky');
-  await expect(page.getByRole('link', { name: 'Skip gallery' })).toHaveCount(0);
-  await expect(page.locator('.pin-spacer')).toHaveCount(0);
-  await expect
-    .poll(() =>
-      page
-        .locator('.venue-gallery-intro')
-        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
-    )
-    .toBeLessThan(5);
-
-  // A halfway frame must show both places and hold their captions in one position.
-  await stage.evaluate((el) => {
-    const intro = el.previousElementSibling.getBoundingClientRect();
-    window.scrollTo({ top: scrollY + intro.bottom + el.clientHeight / 2, behavior: 'instant' });
-  });
-  const offset = () =>
-    incoming.evaluate(
-      (el) =>
-        (el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top) /
-        el.clientHeight,
-    );
-  await expect.poll(offset).toBeGreaterThan(0.43);
-  await expect.poll(offset).toBeLessThan(0.57);
-  const geometry = await incoming.evaluate((el) => {
-    const viewport = el.parentElement.getBoundingClientRect();
-    const image = el.querySelector('.venue-slide-interior').getBoundingClientRect();
-    return {
-      top: viewport.top,
-      compensation: image.top - viewport.top,
-      width: image.width - viewport.width,
-    };
-  });
-  expect(Math.abs(geometry.top)).toBeLessThan(2);
-  expect(Math.abs(geometry.compensation)).toBeLessThan(2);
-  expect(Math.abs(geometry.width)).toBeLessThan(2);
-  await page.mouse.wheel(0, -130);
-  await expect.poll(offset).toBeGreaterThan(0.6);
-
-  await page.getByRole('button', { name: 'Show debuts' }).click();
-  await expect.poll(offset).toBeLessThan(0.005);
-  await expect(stage.locator('.venue-gallery-count')).toHaveText('02');
-  await expect(incoming).not.toHaveAttribute('inert', '');
-  await page.getByRole('button', { name: 'Show weddings' }).click();
-  await expect.poll(offset).toBeGreaterThan(0.995);
-  await expect(stage.locator('.venue-gallery-count')).toHaveText('01');
-  await page.getByRole('button', { name: 'Show website navigation' }).hover();
-  await page.locator('.venue-desktop-nav').getByRole('link', { name: 'Sign in' }).click();
+  await stage.scrollIntoViewIfNeeded();
+  await expect(stage.locator('.venue-slide')).toHaveCount(4);
+  await expect(stage.locator('.venue-slide').nth(1)).toContainText('DEBUTS');
+  await stage.locator('.venue-slide').nth(1).click();
   await expect(page.locator('.venue-auth')).toBeVisible();
-  await expect(stage).toHaveCount(0);
-  await page.getByRole('link', { name: 'Back to Alberto’s' }).click();
-  await expect(stage).toHaveCSS('position', 'sticky');
+  await page.getByRole('button', { name: 'Continue with demo account', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Occasion', exact: true })).toHaveValue('Debut');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
 
@@ -158,6 +114,8 @@ test('reduced motion shows every occasion without a pinned scroll scene', async 
   await expect(page.locator('.pin-spacer')).toHaveCount(0);
   await expect(page.locator('.venue-slide[inert]')).toHaveCount(0);
   await expect(page.locator('.venue-slide')).toHaveCount(4);
+  await page.locator('.venue-journal-viewport').focus();
+  await page.keyboard.press('End');
   await page.getByRole('button', { name: 'View gatherings inspiration' }).click();
   await expect(page.getByRole('dialog').getByRole('heading')).toHaveText('Gatherings');
   await page.keyboard.press('Escape');

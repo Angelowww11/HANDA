@@ -15,7 +15,20 @@ export function lockEditorScroll(panel: HTMLElement) {
   const keys = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement;
     const editable = target.closest('input, textarea, select, [contenteditable="true"]');
-    if (!editable && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) {
+    if (
+      !editable &&
+      [
+        'ArrowUp',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowRight',
+        ' ',
+        'PageUp',
+        'PageDown',
+        'Home',
+        'End',
+      ].includes(event.key)
+    ) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }

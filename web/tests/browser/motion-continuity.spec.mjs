@@ -1,83 +1,30 @@
 import { test, expect } from '@playwright/test';
 
 for (const width of [1440, 390]) {
-  test(`the loader waits and keeps both photographs aligned at ${width}px`, async ({ page }) => {
+  test(`the loader releases a delayed photograph promptly when skipped at ${width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.addInitScript(() => {
-      window.introFrames = [];
-      const animate = Element.prototype.animate;
-      Element.prototype.animate = function (...args) {
-        const animation = animate.apply(this, args);
-        if (this.classList.contains('venue-intro') && this.dataset.phase === 'handover') {
-          // Sample native interpolation without depending on a RAF in a narrow time window.
-          // Restore the animation within this task, before the browser paints.
-          const time = animation.currentTime;
-          const playing = animation.playState === 'running';
-          try {
-            animation.pause();
-            animation.currentTime = 150;
-            window.introHoldOpacity = Number(getComputedStyle(this).opacity);
-          } finally {
-            animation.currentTime = time;
-            if (playing) animation.play();
-          }
-        }
-        return animation;
-      };
-      const sample = () => {
-        const intro = document.querySelector('.venue-intro');
-        if (intro?.dataset.phase === 'handover') {
-          const photo = document.querySelector('.venue-hero-image img');
-          const overlay = document.querySelector('.venue-intro-photo img');
-          const heroBox = photo?.getBoundingClientRect();
-          const overlayBox = overlay?.getBoundingClientRect();
-          window.introFrames.push({
-            opacity: Number(getComputedStyle(intro).opacity),
-            time: Number(intro.getAnimations()[0]?.currentTime ?? 0),
-            ready: photo?.complete && photo.naturalWidth > 0,
-            assetsReady: intro.dataset.assetsReady === 'true',
-            rail: new DOMMatrix(
-              getComputedStyle(intro.querySelector('.venue-intro-rail i')).transform,
-            ).m11,
-            alignment:
-              heroBox && overlayBox
-                ? Math.max(
-                    Math.abs(heroBox.x - overlayBox.x),
-                    Math.abs(heroBox.y - overlayBox.y),
-                    Math.abs(heroBox.width - overlayBox.width),
-                    Math.abs(heroBox.height - overlayBox.height),
-                  )
-                : Infinity,
-          });
-        }
-        requestAnimationFrame(sample);
-      };
-      requestAnimationFrame(sample);
-    });
     await page.route('**/images/wedding-*.webp', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1700));
       await route.continue();
     });
-    // Start before image loading completes so Skip cannot race the automatic exit.
     await page.goto('./', { waitUntil: 'domcontentloaded' });
-    const intro = page.getByRole('dialog', { name: 'Welcome to Alberto’s' });
+    const intro = page.getByRole('dialog', { name: 'Welcome to Alberto’s', exact: true });
     await expect(intro).toBeVisible();
-    await page.getByRole('button', { name: 'Skip introduction' }).click();
-    await expect(intro).toHaveCount(0);
-    expect(
-      await page
-        .locator('.venue-hero-image img')
-        .evaluate((img) => img.complete && img.naturalWidth > 0),
-    ).toBe(true);
-    const frames = await page.evaluate(() => window.introFrames);
-    const blendFrames = frames.filter((frame) => frame.opacity > 0.05 && frame.opacity < 0.95);
-    expect(await page.evaluate(() => window.introHoldOpacity)).toBeGreaterThan(0.98);
-    expect(blendFrames.length).toBeGreaterThan(2);
-    expect(frames.every((frame) => frame.ready && frame.assetsReady)).toBe(true);
-    expect(frames.every((frame) => frame.rail >= 0.999)).toBe(true);
-    // The hidden hero can prepare while the loader is opaque. Check actual overlap frames.
-    expect(Math.max(...blendFrames.map((frame) => frame.alignment))).toBeLessThan(1);
+    await page.getByRole('button', { name: 'Skip introduction', exact: true }).click();
+    await expect(intro).toHaveCount(0, { timeout: 1000 });
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .locator('.venue-hero-image img')
+          .evaluate((img) => img.complete && img.naturalWidth > 0),
+      )
+      .toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
+      false,
+    );
   });
 }
 
@@ -195,89 +142,42 @@ test('desktop Menu clicks open and close the photographic navigation', async ({ 
   await expect(page.locator('#venue-contact-title')).toBeInViewport();
 });
 
-test('the loader restores a continuous drawn line before the photographic handover', async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    window.inkFrames = [];
-    const sample = () => {
-      const ink = document.querySelector('.intro-thread-ink');
-      if (ink)
-        window.inkFrames.push({
-          offset: parseFloat(getComputedStyle(ink).strokeDashoffset),
-          phase: ink.closest('.venue-intro').dataset.phase,
-        });
-      requestAnimationFrame(sample);
-    };
-    requestAnimationFrame(sample);
-  });
+test('the loader retains one visible thread and releases the completed page', async ({ page }) => {
   await page.goto('./', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('.venue-intro-leaf')).toHaveCount(2);
-  await expect(page.locator('.venue-intro')).toHaveCount(0);
-  const frames = await page.evaluate(() => window.inkFrames);
-  expect(
-    frames.filter((frame) => frame.offset > 0.05 && frame.offset < 0.95).length,
-  ).toBeGreaterThan(5);
-  expect(
-    frames.filter((frame) => frame.phase === 'handover').every((frame) => frame.offset < 0.001),
-  ).toBe(true);
+  const intro = page.getByRole('dialog', { name: 'Welcome to Alberto’s', exact: true });
+  await expect(intro).toBeVisible();
+  await expect(intro.locator('.intro-thread-ink')).toHaveCount(1);
+  await expect
+    .poll(() =>
+      intro
+        .locator('.intro-thread-ink')
+        .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
+    )
+    .toBeLessThan(0.9);
+  await expect(intro).toHaveCount(0, { timeout: 4000 });
+  await expect(page.locator('#site-stage')).not.toHaveAttribute('inert', '');
 });
 
-test('the experience text moves with scroll and card photographs respond without moving captions', async ({
+test('experience text stays still after its rise and gallery captions stay readable on hover', async ({
   page,
 }) => {
-  await page.goto('./#venue');
-  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('./#experience');
-  await expect
-    .poll(() =>
-      page
-        .locator('.venue-experience-stage')
-        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
-    )
-    .toBeLessThan(5);
-  await expect(page.getByRole('link', { name: 'Begin your event' })).toBeInViewport();
+  await expect(page.getByRole('link', { name: 'Begin your event', exact: true })).toBeInViewport();
   const ink = page.locator('.venue-experience-word--one .experience-word-ink');
-  await expect
-    .poll(() =>
-      page
-        .locator('.venue-experience-list a')
-        .evaluateAll((links) => links.every((el) => Number(getComputedStyle(el).opacity) > 0.98)),
-    )
-    .toBe(true);
   const before = await ink.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
   await page.mouse.wheel(0, 220);
-  await expect
-    .poll(() => ink.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41))
-    .toBeGreaterThan(before + 4);
+  expect(await ink.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41)).toBe(
+    before,
+  );
   await page.goto('./#gallery');
   const card = page.locator('.venue-journal-grid > button').first();
   await card.scrollIntoViewIfNeeded();
-  await expect
-    .poll(() =>
-      card.locator('.venue-journal-frame').evaluate((el) => Number(getComputedStyle(el).opacity)),
-    )
-    .toBeGreaterThan(0.98);
-  const box = await card.boundingBox();
   const caption = await card.locator('.venue-journal-label').boundingBox();
-  await page.mouse.move(box.x + 12, box.y + 70);
-  await expect
-    .poll(() =>
-      card
-        .locator('.event-photo')
-        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41),
-    )
-    .toBeLessThan(-1);
-  await page.mouse.move(box.x + box.width - 12, box.y + 70);
-  await expect
-    .poll(() =>
-      card
-        .locator('.event-photo')
-        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41),
-    )
-    .toBeGreaterThan(1);
+  await card.hover();
   const after = await card.locator('.venue-journal-label').boundingBox();
   expect(after.y).toBeCloseTo(caption.y, 0);
+  await card.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
 });
 
 test('the mobile menu uses a separate masked entrance and animated close control', async ({

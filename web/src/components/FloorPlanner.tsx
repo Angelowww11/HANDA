@@ -826,10 +826,14 @@ export default function FloorPlanner({
           </small>
         </div>
         <div className="plan-actions">
-          <button type="button" className="button secondary" onClick={(event) => {
-            event.currentTarget.focus({ preventScroll: true });
-            setWalking(true);
-          }}>
+          <button
+            type="button"
+            className="button secondary"
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
+              setWalking(true);
+            }}
+          >
             Preview room
           </button>
           <div className="lighting-toggle" role="group" aria-label="Preview lighting">

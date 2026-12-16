@@ -8,7 +8,7 @@ const demo = async (page) =>
     );
   });
 
-test('the homepage entrance replays on a fresh document and stays complete during navigation', async ({
+test('the homepage entrance appears once per session and stays complete during navigation', async ({
   page,
 }) => {
   await page.addInitScript(() => sessionStorage.setItem('handa.intro-seen', 'true'));
@@ -38,79 +38,50 @@ test('the homepage entrance replays on a fresh document and stays complete durin
   await expect(page).toHaveURL(/#home$/);
   await expect(intro).toHaveCount(0);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(intro).toBeVisible();
-  await page.getByRole('button', { name: 'Skip introduction' }).click();
   await expect(intro).toHaveCount(0);
 });
 
-test('15-year counter, drawn thread, color changes, and idle motion work together', async ({
+test('the operating years, scroll drawing and system motion preference remain available', async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem('handa.reduce-motion', 'true'));
   await page.goto('./#venue');
   await expect(page.locator('html')).not.toHaveAttribute('data-reduced-motion', '');
   await expect(
-    page.getByRole('button', {
-      name: /Pause animations|Resume animations|Reduce motion|Reduced motion on/,
-    }),
+    page.getByRole('button', { name: /Pause animations|Resume animations|Reduce motion/ }),
   ).toHaveCount(0);
-  const count = page.locator('[data-years-count]');
-  await expect(count).toHaveText('0');
-  const section = page.locator('.venue-heritage');
-  const before = await page
-    .locator('.venue-paper-surface')
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
-  await count.scrollIntoViewIfNeeded();
-  await expect.poll(async () => Number(await count.textContent())).toBeGreaterThan(0);
-  expect(Number(await count.textContent())).toBeLessThan(15);
-  await expect(count).toHaveText('15');
-  await section.evaluate((el) =>
-    window.scrollTo(0, scrollY + el.getBoundingClientRect().top + 150),
-  );
-  await expect
-    .poll(() =>
-      page.locator('.venue-paper-surface').evaluate((el) => getComputedStyle(el).backgroundColor),
-    )
-    .not.toBe(before);
+  await page.evaluate(() => document.fonts.ready);
   await expect
     .poll(() =>
       page
-        .locator('.thread-draw')
-        .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
+        .locator('[data-section="venue"]')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
     )
-    .toBeLessThan(0.98);
-  const offset = await page
-    .locator('.thread-draw')
-    .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset));
-  await section.evaluate((el) =>
-    scrollTo({ top: scrollY + el.getBoundingClientRect().top + 450, behavior: 'instant' }),
+    .toBeLessThan(5);
+  await page.locator('.venue-business-history').scrollIntoViewIfNeeded();
+  await expect(page.getByRole('timer')).toHaveAttribute('aria-label', /^15 years/);
+  const heritage = page.locator('.venue-heritage'),
+    line = page.locator('.thread-draw');
+  await heritage.evaluate((el) =>
+    scrollTo({
+      top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.9,
+      behavior: 'instant',
+    }),
+  );
+  const initial = await line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset));
+  await heritage.evaluate((el) =>
+    scrollTo({
+      top: scrollY + el.getBoundingClientRect().top + el.clientHeight - innerHeight * 0.75,
+      behavior: 'instant',
+    }),
   );
   await expect
-    .poll(() =>
-      page
-        .locator('.thread-draw')
-        .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
-    )
-    .toBeLessThan(offset);
+    .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
+    .toBeLessThan(initial);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', '');
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        document
-          .getAnimations()
-          .some((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity),
-      ),
-    )
-    .toBe(false);
-  await expect(count).toHaveText('15');
-  await page.reload();
-  await expect(
-    page.getByRole('button', {
-      name: /Pause animations|Resume animations|Reduce motion|Reduced motion on/,
-    }),
-  ).toHaveCount(0);
   await expect(page.locator('.pin-spacer')).toHaveCount(0);
+  await expect(page.getByRole('timer')).toHaveAttribute('aria-label', /^15 years/);
 });
 
 test('mobile experience stays centered, visible, and animated after a resize', async ({ page }) => {
@@ -280,43 +251,22 @@ test('missing fields show specific guidance, focus, and scroll into view on a ph
   await expect(page).toHaveURL(/#home$/);
 });
 
-test('sign-in opens from the pressed navigation control with a stationary circular exposure', async ({
+test('sign-in opens from navigation without a cover and keeps its form editable', async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (frames, options) {
-      const animation = animate.call(this, frames, options);
-      if (options.pseudoElement?.includes('handa-')) {
-        animation.pause();
-        animation.currentTime = Number(options.duration) * 0.35;
-      }
-      return animation;
-    };
-  });
   await page.goto('./#venue');
   await page.getByRole('button', { name: 'Show website navigation' }).hover();
-  const trigger = page.locator('.venue-desktop-nav').getByRole('link', { name: 'Sign in' });
-  await trigger.click();
+  await page
+    .locator('.venue-desktop-nav')
+    .getByRole('link', { name: 'Sign in', exact: true })
+    .click();
   await expect(page.locator('.venue-auth')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'canopy');
-  const frame = await page.evaluate(() => ({
-    mask: getComputedStyle(document.documentElement, '::view-transition-new(handa-scene)').clipPath,
-    ring: getComputedStyle(document.documentElement, '::view-transition-new(handa-wave)').clipPath,
-    old: getComputedStyle(document.documentElement, '::view-transition-old(handa-scene)').opacity,
-    text: getComputedStyle(document.querySelector('.venue-auth-panel')).transform,
-  }));
-  expect(frame.mask).toMatch(/^path\(/);
-  expect(frame.ring).toMatch(/^path\(/);
-  expect(frame.old).toBe('1');
-  expect(frame.text).toBe('none');
-  await page.screenshot({ path: '../qa/v4-signin-wave.png' });
-  await page.evaluate(() =>
-    document.getAnimations().forEach((a) => {
-      if (a.effect?.pseudoElement?.includes('handa-')) a.finish();
-    }),
-  );
-  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
-  await expect(page.locator('.handa-shockwave-ink')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Continue with demo account' })).toBeVisible();
+  await expect(
+    page.locator('.handa-shockwave-ink,.handa-shockwave-frame,.handa-shockwave-art'),
+  ).toHaveCount(0);
+  await page.getByLabel('Email address', { exact: true }).fill('motion@example.com');
+  await expect(page.getByLabel('Email address', { exact: true })).toHaveValue('motion@example.com');
+  await expect(
+    page.getByRole('button', { name: 'Continue with demo account', exact: true }),
+  ).toBeVisible();
 });

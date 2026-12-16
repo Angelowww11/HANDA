@@ -287,3 +287,9 @@ Production module repair: Vercel starts the API as native ES modules. Shared val
 The earlier production startup failed before request validation because extensionless imports could not resolve. Local TSX checks did not expose that failure.
 A new test:server-esm command compiles separate modules and imports the real handler in Node 24. It verifies 401 and 405 responses.
 That check, all sixty domain/server checks, and the production build pass. Published cloud verification remains open.
+
+Browser acceptance update: the complete routine suite passes 145 checks. Its three real-cloud checks remain opt-in.
+The revised assertions obey the December 17 motion brief. They retain route history, keyboard, forms, photographs, editor tools, quotes, payments, and reports.
+Thirty-nine compatibility checks pass across installed Chrome, Firefox, and Playwright WebKit. Earlier editor and signature checks also pass after targeted repairs.
+The final published Firebase sign-in checks pass for guest persistence and account upgrade without changing ownership. Published draft saving still awaits the module repair.
+Actual Safari is unavailable on this Windows computer. Playwright WebKit does not establish actual Safari compatibility.
