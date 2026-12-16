@@ -37,7 +37,7 @@ The check confirms the changes after refresh and in the drawn review plan.
 
 ## Verification
 
-The production build passes. The domain and API suite passes 64 tests.
+The production build passes. The domain and API suite passes 66 tests.
 The functionality suite passes 53 tests. Its four optional cloud checks run separately with real Firebase.
 The native server module check passes. The Sites packaging suite passes four tests.
 The real account and cloud suite passes six tests. It covers two-device saving, offline edits, private pictures, submission, receipt download, and staff access removal.
@@ -51,3 +51,34 @@ The API development server accepts `HANDA_DEV_PORT` and `HANDA_HMR_PORT`. These 
 
 The style sheets, animation files, transition files, and motion timing remain unchanged in this update.
 The separate design chat owns the remaining visual review. The saved visual work remains recoverable in the named Git stash.
+
+## Incomplete draft repair
+
+Reconnection previously sends older queued answers after the latest numeric answer becomes incomplete. A pending response also incorrectly marks incomplete answers as Saved.
+The coordinator now removes the older queued write. It retains Saved on this device until the current answers become valid.
+Completing the answer resumes saving with the latest acknowledged version. Two regression tests reproduce both failures before the repair.
+All 66 domain and API tests pass after the repair. Five relevant browser checks and the production build also pass.
+The keyboard check confirms that Enter advances a valid brief and focuses the next heading in Chrome, Firefox, and WebKit.
+
+## Functional acceptance evidence
+
+| Requirement from the original brief | Evidence |
+| --- | --- |
+| Preserve the existing framework, content, data, and working features | The update retains React, Vite, existing components, storage schemas, and server adapters. The earlier full functionality suite passes 53 checks. |
+| Preserve answers with Back and refresh | `brief-persistence.spec.mjs` checks desktop, 390px, incomplete answers, and the active step. |
+| Advance with Enter and focus the new heading | `brief-flow.spec.mjs` checks both behaviors in three browser engines. |
+| Validate fields and identify missing contact details | `event-creation.spec.mjs` and `brief-flow.spec.mjs` check field messages, consent, and the preferred contact method. |
+| Keep private pictures, ordering, and upload limits | `inspiration.spec.mjs`, `brief-api.test.ts`, and the real cloud flow check storage, ordering, file contents, ownership, and limits. |
+| Keep the canvas mounted and retain the edited layout in review | `brief-flow.spec.mjs` checks canvas identity, immediate edits, table 42, its chair count, refresh, and the drawn review plan. |
+| Provide independent panels and mobile controls | `editor-layout.spec.mjs` checks desktop, 768px, 390px, and starter layouts. |
+| Prevent background scrolling behind the item menu | `editor-scroll.spec.mjs` checks wheel, zoom, keys, closing, and touch opening. |
+| Keep chair limits, seating, table numbers, swaps, and exports consistent | `editor-tables.spec.mjs`, `planner-table-editing.spec.mjs`, and domain tests check these behaviors. |
+| Keep dragging, alignment, selection, locks, and 50 undo steps | `editor-tools.spec.mjs` and `planner-stability.spec.mjs` check editing and recovery. |
+| Keep offline work and resume saving safely | `draft-sync.test.ts`, the cloud flow, and the real recovery flow check serialization, acknowledgement loss, conflicts, and incomplete answers. |
+| Enforce authentication, ownership, validation, and submission controls | `brief-api.test.ts` checks server rejection cases. The published cloud flow checks authenticated saving and submission. |
+| Provide staff review with private pictures and a read-only plan | The published cloud flow checks visitor denial, staff access, Contacted, Confirmed, and access removal. |
+| Show the submitted reference and export the receipt | The published cloud flow checks the server reference and actual PNG download at 390px with reduced motion. |
+| Preserve the deployment project and published domain | Production deployment `dpl_Dc5TEjTPH2UwQvLq8FrefrbDvUE5` serves commit `028541d` through `handa-albertos.vercel.app`. The next repair deployment receives a separate verification. |
+
+Animation, transition, and design acceptance remain with the separate chat under the user's later instruction.
+Actual Safari and physical phone measurements remain unverified in this Windows environment.

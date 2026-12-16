@@ -295,3 +295,77 @@ test('a recovery copy keeps answers and the exact layout without copying approva
   assert.equal(copy.syncDirty, true);
   assert.deepEqual(copy.activity, []);
 });
+
+test('reconnection keeps incomplete answers local without sending an older queued draft', async () => {
+  const event = createEvent(),
+    states: string[] = [];
+  let online = false,
+    calls = 0;
+  const sync = new DraftSync({
+    online: () => online,
+    acknowledged() {},
+    status(_id, message) {
+      states.push(message);
+    },
+    async send() {
+      calls++;
+      return { version: 1 };
+    },
+  });
+  try {
+    sync.queue(event);
+    sync.queue({ ...event, guests: 0 });
+    online = true;
+    await sync.retry();
+    assert.equal(calls, 0, 'An incomplete latest draft cannot send its older valid answers.');
+    assert.equal(states.at(-1), 'Saved on this device');
+    await sync.save({ ...event, guests: 88 });
+    assert.equal(calls, 1);
+    assert.equal(states.at(-1), 'Saved');
+  } finally {
+    sync.dispose();
+  }
+});
+
+test('a pending acknowledgement cannot mark newer incomplete answers as saved online', async () => {
+  const event = createEvent(),
+    states: string[] = [],
+    requests: { expectedVersion: number; brief: { guestCount: number } }[] = [];
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const sync = new DraftSync({
+    online: () => true,
+    acknowledged() {},
+    status(_id, message) {
+      states.push(message);
+    },
+    async send(body) {
+      requests.push(body as (typeof requests)[number]);
+      if (requests.length === 1) await pending;
+      return { version: requests.length };
+    },
+  });
+  try {
+    const saving = sync.save(event);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    sync.queue({ ...event, guests: 0 });
+    release();
+    await saving;
+    assert.equal(states.at(-1), 'Saved on this device');
+    await sync.retry();
+    assert.equal(requests.length, 1);
+    assert.equal(states.at(-1), 'Saved on this device');
+    await sync.save({ ...event, guests: 88 });
+    assert.deepEqual(
+      requests.map((request) => request.expectedVersion),
+      [0, 1],
+    );
+    assert.equal(requests[1].brief.guestCount, 88);
+    assert.equal(states.at(-1), 'Saved');
+  } finally {
+    release();
+    sync.dispose();
+  }
+});
