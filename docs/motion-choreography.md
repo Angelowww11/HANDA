@@ -91,3 +91,34 @@ Reverse the mobile menu halfway through its opening. The panel must respond with
 The operating system motion preference removes spatial and continuous movement. The website removes the visible motion toggle and ignores the old saved manual pause flag.
 
 Recordings and frame captures remain in the ignored `qa/motion-audit` directory. [The visual review](../design-qa.md) records the final findings and selected captures.
+
+
+## December 16 restoration
+
+The user requests visible, themed animation throughout the public site and planning workspace. The previous uniform fade removes too much motion.
+
+| Element | Role | Starts | Duration | Motion | Relationship |
+| --- | --- | --- | --- | --- | --- |
+| Loading ink | Lead | 0ms | 2400ms | Continuous SVG drawing | Draws with the progress rail |
+| Loading text | Support | 90ms | 1250ms | Separate line masks | Arrives while the ink draws |
+| Loading panels | Lead | Assets ready and rail complete | 1125ms | Opposite horizontal opening | Reveals the aligned photograph |
+| Route photograph | Lead | Navigation capture | 600–680ms | Directional or central mask | Covers the outgoing view |
+| Experience words | Lead | Scene entry | 1250ms | Individual letter masks | Arrives with the center rows |
+| Experience selection | Lead | Focus, pointer, or idle change | 850ms | Masked text roll | Accompanies the photograph blend |
+| Experience photograph | Support | Selection change | 1050ms | Interrupted blend continues | Settles its framing over 1650ms |
+| Process numbers | Lead | Column enters view | 1250ms | Vertical number masks | Keeps the six stable stage labels |
+| Contact rules | Support | Field enters view | 1200ms | Drawn writing lines | Keeps live form controls fixed |
+
+The live floor canvas retains its geometry. Forms keep their text positions during editing. Captured route views carry page transitions.
+
+The desktop Menu now opens full navigation on click. Hover still exposes the inline links. Mobile navigation uses a separate vertical mask.
+
+The normalized heritage dashes use the path coordinate system. A non-scaling stroke produces a visible gap when the SVG stretches vertically.
+
+The provisional business opening date is 16 December 2011. The user requests a temporary 15-year history. Calendar arithmetic uses Manila dates.
+
+Reference inspection uses [Awwwards transitions](https://www.awwwards.com/websites/transitions/) and the four supplied websites. Live Capezzone inspection confirms opposing horizontal words, vertically arriving center links, and rolling figures. Walton supplies the existing paired frame/interior movement. The implementation retains Alberto’s imagery and composition.
+
+The performance review uses [web.dev animation guidance](https://web.dev/articles/animations-guide). Photo movement uses transforms and opacity. Scoped GSAP cleanup, visibility pauses, and operating-system reduced motion remain active.
+
+Validation includes 58 browser checks, 38 logic checks, and 4 Sites checks. Added pixel sampling verifies the continuous heritage line. Captured intermediate frames verify masked word rolls. Rapid navigation checks verify interruption and state retention.

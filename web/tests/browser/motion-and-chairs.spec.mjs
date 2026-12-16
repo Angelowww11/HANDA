@@ -5,8 +5,10 @@ async function observeSlides(page) {
     window.observedSlides = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
-      if (this.dataset.motionPhase) {
-        const target = this;
+      if (this.dataset.motionPhase || options.pseudoElement?.includes('handa-scene')) {
+        const target = options.pseudoElement
+          ? document.querySelector('[data-motion-phase="in"]')
+          : this;
         const selector = [
           '.wizard-fields',
           '.studio-panels',
@@ -15,10 +17,11 @@ async function observeSlides(page) {
           '.analytics-panels',
           '#main-content',
           '.hero',
-        ].find((s) => target.matches(s));
+        ].find((s) => target?.matches(s));
         window.observedSlides.push({
           target: selector,
-          phase: this.dataset.motionPhase,
+          phase: options.pseudoElement?.includes('-old(') ? 'out' : options.pseudoElement ? 'in' : this.dataset.motionPhase,
+          snapshot: Boolean(options.pseudoElement),
           direction: document.documentElement.dataset.slideDirection,
           effect: document.documentElement.dataset.slideEffect,
           kind: document.documentElement.dataset.slideKind,
@@ -52,13 +55,16 @@ async function expectTransition(page, action, { target, direction, effect, panel
   if (effect) expect(cover.effect).toBe(effect);
   if (panel) expect(cover.kind).toBe('panel');
   expect(
-    entries.every((entry) => entry.duration > 0 && entry.duration <= (panel ? 240 : 400)),
+    entries.every((entry) => entry.duration > 0 && entry.duration <= (panel ? 320 : 720)),
   ).toBe(true);
-  expect(cover.frames.map((frame) => frame.opacity)).toEqual([1, 0]);
-  expect(reveal.frames.map((frame) => frame.opacity)).toEqual([0, 1]);
+  if (!cover.snapshot) expect(cover.frames.map((frame) => frame.opacity)).toEqual([1, 0]);
+  if (reveal.effect !== 'dissolve') {
+    expect(reveal.frames[0].clipPath).not.toEqual(reveal.frames.at(-1).clipPath);
+    expect(reveal.frames.at(-1).clipPath).toBe('inset(0% 0% 0% 0%)');
+  } else expect(reveal.frames.at(-1).opacity).toBe(1);
   expect(entries.every((entry) => entry.liveTransform === 'none')).toBe(true);
   expect(
-    entries.every((entry) => entry.frames.every((frame) => !frame.transform && !frame.clipPath)),
+    entries.every((entry) => entry.frames.every((frame) => !frame.transform)),
   ).toBe(true);
   if (effect === 'unfold') expect(reveal.floorFallback).toBe(false);
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');

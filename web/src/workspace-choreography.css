@@ -4,6 +4,35 @@
   --motion-move: cubic-bezier(0.77, 0, 0.175, 1);
   --motion-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
+/* Capture only the changing scene. The navigation stays live and clickable. */
+html[data-slide-state='running'] {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(handa-scene),
+::view-transition-image-pair(handa-scene),
+::view-transition-old(handa-scene),
+::view-transition-new(handa-scene) {
+  animation: none;
+  pointer-events: none;
+}
+::view-transition-image-pair(handa-scene) {
+  isolation: isolate;
+  overflow: clip;
+}
+::view-transition-old(handa-scene),
+::view-transition-new(handa-scene) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+  mix-blend-mode: normal;
+}
+::view-transition-new(handa-scene) {
+  z-index: 1;
+}
 html[data-site-handover] body {
   background: #e9e5dc;
 }
@@ -50,12 +79,19 @@ html[data-site-handover] body {
   rotate: 0deg;
   transform: none;
 }
+.app-shell .create-event-page .create-photo-strip {
+  display: flex;
+}
+.app-shell .create-event-page .create-photo-strip > button[aria-pressed='true'] {
+  flex: 1.65;
+}
 .app-shell .event-preview .event-photo img,
 .app-shell .create-photo-strip .event-photo img {
   transition: transform 240ms var(--motion-out);
 }
 .app-shell .create-photo-strip > button {
   transition:
+    flex 560ms var(--motion-drawer),
     transform 240ms var(--motion-out),
     border-color 160ms ease,
     background-color 160ms ease;
@@ -91,12 +127,12 @@ html[data-site-handover] body {
 
 @media (prefers-reduced-motion: no-preference) {
   html[data-slide-direction='forward'] {
-    --photo-start: 1.3%;
+    --photo-start: 5%;
     --ink-start: left;
     --ink-end: right;
   }
   html[data-slide-direction='back'] {
-    --photo-start: -1.3%;
+    --photo-start: -5%;
     --ink-start: right;
     --ink-end: left;
   }
@@ -105,15 +141,15 @@ html[data-site-handover] body {
     animation: workspace-heading-rule 290ms var(--motion-drawer) both;
   }
   html[data-slide-kind='page'] [data-motion-phase='in'] :is(.hero-photo, .venue-auth-image) img {
-    animation: workspace-image-settle 320ms var(--motion-drawer) both;
+    animation: workspace-image-settle 650ms var(--motion-drawer) both;
   }
   html[data-slide-kind='page'][data-slide-effect='unfold']
     [data-motion-phase='in']
     .venue-auth-image {
-    animation: workspace-photo-aperture 300ms var(--motion-drawer) both;
+    animation: workspace-photo-aperture 650ms var(--motion-drawer) both;
   }
   html[data-slide-kind='page'] [data-motion-phase='in'] .create-photo-strip > button img {
-    animation: workspace-image-settle 248ms var(--motion-drawer) var(--photo-delay, 0ms) both;
+    animation: workspace-image-settle 580ms var(--motion-drawer) var(--photo-delay, 0ms) both;
   }
   .create-photo-strip > button:nth-child(2) {
     --photo-delay: 22ms;
@@ -143,7 +179,7 @@ html[data-site-handover] body {
 }
 @keyframes workspace-image-settle {
   from {
-    scale: 1.045;
+    scale: 1.1;
     translate: var(--photo-start, 1.3%) 0;
   }
   to {

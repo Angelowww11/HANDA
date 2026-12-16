@@ -275,14 +275,19 @@ test('missing fields show specific guidance, focus, and scroll into view on a ph
   await expect(page).toHaveURL(/#home$/);
 });
 
-test('sign-in fades on warm paper without a slash overlay', async ({ page }) => {
+test('sign-in opens from the center over the outgoing photograph without a slash overlay', async ({ page }) => {
   await page.addInitScript(() => {
     window.curtainFrames = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
-      if (this.matches('#site-stage') && this.dataset.motionPhase)
-        window.curtainFrames.push({ color: getComputedStyle(document.body).backgroundColor, frames });
-      return animate.call(this, frames, options);
+      const animation = animate.call(this, frames, options);
+      if (options.pseudoElement?.includes('handa-scene')) {
+        window.curtainFrames.push({ color: getComputedStyle(document.body).backgroundColor, frames, pseudo: options.pseudoElement });
+        // Hold a real intermediate browser frame for visual and geometry checks.
+        animation.pause();
+        animation.currentTime = Number(options.duration) * 0.25;
+      }
+      return animation;
     };
   });
   await page.goto('./#venue');
@@ -292,7 +297,22 @@ test('sign-in fades on warm paper without a slash overlay', async ({ page }) => 
   await expect.poll(() => page.evaluate(() => window.curtainFrames.length)).toBe(2);
   const frames = await page.evaluate(() => window.curtainFrames);
   expect(frames.every((frame) => frame.color === 'rgb(233, 229, 220)')).toBe(true);
-  expect(frames[0].frames.at(-1).opacity).toBe(0);
-  expect(frames[1].frames[0].opacity).toBe(0);
+  expect(frames[0].frames.every((frame) => frame.opacity === 1)).toBe(true);
+  expect(frames[1].frames[0].clipPath).toBe('inset(0% 50% 0% 50%)');
+  expect(frames[1].frames.at(-1).clipPath).toBe('inset(0% 0% 0% 0%)');
+  const rendered = await page.evaluate(() => {
+    const old = getComputedStyle(document.documentElement, '::view-transition-old(handa-scene)');
+    const incoming = getComputedStyle(document.documentElement, '::view-transition-new(handa-scene)');
+    return { oldOpacity: old.opacity, mask: incoming.clipPath, transform: incoming.transform };
+  });
+  expect(rendered.oldOpacity).toBe('1');
+  expect(rendered.mask).toMatch(/^inset\(/);
+  expect(rendered.mask).not.toBe('inset(0%)');
+  expect(rendered.transform).toBe('none');
+  await page.screenshot({ path: '../qa/workspace-signin-aperture.png' });
+  await page.evaluate(() => document.getAnimations().forEach((animation) => {
+    if (animation.effect?.pseudoElement?.includes('handa-scene')) animation.finish();
+  }));
+  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
   await expect(page.locator('.motion-curtain')).toHaveCount(0);
 });

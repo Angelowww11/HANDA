@@ -12,32 +12,73 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
     ];
     const shouldAnimate = previous.current !== null && previous.current !== active && !reduced;
     previous.current = active;
-    const animations: { layer: HTMLElement; animation: Animation }[] = [];
-    layers.forEach((layer, index) => {
-      const target = index === active ? 1 : 0;
-      const opacity = Number(getComputedStyle(layer).opacity);
-      if (!shouldAnimate || typeof layer.animate !== 'function') {
-        layer.style.opacity = String(target);
-        return;
-      }
-      const animation = layer.animate([{ opacity }, { opacity: target }], {
-        duration: 720,
-        easing: motionEase.out,
-        fill: 'forwards',
-      });
-      animations.push({ layer, animation });
-      void animation.finished.then(
-        () => {
+    const animations: {
+      layer: HTMLElement;
+      animation: Animation;
+      property: 'opacity' | 'transform';
+    }[] = [];
+    let alive = true;
+    const incoming = layers[active]?.querySelector<HTMLImageElement>('img');
+    const start = () => {
+      if (!alive) return;
+      layers.forEach((layer, index) => {
+        const target = index === active ? 1 : 0;
+        const opacity = Number(getComputedStyle(layer).opacity);
+        if (!shouldAnimate || typeof layer.animate !== 'function') {
           layer.style.opacity = String(target);
-          animation.cancel();
-        },
-        () => undefined,
-      );
-    });
+          if (reduced) {
+            const image = layer.querySelector<HTMLElement>('img');
+            if (image) image.style.transform = 'scale(1.025)';
+          }
+          return;
+        }
+        const animation = layer.animate([{ opacity }, { opacity: target }], {
+          duration: 1050,
+          easing: motionEase.out,
+          fill: 'forwards',
+        });
+        animations.push({ layer, animation, property: 'opacity' });
+        void animation.finished.then(
+          () => {
+            if (!alive) return;
+            layer.style.opacity = String(target);
+            animation.cancel();
+          },
+          () => undefined,
+        );
+        const photograph = layer.querySelector<HTMLElement>('.event-photo img');
+        if (photograph && index === active) {
+          const from =
+            opacity > 0.08
+              ? getComputedStyle(photograph).transform
+              : `translateX(${index % 2 ? 2 : -2}%) scale(1.12)`;
+          const camera = photograph.animate(
+            [{ transform: from }, { transform: 'translateX(0) scale(1.025)' }],
+            { duration: 1650, easing: motionEase.out, fill: 'forwards' },
+          );
+          animations.push({ layer: photograph, animation: camera, property: 'transform' });
+          void camera.finished.then(
+            () => {
+              if (!alive) return;
+              photograph.style.transform = 'translateX(0) scale(1.025)';
+              camera.cancel();
+            },
+            () => undefined,
+          );
+        }
+      });
+    };
+    if (shouldAnimate && incoming && !incoming.complete)
+      void incoming
+        .decode()
+        .catch(() => undefined)
+        .then(start);
+    else start();
     return () => {
+      alive = false;
       // Capture before cancellation: the next selection starts from the visible composite.
-      animations.forEach(({ layer, animation }) => {
-        if (layer.isConnected) layer.style.opacity = getComputedStyle(layer).opacity;
+      animations.forEach(({ layer, animation, property }) => {
+        if (layer.isConnected) layer.style[property] = getComputedStyle(layer)[property];
         animation.cancel();
       });
     };

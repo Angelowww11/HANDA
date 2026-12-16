@@ -1,26 +1,34 @@
 import { test, expect } from '@playwright/test';
 
-test('an event date gives calendar years, months and days and survives a return visit', async ({
+test('the business counter measures elapsed operation and ignores old customer dates', async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date(2028, 0, 31, 12));
+  await page.clock.setFixedTime(new Date('2026-12-16T04:00:00Z'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('handa.countdown.date', '2029-03-02'));
   await page.goto('./');
-  const countdown = page.locator('.venue-countdown');
-  const date = countdown.getByLabel('Your celebration date');
-  await expect(date).toHaveValue('');
-  await date.fill('2029-03-02');
-  await expect(countdown.getByRole('status')).toHaveText(
-    '1 year, 1 month, 2 days until your event.',
+  const counter = page.locator('.venue-business-history');
+  await expect(counter.locator('input')).toHaveCount(0);
+  await expect(counter.getByRole('status')).toHaveText(
+    '15 years, 0 months, 0 days of business operation.',
   );
-  await date.fill('2028-02-29');
-  await expect(countdown.getByRole('status')).toHaveText(
-    '0 years, 1 month, 0 days until your event.',
-  );
+  await expect(counter).toHaveAttribute('data-precision', 'day');
+  await expect(counter.getByText('Provisional opening date.')).toBeVisible();
+  await expect(counter.locator('.venue-countdown-values > div')).toHaveCount(3);
+  await expect(counter.locator('.register-stack i:last-child')).toHaveText([
+    '1',
+    '5',
+    '0',
+    '0',
+    '0',
+    '0',
+  ]);
+  await counter.screenshot({ path: test.info().outputPath('business-history.png') });
+  await page.clock.setFixedTime(new Date('2027-01-17T04:00:00Z'));
   await page.reload();
-  await expect(date).toHaveValue('2028-02-29');
-  await date.fill('');
-  await expect(countdown.getByRole('status')).toHaveText('Choose a date to see your countdown.');
+  await expect(counter.getByRole('status')).toHaveText(
+    '15 years, 1 month, 1 day of business operation.',
+  );
   await expect(page.locator('.venue-detail-columns h3')).toHaveText([
     'YOUR OCCASION',
     'YOUR STYLE',
@@ -29,6 +37,46 @@ test('an event date gives calendar years, months and days and survives a return 
     'YOUR CONTACT',
     'YOUR REVIEW',
   ]);
+});
+
+test('business digits replay on return and isolate each rolling row', async ({ page }) => {
+  await page.goto('./#venue');
+  const counter = page.locator('.venue-business-history');
+  await counter.scrollIntoViewIfNeeded();
+  await expect(counter).toHaveAttribute('data-visible', '');
+  await expect
+    .poll(() => counter.evaluate((el) => el.getAnimations({ subtree: true }).length))
+    .toBeGreaterThan(0);
+  await counter.evaluate(async (el) => {
+    await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished));
+  });
+  const clipping = await counter.locator('.register-stack i').evaluateAll((rows) =>
+    rows.map((row) => {
+      const style = getComputedStyle(row);
+      return {
+        clip: style.overflow,
+        size: row.getBoundingClientRect().height,
+        line: parseFloat(style.lineHeight),
+      };
+    }),
+  );
+  expect(clipping.every((row) => row.clip === 'clip' && Math.abs(row.size - row.line) < 1)).toBe(
+    true,
+  );
+  const stack = counter.locator('.register-stack').first();
+  const finalTransform = await stack.evaluate((el) => getComputedStyle(el).transform);
+  await page.locator('.venue-footer').scrollIntoViewIfNeeded();
+  await expect(counter).not.toHaveAttribute('data-visible', '');
+  await counter.scrollIntoViewIfNeeded();
+  await expect(counter).toHaveAttribute('data-visible', '');
+  const playing = await stack.evaluate((el) =>
+    el.getAnimations().some((a) => a.playState === 'running'),
+  );
+  expect(playing).toBe(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect
+    .poll(() => stack.evaluate((el) => getComputedStyle(el).transform))
+    .toBe(finalTransform);
 });
 
 test('the footer decodes on return and hover with stationary letter slots', async ({ page }) => {

@@ -27,28 +27,63 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .experience-label {
-    display: inline-flex;
-  }
-  .venue-experience-list .is-current .experience-label > span {
-    animation: experience-type 780ms cubic-bezier(0.22, 0.64, 0.27, 1) both;
-    animation-delay: calc(20ms * var(--letter));
-  }
-  .venue-experience[data-in-view] [data-experience-layer] .event-photo img {
-    transform: scale(1.055) translateY(0.7%);
-    transition: transform 1700ms cubic-bezier(0.24, 0.62, 0.25, 1);
-  }
-  .venue-experience[data-in-view] [data-experience-layer].is-active .event-photo img {
-    transform: scale(1.025) translateY(0);
-  }
+.experience-row-window,
+.experience-row-ink,
+.experience-label,
+.experience-label-track,
+.experience-label-track > span {
+  display: block;
 }
-@keyframes experience-type {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  38% {
-    transform: translateY(-0.095em);
+.experience-row-window {
+  overflow: clip;
+}
+.experience-label {
+  height: 1.2em;
+  overflow: clip;
+}
+.experience-label-track {
+  transform: translateY(0);
+  transition: transform 850ms cubic-bezier(0.22, 0.72, 0.22, 1);
+}
+.experience-label-track > span {
+  height: 1.2em;
+  overflow: clip;
+  line-height: 1.2;
+  transition: opacity 220ms ease;
+  color: #ffffff;
+}
+.experience-label-track > span + span {
+  color: #efe1c6;
+  opacity: 0;
+}
+.is-current .experience-label-track > span:first-child {
+  opacity: 0;
+}
+.is-current .experience-label-track > span + span {
+  opacity: 1;
+}
+.venue-experience-list .is-current .experience-label-track {
+  transform: translateY(-50%);
+}
+.venue-site .venue-experience-list > a {
+  opacity: 1;
+}
+.venue-site .venue-experience-list > a:not(.is-current) .experience-label {
+  opacity: 0.78;
+  transition: opacity 400ms ease;
+}
+.venue-experience[data-interacting] .is-current::after {
+  animation-play-state: paused;
+}
+.venue-site .venue-experience-images .event-photo img {
+  animation: none;
+  transition: none;
+}
+.venue-site .venue-experience-list > a:active .experience-label {
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .experience-label-track {
+    transition: none;
   }
 }

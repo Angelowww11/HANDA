@@ -1,0 +1,81 @@
+.venue-site .venue-large-number {
+  display: block;
+  overflow: clip;
+  padding-block: 0.05em 0.12em;
+  margin-block: -0.05em -0.12em;
+}
+.process-number-ink,
+.process-title-ink {
+  display: block;
+}
+.venue-detail-columns h3 {
+  overflow: clip;
+}
+.venue-detail-columns .venue-large-number {
+  transition: color 650ms ease;
+}
+.venue-detail-columns > div:hover .venue-large-number {
+  color: #727d67;
+}
+.venue-site .venue-faq details {
+  position: relative;
+  border-top-color: transparent;
+}
+.venue-faq details::before,
+.venue-contact-head::after,
+.venue-footer-bottom::before,
+.venue-enquiry label::after {
+  content: '';
+  position: absolute;
+  height: 1px;
+  background: currentColor;
+  pointer-events: none;
+  transform-origin: left;
+}
+.venue-faq details::before {
+  inset: 0 0 auto;
+  opacity: 0.22;
+  transform: scaleX(var(--question-rule, 1));
+}
+.venue-faq summary > svg {
+  transition: transform 450ms cubic-bezier(0.22, 0.72, 0.22, 1);
+}
+.venue-faq details:not([open]) summary:hover > svg {
+  transform: rotate(90deg);
+}
+.venue-site .venue-contact-head {
+  position: relative;
+  border-bottom-color: transparent;
+}
+.venue-contact-head::after {
+  inset: auto 0 0;
+  opacity: 0.3;
+  transform: scaleX(var(--contact-rule, 1));
+}
+.venue-enquiry label {
+  position: relative;
+}
+.venue-enquiry label::after {
+  inset: auto 0 0;
+  background: #e8d8b3;
+  opacity: 0.65;
+  transform: scaleX(var(--field-rule, 1));
+}
+.venue-enquiry label:focus-within::after {
+  opacity: 1;
+}
+.venue-site .venue-footer-bottom {
+  position: relative;
+  border-top-color: transparent;
+}
+.venue-footer-bottom::before {
+  inset: 0 0 auto;
+  opacity: 0.25;
+  transform: scaleX(var(--footer-rule, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  .venue-detail-columns .venue-large-number,
+  .venue-faq summary > svg {
+    transition: none;
+  }
+}

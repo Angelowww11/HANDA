@@ -1,6 +1,7 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { ExperienceImages } from './ExperienceImages';
+import { useExperienceMotion } from './useExperienceMotion';
 
 function MovingWord({ word, side }: { word: string; side: 'one' | 'two' }) {
   return (
@@ -22,6 +23,7 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
   const [active, setActive] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  useExperienceMotion(root, reduced);
   useEffect(() => {
     const element = root.current;
     if (reduced || hovered || focused || !element) return;
@@ -49,6 +51,7 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
       ref={root}
       className="venue-experience"
       data-section="experience"
+      data-interacting={hovered || focused ? '' : undefined}
       aria-label="Explore your event experience"
     >
       <div className="venue-experience-stage">
@@ -72,12 +75,15 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
               onMouseEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
             >
-              <span className="experience-label" aria-hidden="true">
-                {[...word].map((letter, index) => (
-                  <span key={index} style={{ '--letter': index } as CSSProperties}>
-                    {letter}
+              <span className="experience-row-window" aria-hidden="true">
+                <span className="experience-row-ink">
+                  <span className="experience-label">
+                    <span className="experience-label-track">
+                      <span>{word}</span>
+                      <span>{word}</span>
+                    </span>
                   </span>
-                ))}
+                </span>
               </span>
             </a>
           ))}

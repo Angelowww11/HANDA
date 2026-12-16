@@ -1,39 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  businessDate,
+  businessHistory,
+  formatDurationPart,
+  formatOpeningDate,
+  nextBusinessMidnight,
+  operatingDuration,
+} from './businessHistory';
 import './venue-editorial.css';
 
-const DATE_KEY = 'handa.countdown.date';
-const pad = (n: number) => String(n).padStart(2, '0');
-const localDate = (d: Date) => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join('-');
-
-function remaining(start: Date, target: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(target)) return null;
-  const [year, month, day] = target.split('-').map(Number);
-  const end = Date.UTC(year, month - 1, day);
-  const base = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
-  if (
-    end < base ||
-    !Number.isFinite(end) ||
-    month < 1 ||
-    month > 12 ||
-    new Date(end).getUTCDate() !== day
-  )
-    return null;
-  const anniversary = (months: number) =>
-    Date.UTC(
-      start.getFullYear(),
-      start.getMonth() + months,
-      Math.min(
-        start.getDate(),
-        new Date(Date.UTC(start.getFullYear(), start.getMonth() + months + 1, 0)).getUTCDate(),
-      ),
-    );
-  let months = (year - start.getFullYear()) * 12 + month - start.getMonth() - 1;
-  if (anniversary(months) > end) months--;
-  return [Math.floor(months / 12), months % 12, Math.round((end - anniversary(months)) / 86400000)];
-}
-
-function RollingNumber({ value }: { value: number | null }) {
-  const field = value === null ? '––' : pad(value);
+function RollingNumber({ value }: { value: number }) {
+  const field = formatDurationPart(value);
   return (
     <b className="venue-register" aria-hidden="true">
       {Array.from(field).map((char, i) => {
@@ -41,8 +18,8 @@ function RollingNumber({ value }: { value: number | null }) {
         return (
           <span className="register-cell" key={field.length - i}>
             <span className="register-stack" key={char}>
-              <i>{isNaN(n) ? char : (n + 8) % 10}</i>
-              <i>{isNaN(n) ? char : (n + 9) % 10}</i>
+              <i>{(n + 8) % 10}</i>
+              <i>{(n + 9) % 10}</i>
               <i>{char}</i>
             </span>
           </span>
@@ -52,33 +29,21 @@ function RollingNumber({ value }: { value: number | null }) {
   );
 }
 
-export function EventCountdown() {
-  const [today, setToday] = useState(() => new Date());
-  const [date, setDate] = useState(() => {
-    try {
-      return localStorage.getItem(DATE_KEY) || '';
-    } catch {
-      return '';
-    }
-  });
+export function BusinessHistoryCounter() {
+  const [today, setToday] = useState(businessDate);
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
-      const now = new Date();
-      setToday(now);
+      setToday(businessDate());
       clearTimeout(timer);
-      timer = setTimeout(
-        tick,
-        new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() -
-          now.getTime() +
-          50,
-      );
+      timer = setTimeout(tick, nextBusinessMidnight());
     };
     tick();
     window.addEventListener('focus', tick);
-    const observer = new IntersectionObserver(([entry]) =>
-      host.current?.toggleAttribute('data-visible', entry.isIntersecting),
+    const observer = new IntersectionObserver(
+      ([entry]) => host.current?.toggleAttribute('data-visible', entry.isIntersecting),
+      { threshold: 0.2 },
     );
     if (host.current) observer.observe(host.current);
     return () => {
@@ -87,44 +52,44 @@ export function EventCountdown() {
       observer.disconnect();
     };
   }, []);
-  const values = remaining(today, date);
+  const duration = businessHistory.foundedOn
+    ? operatingDuration(businessHistory.foundedOn, today)
+    : null;
+  const values = duration ?? [businessHistory.confirmedYears];
+  const units = ['years', 'months', 'days'];
   return (
-    <div className="venue-countdown" ref={host}>
-      <label>
-        <span className="venue-kicker">COUNTDOWN TO YOUR CELEBRATION</span>
-        <span>Choose your event date</span>
-        <input
-          aria-label="Your celebration date"
-          type="date"
-          min={localDate(today)}
-          value={date}
-          onChange={(e) => {
-            const selected = e.currentTarget.value;
-            setDate(selected);
-            try {
-              localStorage.setItem(DATE_KEY, selected);
-            } catch {
-              /* Keep this visit's selection. */
-            }
-          }}
-        />
-      </label>
+    <div
+      className="venue-countdown venue-business-history"
+      ref={host}
+      data-precision={duration ? 'day' : 'year'}
+    >
+      <div className="venue-history-caption">
+        <span className="venue-kicker">OUR STORY, STILL UNFOLDING</span>
+        <span>Years of making memories.</span>
+        <p>
+          {duration && businessHistory.foundedOn
+            ? `Celebrating together since ${formatOpeningDate(businessHistory.foundedOn)}.`
+            : 'Fifteen years of celebrations. And counting.'}
+        </p>
+        {businessHistory.provisional && <small>Provisional opening date.</small>}
+        {!duration && <small>The exact opening date is being confirmed.</small>}
+      </div>
       <div className="venue-countdown-values" aria-hidden="true">
-        {['years', 'months', 'days'].map((unit, i) => (
-          <div key={unit}>
-            <RollingNumber value={values?.[i] ?? null} />
-            <small>{unit}</small>
+        {values.map((value, i) => (
+          <div key={units[i]}>
+            <RollingNumber value={value} />
+            <small>
+              {units[i]} {duration ? '' : 'of celebrations'}
+            </small>
           </div>
         ))}
       </div>
-      <span role="status" className={date && !values ? 'countdown-error' : 'editorial-sr'}>
-        {values
-          ? values
-              .map((v, i) => v + ' ' + ['year', 'month', 'day'][i] + (v === 1 ? '' : 's'))
-              .join(', ') + ' until your event.'
-          : date
-            ? 'Choose today or a future date.'
-            : 'Choose a date to see your countdown.'}
+      <span role="status" className="editorial-sr">
+        {duration
+          ? duration
+              .map((n, i) => `${n} ${units[i].slice(0, -1)}${n === 1 ? '' : 's'}`)
+              .join(', ') + ' of business operation.'
+          : `${businessHistory.confirmedYears} years of business operation. The exact opening date is being confirmed.`}
       </span>
     </div>
   );

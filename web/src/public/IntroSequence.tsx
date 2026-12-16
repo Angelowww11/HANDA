@@ -47,6 +47,22 @@ export function IntroSequence({
     alignPhotograph();
     window.addEventListener('resize', alignPhotograph);
 
+    // One continuous ink stroke returns before the invitation opens.
+    const thread = host.querySelector('.venue-intro-thread')!;
+    const ink = thread.querySelector('.intro-thread-ink')!;
+    const threadDraw = animate(ink, [{ strokeDashoffset: '1' }, { strokeDashoffset: '0' }], {
+      duration: 2400,
+      easing: motionEase.move,
+    });
+    const leaves = [...host.querySelectorAll<HTMLElement>('.venue-intro-leaf')];
+    const leafPrelude = leaves.map((leaf, index) =>
+      animate(
+        leaf,
+        [{ transform: 'translateX(0)' }, { transform: `translateX(${index ? 4 : -4}%)` }],
+        { duration: 2600, easing: motionEase.out },
+      ),
+    );
+
     const exposure = animate(photo, [{ opacity: 0 }, { opacity: 0.3 }], {
       duration: 2100,
       easing: motionEase.move,
@@ -70,6 +86,18 @@ export function IntroSequence({
       host.dataset.phase = 'handover';
       onReveal();
       const duration = skipped ? 750 : 1250;
+      leaves.forEach((leaf, index) => {
+        const from = getComputedStyle(leaf).transform;
+        leafPrelude[index].cancel();
+        animate(leaf, [{ transform: from }, { transform: `translateX(${index ? 102 : -102}%)` }], {
+          duration: duration * 0.9,
+          easing: motionEase.move,
+        });
+      });
+      animate(thread, [{ opacity: 0.7 }, { opacity: 0 }], {
+        duration: duration * 0.48,
+        easing: motionEase.out,
+      });
       const currentExposure = getComputedStyle(photo).opacity;
       exposure.cancel();
       animate(photo, [{ opacity: currentExposure }, { opacity: 1 }], {
@@ -110,6 +138,14 @@ export function IntroSequence({
         duration: skipped ? 180 : 420,
         easing: motionEase.move,
       });
+      if (skipped) {
+        const stroke = getComputedStyle(ink).strokeDashoffset;
+        threadDraw.cancel();
+        animate(ink, [{ strokeDashoffset: stroke }, { strokeDashoffset: '0' }], {
+          duration: 180,
+          easing: motionEase.out,
+        });
+      }
       void completion.finished.then(
         () => {
           if (alive) hold = setTimeout(reveal, 170);
@@ -165,6 +201,26 @@ export function IntroSequence({
           fetchPriority="high"
         />
       </div>
+      <div className="venue-intro-leaf venue-intro-leaf--left" aria-hidden="true" />
+      <div className="venue-intro-leaf venue-intro-leaf--right" aria-hidden="true" />
+      <svg
+        className="venue-intro-thread"
+        viewBox="0 0 1200 900"
+        preserveAspectRatio="none"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          className="intro-thread-ink"
+          pathLength="1"
+          d="M-40 600 C140 400 300 730 570 630 C880 510 1070 590 950 340 C850 130 360 240 420 420 C470 580 1130 740 1250 520"
+        />
+        <path
+          className="intro-thread-light"
+          pathLength="1"
+          d="M-40 600 C140 400 300 730 570 630 C880 510 1070 590 950 340 C850 130 360 240 420 420 C470 580 1130 740 1250 520"
+        />
+      </svg>
       <div className="venue-intro-center">
         <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall" />
         <p>

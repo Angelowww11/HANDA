@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { EventPhoto } from '../components/EventPhoto';
-import { EventCountdown, FooterWordmark } from './VenueEditorial';
+import { BusinessHistoryCounter, FooterWordmark } from './VenueEditorial';
 import { useVenueMotion } from './useVenueMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
 import { useMotionPreference } from '../services/motionPreference';
@@ -102,7 +102,7 @@ export function VenueWebsite({
   const headerTimer = useRef(0);
   const suppressHeaderFocus = useRef(false);
   const showNavigation = () => {
-    if (suppressHeaderFocus.current) return;
+    if (suppressHeaderFocus.current || menuOpen) return;
     clearTimeout(headerTimer.current);
     setNavigationOpen(true);
   };
@@ -160,11 +160,16 @@ export function VenueWebsite({
     document.body.style.overflow = 'hidden';
     const controls = () =>
       [
-        menuButton.current,
+        ...(headerRef.current?.querySelectorAll<HTMLButtonElement>(
+          '.venue-nav-reveal, .venue-menu-toggle',
+        ) ?? []),
         ...Array.from(menuRef.current?.querySelectorAll<HTMLAnchorElement>('a') ?? []),
-      ].filter(Boolean) as HTMLElement[];
+      ].filter((item) => item && item.getClientRects().length > 0) as HTMLElement[];
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        controls()[0]?.focus();
+      }
       if (e.key === 'Tab') {
         const items = controls(),
           first = items[0],
@@ -246,15 +251,19 @@ export function VenueWebsite({
           type="button"
           className="venue-nav-reveal"
           aria-label="Show website navigation"
-          aria-controls="venue-desktop-nav"
-          aria-expanded={navigationOpen}
+          aria-controls={navigationOpen && !menuOpen ? 'venue-desktop-nav' : 'venue-mobile-nav'}
+          aria-expanded={menuOpen || navigationOpen}
           onPointerEnter={(event) => {
             if (event.pointerType !== 'touch') showNavigation();
           }}
           onFocus={showNavigation}
-          onClick={(event) => setNavigationOpen((open) => event.detail > 0 || !open)}
+          onClick={() => {
+            clearTimeout(headerTimer.current);
+            setNavigationOpen(false);
+            setMenuOpen((open) => !open);
+          }}
         >
-          <span>Menu</span>
+          <span>{menuOpen ? 'Close' : 'Menu'}</span>
           <span className="venue-menu-lines" aria-hidden="true">
             <i />
             <i />
@@ -264,7 +273,7 @@ export function VenueWebsite({
           id="venue-desktop-nav"
           className="venue-desktop-nav"
           aria-label="Website navigation"
-          inert={!navigationOpen}
+          inert={!navigationOpen || menuOpen}
           onClick={(event) => {
             if (event.detail > 0) setNavigationOpen(false);
           }}
@@ -305,6 +314,14 @@ export function VenueWebsite({
         aria-label="Mobile website navigation"
         inert={!menuOpen}
       >
+        <div className="venue-menu-photograph" aria-hidden="true">
+          <EventPhoto type="Wedding" />
+          <p>
+            Make room
+            <br />
+            <em>for your moment.</em>
+          </p>
+        </div>
         {links.map(([id, label], index) => (
           <a href={`#${id}`} key={id} onClick={() => setMenuOpen(false)}>
             <small>0{index + 1}</small>
@@ -473,7 +490,7 @@ export function VenueWebsite({
               <figcaption>THE PEOPLE WHO MATTER</figcaption>
             </figure>
           </div>
-          <EventCountdown />
+          <BusinessHistoryCounter />
           <div className="venue-marquee" aria-label="Weddings, debuts, milestones, and gatherings">
             <div>
               {[0, 1].map((copy) => (
@@ -600,8 +617,12 @@ export function VenueWebsite({
               ],
             ].map(([number, title, copy]) => (
               <div key={number}>
-                <span className="venue-large-number">{number}</span>
-                <h3>{title}</h3>
+                <span className="venue-large-number">
+                  <span className="process-number-ink">{number}</span>
+                </span>
+                <h3>
+                  <span className="process-title-ink">{title}</span>
+                </h3>
                 <p>{copy}</p>
               </div>
             ))}

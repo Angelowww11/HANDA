@@ -367,66 +367,9 @@ export function useVenueMotion(
           },
         ),
       );
-      gsap.utils.toArray<HTMLElement>('.venue-detail-columns > div', host).forEach((element) => {
-        gsap.to(element, {
-          '--line-progress': 1,
-          duration: 1.1,
-          ease: 'power2.inOut',
-          scrollTrigger: {
-            trigger: element,
-            start: 'top 90%',
-            toggleActions: 'play reverse play reverse',
-          },
-        });
-      });
-
       setupEditorialMotion(host);
       const occasion = setupOccasionMotion(host);
       galleryTrigger.current = occasion.trigger;
-
-      // A timed entrance completes without requiring another scroll gesture.
-      gsap
-        .timeline({
-          defaults: { ease: 'expo.out' },
-          scrollTrigger: {
-            trigger: '.venue-experience-stage',
-            start: 'top 70%',
-            toggleActions: 'play reverse play reverse',
-          },
-        })
-        .fromTo(
-          '.experience-letter-window > span',
-          { yPercent: 110, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 1.1, stagger: { amount: 0.28, ease: 'power2.out' } },
-          0,
-        )
-        .fromTo(
-          '.venue-experience-list > a',
-          { opacity: 0, '--link-reveal': 0 },
-          {
-            opacity: 1,
-            '--link-reveal': 1,
-            duration: 0.75,
-            stagger: { amount: 0.12, ease: 'power2.out' },
-          },
-          0.12,
-        )
-        .fromTo('.venue-experience-action', { opacity: 0 }, { opacity: 1, duration: 0.65 }, 0.55);
-      ['one', 'two'].forEach((side, i) => {
-        const target = `.venue-experience-word--${side} .experience-word-ink`;
-        gsap
-          .timeline({
-            defaults: { ease: 'none' },
-            scrollTrigger: {
-              trigger: '.venue-experience-stage',
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 0.65,
-            },
-          })
-          .fromTo(target, { xPercent: i ? 22 : -22 }, { xPercent: 0, duration: 1 })
-          .to(target, { xPercent: i ? -16 : 16, duration: 1 });
-      });
 
       gsap.utils.toArray<HTMLElement>('.venue-journal-grid > button', host).forEach((card, i) => {
         const frame = card.querySelector('.venue-journal-frame');

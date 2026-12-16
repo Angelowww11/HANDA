@@ -29,6 +29,56 @@
 .venue-intro {
   will-change: opacity;
 }
+.venue-intro-leaf {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(50% + 1px);
+  background: #141815;
+  z-index: 1;
+  will-change: transform;
+}
+.venue-intro-leaf--right {
+  left: 50%;
+}
+.venue-intro-thread {
+  position: absolute;
+  inset: 5% 0;
+  width: 100%;
+  height: 90%;
+  z-index: 2;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.venue-intro-thread path {
+  vector-effect: none;
+  stroke-linecap: round;
+  stroke: #a8b79a;
+  stroke-width: 1.2;
+}
+.intro-thread-ink {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.venue-intro-thread .intro-thread-light {
+  stroke: #e0ceab;
+  stroke-dasharray: 0.08 0.92;
+  opacity: 0;
+  animation: intro-ink-travel 4.8s 1.8s linear infinite;
+}
+@keyframes intro-ink-travel {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  12%,
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
 .venue-intro[data-phase='handover'] {
   pointer-events: none;
 }
@@ -111,6 +161,11 @@
   grid-column: 9 / span 4;
   grid-row: 2;
   margin-top: 0 !important;
+}
+
+/* Normalized dashes need the same coordinate system as the stretched path. */
+.celebration-thread path {
+  vector-effect: none;
 }
 
 /* Hide the undrawn rules before the first animation frame. */
@@ -277,6 +332,7 @@
   width: 22px;
 }
 .venue-menu-lines i {
+  width: 22px;
   height: 1px;
   background: currentColor;
   transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
@@ -286,6 +342,98 @@
 }
 .navigation-open .venue-menu-lines i:last-child {
   transform: translateY(1px);
+}
+.menu-open .venue-menu-lines i:first-child {
+  transform: translateY(3px) rotate(45deg);
+}
+.menu-open .venue-menu-lines i:last-child {
+  transform: translateY(-3px) rotate(-45deg);
+}
+.venue-header.menu-open .venue-desktop-nav {
+  opacity: 0;
+  pointer-events: none;
+}
+.venue-menu-photograph {
+  display: none;
+}
+@media (min-width: 901px) {
+  .venue-header.menu-open {
+    --header-fill: #f3f2ef !important;
+    --header-ink: #222821;
+  }
+  .venue-header.menu-open::before {
+    opacity: 1;
+  }
+  .venue-header.menu-open .venue-brand {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .venue-mobile-nav {
+    position: fixed;
+    inset: 82px 0 0;
+    z-index: 29;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    padding: 36px 8% 36px 56%;
+    background: #f3f2ef;
+    color: #222821;
+    visibility: hidden;
+    clip-path: inset(0 0 100%);
+    transition:
+      clip-path 0.65s cubic-bezier(0.22, 0.72, 0.22, 1),
+      visibility 0.65s;
+    overflow: auto;
+  }
+  .venue-mobile-nav.is-open {
+    visibility: visible;
+    clip-path: inset(0);
+  }
+  .venue-mobile-nav > a {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border-bottom: 1px solid #22282133;
+    padding: clamp(16px, 3vh, 30px) 0;
+    font: 300 clamp(32px, 3.2vw, 55px)/1 var(--serif);
+  }
+  .venue-mobile-nav > a small {
+    font:
+      10px 'DM Sans',
+      sans-serif;
+    letter-spacing: 0.1em;
+  }
+  .venue-mobile-nav > a svg {
+    margin-left: auto;
+  }
+  .venue-menu-photograph {
+    display: block;
+    position: absolute;
+    inset: 36px 52% 36px 5%;
+    overflow: clip;
+    background: #252b27;
+  }
+  .venue-menu-photograph .event-photo {
+    position: absolute;
+    inset: 0;
+    opacity: 0.65;
+  }
+  .venue-menu-photograph img {
+    transform: scale(1.1);
+    transition: transform 1.1s cubic-bezier(0.22, 0.72, 0.22, 1);
+  }
+  .is-open .venue-menu-photograph img {
+    transform: scale(1);
+  }
+  .venue-menu-photograph p {
+    position: absolute;
+    inset: auto 9% 8%;
+    margin: 0;
+    color: #fff;
+    font: 300 clamp(35px, 4.5vw, 76px)/0.95 var(--serif);
+  }
 }
 .venue-desktop-nav {
   order: 2;
@@ -326,7 +474,7 @@
       opacity 0.45s ease,
       transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .venue-header[data-solid]:not(.navigation-open) .venue-brand {
+  .venue-header[data-solid]:not(.navigation-open):not(.menu-open) .venue-brand {
     opacity: 0;
     transform: translateY(-10px);
     pointer-events: none;
@@ -474,4 +622,14 @@ html[data-reduced-motion] .thread-draw,
 }
 html[data-reduced-motion] .thread-traveller {
   opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-mobile-nav,
+  .venue-menu-photograph img {
+    transition: none;
+  }
+  .intro-thread-light {
+    animation: none;
+  }
 }

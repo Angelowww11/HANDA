@@ -8,22 +8,23 @@
   justify-content: space-between;
   gap: 2rem;
 }
-.venue-countdown label {
+.venue-history-caption {
   display: grid;
   justify-items: start;
   gap: 0.8rem;
 }
-.venue-countdown label > span:nth-child(2) {
+.venue-history-caption > span:nth-child(2) {
   font: 300 clamp(1.45rem, 2.3vw, 2.6rem)/1.05 var(--serif);
 }
-.venue-countdown input {
-  border: 0;
-  border-bottom: 1px solid currentColor;
-  background: transparent;
-  color: inherit;
-  padding: 0.4em 0;
-  font: inherit;
-  cursor: pointer;
+.venue-history-caption p {
+  margin: 0;
+  max-width: 32ch;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.venue-history-caption > small {
+  font-size: 0.7rem;
+  opacity: 0.7;
 }
 .venue-countdown-values {
   display: flex;
@@ -42,27 +43,36 @@
 .venue-register {
   display: flex;
   font: 300 clamp(2.5rem, 6vw, 6.5rem)/1 var(--serif);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .register-cell {
   display: block;
   width: 0.6em;
-  height: 1em;
-  overflow: hidden;
+  height: 1.2em;
+  overflow: clip;
   text-align: center;
+  contain: paint;
 }
 .register-stack {
   display: flex;
   flex-direction: column;
-  transform: translateY(-66.666667%);
+  height: 3.6em;
+  transform: translateY(-2.4em);
 }
 .register-stack i {
-  height: 1em;
+  display: block;
+  flex: 0 0 1.2em;
+  height: 1.2em;
+  overflow: clip;
   font: inherit;
+  line-height: 1.2;
+}
+.venue-business-history[data-precision='year'] .venue-register {
+  font-size: clamp(5rem, 11vw, 10rem);
 }
 @media (prefers-reduced-motion: no-preference) {
   .venue-countdown[data-visible] .register-stack {
-    animation: venue-register-roll 0.7s cubic-bezier(0.22, 0.72, 0.22, 1) both;
+    animation: venue-register-roll 1.15s cubic-bezier(0.22, 0.72, 0.22, 1) both;
   }
   .venue-countdown[data-visible] .register-cell:nth-child(2) .register-stack {
     animation-delay: 40ms;
@@ -73,7 +83,7 @@
     transform: translateY(0);
   }
   to {
-    transform: translateY(-66.666667%);
+    transform: translateY(-2.4em);
   }
 }
 .editorial-sr {
@@ -83,9 +93,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.countdown-error {
-  font-size: 0.8rem;
 }
 .venue-statement .invitation-line {
   display: block;

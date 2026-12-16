@@ -181,6 +181,52 @@ test('desktop navigation opens on hover, retracts, and remains available from th
   await expect(nav).toHaveAttribute('inert', '');
 });
 
+test('desktop Menu clicks open and close the photographic navigation', async ({ page }) => {
+  await page.goto('./#venue');
+  const button = page.getByRole('button', { name: 'Show website navigation' });
+  const menu = page.locator('#venue-mobile-nav');
+  await button.click();
+  await expect(menu).toHaveClass(/is-open/);
+  await expect(menu.getByRole('link', { name: /The venue/ })).toBeVisible();
+  await expect(page.locator('main')).toHaveAttribute('inert', '');
+  await button.click();
+  await expect(menu).not.toHaveClass(/is-open/);
+  await expect(page.locator('main')).not.toHaveAttribute('inert', '');
+  await button.click();
+  await menu.getByRole('link', { name: /Contact/ }).click();
+  await expect(menu).not.toHaveClass(/is-open/);
+  await expect(page).toHaveURL(/#contact$/);
+  await expect(page.locator('#venue-contact-title')).toBeInViewport();
+});
+
+test('the loader restores a continuous drawn line before the photographic handover', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.inkFrames = [];
+    const sample = () => {
+      const ink = document.querySelector('.intro-thread-ink');
+      if (ink)
+        window.inkFrames.push({
+          offset: parseFloat(getComputedStyle(ink).strokeDashoffset),
+          phase: ink.closest('.venue-intro').dataset.phase,
+        });
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.venue-intro-leaf')).toHaveCount(2);
+  await expect(page.locator('.venue-intro')).toHaveCount(0);
+  const frames = await page.evaluate(() => window.inkFrames);
+  expect(
+    frames.filter((frame) => frame.offset > 0.05 && frame.offset < 0.95).length,
+  ).toBeGreaterThan(5);
+  expect(
+    frames.filter((frame) => frame.phase === 'handover').every((frame) => frame.offset < 0.001),
+  ).toBe(true);
+});
+
 test('the experience text moves with scroll and card photographs respond without moving captions', async ({
   page,
 }) => {

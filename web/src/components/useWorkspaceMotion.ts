@@ -2,7 +2,7 @@ import { useLayoutEffect, type RefObject } from 'react';
 import { useMotionPreference } from '../services/motionPreference';
 import { motionEase } from '../services/motionTokens';
 
-/** Photographs enter independently when the route is still. */
+/** A photograph opens inside its frame; its caption stays in the document flow. */
 export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: string) {
   const reduced = useMotionPreference();
   useLayoutEffect(() => {
@@ -29,11 +29,17 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
             restore(element);
             return;
           }
-          const animation = element.animate([{ opacity: 0.35 }, { opacity: 1 }], {
-            duration: 240,
-            easing: motionEase.out,
-            fill: 'both',
-          });
+          const animation = element.animate(
+            [
+              { opacity: 0.5, clipPath: 'inset(0 100% 0 0)' },
+              { opacity: 1, clipPath: 'inset(0)' },
+            ],
+            {
+              duration: 680,
+              easing: motionEase.out,
+              fill: 'both',
+            },
+          );
           animations.add(animation);
           const finish = () => {
             restore(element);
@@ -58,7 +64,7 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
           if (carried) return;
           const photograph = element as HTMLElement;
           prepared.set(photograph, photograph.style.opacity);
-          photograph.style.opacity = '0.35';
+          photograph.style.opacity = '0.5';
           observer.observe(element);
         });
     };
