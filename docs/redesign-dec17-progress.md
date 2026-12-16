@@ -293,3 +293,9 @@ The revised assertions obey the December 17 motion brief. They retain route hist
 Thirty-nine compatibility checks pass across installed Chrome, Firefox, and Playwright WebKit. Earlier editor and signature checks also pass after targeted repairs.
 The final published Firebase sign-in checks pass for guest persistence and account upgrade without changing ownership. Published draft saving still awaits the module repair.
 Actual Safari is unavailable on this Windows computer. Playwright WebKit does not establish actual Safari compatibility.
+
+Firebase runtime repair: the locked jwks-rsa 4.1.0 package loads jose 6 through dynamic imports after installation.
+This narrow repair retains the current cryptographic dependency. Its version and source assertions stop an incompatible future patch.
+The upstream issue describes the Vercel loader failure: https://github.com/auth0/node-jwks-rsa/issues/507.
+The native-module check now disables require(ESM), matching the failed production loader. Node 24 passes that check and all sixty server/domain checks.
+The production build passes. The next deployment still requires a real cloud submission check.

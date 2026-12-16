@@ -7,6 +7,7 @@
     "node": "24.x"
   },
   "scripts": {
+    "postinstall": "node scripts/fix-jwks-esm.mjs",
     "images:optimize": "node scripts/optimize-venue-images.mjs",
     "images:optimize-brand": "node scripts/optimize-brand.mjs",
     "dev": "vite",
@@ -17,7 +18,7 @@
     "preview": "vite preview",
     "test:browser": "playwright test",
     "test:sites": "node --test tests/sites-worker.test.mjs",
-    "test:server-esm": "node scripts/check-server-esm.mjs",
+    "test:server-esm": "node --no-experimental-require-module scripts/check-server-esm.mjs",
     "test:cloud": "node --env-file=.env.local --import tsx scripts/check-firebase-cloud.mts"
   },
   "dependencies": {
