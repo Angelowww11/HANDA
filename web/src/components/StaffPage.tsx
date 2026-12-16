@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { briefApi, type CloudBrief } from '../services/briefApi';
+import { briefApi, BriefApiError, type CloudBrief } from '../services/briefApi';
 import { currentSession } from '../services/auth';
 import { fromEventBrief } from '../domain/brief';
 import { dateLabel, seatCount } from '../domain/engine';
@@ -15,6 +15,11 @@ type Summary = {
   date: string;
   guestCount: number;
 };
+const accessFailure = (error: unknown) =>
+  (error instanceof BriefApiError && [401, 403].includes(error.status)) ||
+  ['auth/user-disabled', 'auth/user-token-expired', 'auth/invalid-user-token'].includes(
+    String((error as { code?: string })?.code ?? ''),
+  );
 export default function StaffPage() {
   const [allowed, setAllowed] = useState(false),
     [busy, setBusy] = useState(false);
@@ -27,6 +32,15 @@ export default function StaffPage() {
   const [verification, setVerification] = useState('');
   const requestId = useRef(0),
     heading = useRef<HTMLHeadingElement>(null);
+  function clearReview() {
+    requestId.current++;
+    setAllowed(false);
+    setRecords([]);
+    setSelected(null);
+    setCursor(null);
+    setPictures([]);
+    setBusy(false);
+  }
   useEffect(() => {
     document.title = 'Staff review · HANDA';
     heading.current?.focus();
@@ -50,9 +64,11 @@ export default function StaffPage() {
           images.push({ url, name: photo.name });
         }
         if (active) setPictures(images);
-      })().catch(() => {
-        if (active)
+      })().catch((error: unknown) => {
+        if (active) {
+          if (accessFailure(error)) clearReview();
           setMessage('Some inspiration pictures cannot open. Reopen the brief to try again.');
+        }
       });
     return () => {
       active = false;
@@ -60,34 +76,56 @@ export default function StaffPage() {
     };
   }, [selected?.brief.id]);
   async function load(next?: string) {
+    const serial = ++requestId.current;
+    const viewer = currentSession();
     setBusy(true);
     setMessage('Opening the private review list…');
     try {
-      if (currentSession()?.mode !== 'firebase')
-        throw Error('Sign in with a staff account to open this page.');
+      if (viewer?.mode !== 'firebase')
+        throw new BriefApiError(401, 'Sign in with a staff account to open this page.');
       const { readyFirebase } = await import('../services/firebaseClient');
       const auth = await readyFirebase();
+      if (auth.currentUser?.uid !== viewer.uid)
+        throw new BriefApiError(401, 'Sign in again to review submitted briefs.');
       await auth.currentUser?.reload();
       await auth.currentUser?.getIdToken(true);
       const session = await briefApi<{ staff: boolean }>({ op: 'session' });
       if (!session.staff)
-        throw Error(
+        throw new BriefApiError(
+          403,
           'This account does not have staff access. Verify the approved staff email, then check access again.',
         );
       const result = await briefApi<{ briefs: Summary[]; cursor: string | null }>({
         op: 'briefs.list',
         ...(next ? { cursor: next } : {}),
       });
+      if (serial !== requestId.current) return;
       setAllowed(true);
-      setRecords((previous) => (next ? [...previous, ...result.briefs] : result.briefs));
+      setRecords((previous) => [
+        ...new Map(
+          (next ? [...previous, ...result.briefs] : result.briefs).map((record) => [
+            record.id,
+            record,
+          ]),
+        ).values(),
+      ]);
+      if (!next)
+        setSelected((previous) => {
+          const current = result.briefs.find((record) => record.id === previous?.brief.id);
+          return previous && current
+            ? { ...previous, status: current.status as CloudBrief['status'] }
+            : previous;
+        });
       setCursor(result.cursor);
       setMessage(result.briefs.length ? '' : 'No submitted briefs are waiting for review.');
     } catch (error) {
+      if (serial !== requestId.current) return;
+      if (accessFailure(error)) clearReview();
       setMessage(
         error instanceof Error ? error.message : 'The private review list cannot open. Try again.',
       );
     } finally {
-      setBusy(false);
+      if (serial === requestId.current) setBusy(false);
     }
   }
   async function open(id: string) {
@@ -101,17 +139,22 @@ export default function StaffPage() {
       setMessage('');
       requestAnimationFrame(() => document.querySelector<HTMLElement>('.staff-detail h2')?.focus());
     } catch (error) {
-      if (serial === requestId.current)
+      if (serial === requestId.current) {
+        if (accessFailure(error)) clearReview();
         setMessage(error instanceof Error ? error.message : 'This brief cannot open. Try again.');
+        setBusy(false);
+      }
     } finally {
       if (serial === requestId.current) setBusy(false);
     }
   }
   async function changeStatus(status: string) {
     if (!selected) return;
+    const serial = ++requestId.current;
     setBusy(true);
     try {
       await briefApi({ op: 'brief.status', id: selected.brief.id, status });
+      if (serial !== requestId.current) return;
       setSelected({ ...selected, status: status as CloudBrief['status'] });
       setRecords((previous) =>
         previous.map((record) =>
@@ -120,9 +163,12 @@ export default function StaffPage() {
       );
       setMessage(`Status saved: ${status}.`);
     } catch (error) {
+      if (serial !== requestId.current) return;
+      if (accessFailure(error)) clearReview();
       setMessage(error instanceof Error ? error.message : 'The status cannot save. Try again.');
-    } finally {
       setBusy(false);
+    } finally {
+      if (serial === requestId.current) setBusy(false);
     }
   }
   const event = selected ? fromEventBrief(selected.brief, selected) : null;

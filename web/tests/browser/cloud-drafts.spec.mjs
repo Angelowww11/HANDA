@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
 const webRoot = fileURLToPath(new URL('../..', import.meta.url));
 const env = loadEnv('development', webRoot, 'VITE_');
-test.setTimeout(180000);
+test.setTimeout(240000);
 test('private cloud drafts synchronize between two browser contexts and reopen with the newest answers', async ({
   page,
   browser,
@@ -205,6 +205,14 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,
     );
+    execFileSync('python', ['scripts/grant-qa-staff.py', uid, '--revoke'], {
+      cwd: webRoot, timeout: 60000, stdio: 'pipe',
+    });
+    await page.getByRole('button', { name: 'Refresh submitted briefs', exact: true }).click();
+    await expect(page.locator('.staff-message')).toContainText('This account does not have staff access.');
+    await expect(page.locator('.staff-list')).toHaveCount(0);
+    await expect(page.getByRole('article', { name: 'Read-only event brief', exact: true })).toHaveCount(0);
+    await expect(page.getByAltText('Reference: staff-reference.png')).toHaveCount(0);
   } finally {
     await second?.close().catch(() => undefined);
     if (uid) {

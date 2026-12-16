@@ -1,4 +1,4 @@
-"""Grant the staff claim only to a fresh, temporary HANDA browser-test account."""
+"""Change the staff claim only on a fresh, temporary HANDA browser-test account."""
 import json
 import re
 import subprocess
@@ -7,9 +7,12 @@ import time
 import urllib.request
 
 uid = sys.argv[1] if len(sys.argv) > 1 else ''
+if len(sys.argv) > 3 or (len(sys.argv) == 3 and sys.argv[2] != '--revoke'):
+    raise RuntimeError('Use the temporary QA account ID and optional --revoke flag.')
+revoke = len(sys.argv) == 3
 if not re.fullmatch(r'[A-Za-z0-9_-]{10,128}', uid):
     raise RuntimeError('Provide the temporary QA account ID.')
-command = ['npx.cmd', '--yes', '--package=node@24', '--package=firebase-tools', '--', 'firebase']
+command = ['npx.cmd', '--offline', '--yes', '--package=node@24', '--package=firebase-tools', '--', 'firebase']
 subprocess.run(command + ['projects:list', '--json'], capture_output=True, text=True, check=True)
 result = subprocess.run(command + ['login:list', '--json'], capture_output=True, text=True, check=True)
 token = json.loads(result.stdout)['result'][0]['tokens']['access_token']
@@ -29,5 +32,5 @@ if len(users) != 1 or not re.fullmatch(r'handa-qa-[0-9a-f-]{36}@example\.com', u
     raise RuntimeError('This helper accepts only temporary HANDA QA accounts.')
 if time.time() - int(users[0].get('createdAt', '0')) / 1000 > 3600:
     raise RuntimeError('This helper accepts only QA accounts created during the last hour.')
-call('update', {'localId': uid, 'emailVerified': True, 'customAttributes': json.dumps({'staff': True})})
-print('The temporary QA staff claim is ready.')
+call('update', {'localId': uid, 'emailVerified': True, 'customAttributes': json.dumps({'staff': not revoke})})
+print('The temporary QA staff claim is removed.' if revoke else 'The temporary QA staff claim is ready.')

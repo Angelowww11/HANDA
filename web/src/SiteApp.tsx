@@ -257,7 +257,7 @@ function Site() {
               destination={workspaceDestination(hash)}
             />
           ) : staff ? (
-            <StaffPage />
+            <StaffPage key={JSON.parse(rawSession || 'null')?.uid || 'visitor'} />
           ) : workspace ? (
             <WorkspaceScreen key={JSON.parse(rawSession || 'null')?.uid || 'demo'} />
           ) : missing ? (
