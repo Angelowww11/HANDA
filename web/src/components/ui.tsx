@@ -86,19 +86,24 @@ export function Modal({
   onClose,
   wide = false,
   sheet = false,
+  dismissible = true,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
   sheet?: boolean;
+  dismissible?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const closeHandler = useRef(onClose);
   closeHandler.current = onClose;
+  const canDismiss = useRef(dismissible);
+  canDismiss.current = dismissible;
   const close = useCallback(() => {
+    if (!canDismiss.current) return;
     if (closeTimer.current) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       closeHandler.current();
@@ -174,7 +179,13 @@ export function Modal({
       >
         <div className="modal-title">
           <h2>{title}</h2>
-          <button type="button" className="icon-button" aria-label="Close dialog" onClick={close}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Close dialog"
+            disabled={!dismissible}
+            onClick={close}
+          >
             <X size={20} />
           </button>
         </div>

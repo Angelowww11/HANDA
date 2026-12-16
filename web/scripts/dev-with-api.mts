@@ -5,10 +5,12 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import handler from '../api/handa.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+const port = Number(process.env.HANDA_DEV_PORT ?? 3000);
+const hmrPort = Number(process.env.HANDA_HMR_PORT ?? 24679);
 const vite = await createViteServer({
   root,
   appType: 'spa',
-  server: { middlewareMode: true, hmr: { port: 24679 },
+  server: { middlewareMode: true, hmr: { port: hmrPort },
     watch: { ignored: ['**/dist/**', '**/test-results/**', '**/qa/**'] } },
 });
 const server = createServer(async (incoming, outgoing) => {
@@ -38,8 +40,8 @@ const server = createServer(async (incoming, outgoing) => {
   request.body = body;
   await handler(request, response);
 });
-server.listen(3000, '127.0.0.1', () =>
-  console.log('HANDA frontend and private API: http://127.0.0.1:3000/'),
+server.listen(port, '127.0.0.1', () =>
+  console.log(`HANDA frontend and private API: http://127.0.0.1:${port}/`),
 );
 const close = () => {
   server.close();

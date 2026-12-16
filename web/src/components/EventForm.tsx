@@ -46,6 +46,7 @@ import { BriefReceipt } from './BriefReceipt';
 import { submittedBriefSchema, toEventBrief } from '../domain/brief';
 import { InspirationPicker, type InspirationHandle } from './InspirationPicker';
 import './brief-planner.css';
+import { DraftRecovery } from './DraftRecovery';
 
 const looks = [
   { name: 'Champagne & ivory', colors: ['#b68b3c', '#f1e7cf'] },
@@ -104,6 +105,8 @@ export function EventForm({
   const inspiration = useRef<InspirationHandle>(null);
   const [picturePermission, setPicturePermission] = useState(cached?.picturePermission ?? false);
   const [busy, setBusy] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [recovering, setRecovering] = useState(false);
   const [receipt, setReceipt] = useState<EventRecord | null>(
     event?.submissionReference ? event : null,
   );
@@ -329,7 +332,11 @@ export function EventForm({
     });
   }
   function reportStep(index: number, issue: FormIssue) {
-    void goToStep(index, issue).then(() => requestAnimationFrame(() => focusField(issue.field)));
+    void goToStep(index, issue).then(() =>
+      requestAnimationFrame(() => {
+        if (requestedStep.current === index) focusField(issue.field);
+      }),
+    );
   }
   function nextStep() {
     const message = stepError(step);
@@ -452,7 +459,47 @@ export function EventForm({
         <p className="notice brief-sync-status" role="status">
           {cloud.status[draft.id] ?? 'Saved on this device'} · Your draft stays private until you
           submit it.
+          {cloud.client.conflict(draft.id) ? (
+            <button type="button" className="text-button" onClick={() => setRecovering(true)}>
+              Recover draft
+            </button>
+          ) : cloudStatus &&
+            !['Saved', 'Saving', 'Submitted', 'Saved on this device'].includes(cloudStatus) ? (
+            <button
+              type="button"
+              className="text-button"
+              disabled={retrying || busy}
+              onClick={async () => {
+                setRetrying(true);
+                setError('');
+                try {
+                  if (inspiration.current) await inspiration.current.synchronize(draft);
+                  else await cloud.client.save(draft);
+                } catch (error) {
+                  setError(
+                    error instanceof Error ? error.message : 'The draft cannot save. Try again.',
+                  );
+                } finally {
+                  setRetrying(false);
+                }
+              }}
+            >
+              {retrying ? 'Saving…' : 'Retry saving'}
+            </button>
+          ) : null}
         </p>
+      )}
+      {recovering && (
+        <DraftRecovery
+          draft={draft}
+          onClose={() => setRecovering(false)}
+          onStart={() => {
+            completed.current = true;
+          }}
+          onFailure={() => {
+            completed.current = false;
+          }}
+        />
       )}
       {wizard && (
         <nav className="wizard-progress" aria-label="Event creation steps">

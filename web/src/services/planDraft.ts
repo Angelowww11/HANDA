@@ -35,6 +35,10 @@ export function readPlanDraft(event: EventRecord): Placement[] {
 export function writePlanDraft(event: EventRecord, placements: Placement[]) {
   localStorage.setItem(key(event.id), JSON.stringify({ version: event.designVersion, placements }));
 }
+export function removePlanDraft(id: string) {
+  localStorage.removeItem(key(id));
+  localStorage.removeItem(`handa.plan-draft.v1.${id}`);
+}
 export function clearPlanDrafts(ids: string[] = []) {
   Object.keys(localStorage)
     .filter((value) =>
