@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { itemById } from './catalog';
-import { layoutIssues } from './geometry';
-import { placementsSchema } from './storage-schema';
-import type { EventRecord } from './types';
+import { itemById } from './catalog.js';
+import { layoutIssues } from './geometry.js';
+import { placementsSchema } from './storage-schema.js';
+import type { EventRecord } from './types.js';
 
 export const MAX_PHOTO_BYTES = 5_000_000;
 export const MAX_PHOTOS = 8;

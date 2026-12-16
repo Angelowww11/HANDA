@@ -1,5 +1,5 @@
-import { isDiningTable, itemById, nextTableNumber } from './catalog';
-import type { Placement, RoomZone } from './types';
+import { isDiningTable, itemById, nextTableNumber } from './catalog.js';
+import type { Placement, RoomZone } from './types.js';
 
 export const normalizeAngle = (degrees: number) => ((degrees % 360) + 360) % 360;
 export const snapValue = (value: number, step: number) =>

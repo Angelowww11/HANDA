@@ -1,5 +1,5 @@
-import type { CatalogItem, Placement } from './types';
-import { tableLimits } from './tableLimits';
+import type { CatalogItem, Placement } from './types.js';
+import { tableLimits } from './tableLimits.js';
 
 export const inch = 0.0254;
 export const chairSize = { width: 15.5 * inch, depth: 15.75 * inch };

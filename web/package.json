@@ -17,6 +17,7 @@
     "preview": "vite preview",
     "test:browser": "playwright test",
     "test:sites": "node --test tests/sites-worker.test.mjs",
+    "test:server-esm": "node scripts/check-server-esm.mjs",
     "test:cloud": "node --env-file=.env.local --import tsx scripts/check-firebase-cloud.mts"
   },
   "dependencies": {

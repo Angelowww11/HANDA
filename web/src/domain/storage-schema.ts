@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { catalog } from './catalog';
-import { finishes, isDiningTable, itemById } from './catalog';
+import { catalog } from './catalog.js';
+import { finishes, isDiningTable, itemById } from './catalog.js';
 const finishNames = Object.keys(finishes) as [keyof typeof finishes, ...(keyof typeof finishes)[]];
 const positive = z.number().finite().nonnegative();
 export const placementSchema = z

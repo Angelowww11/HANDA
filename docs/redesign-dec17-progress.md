@@ -282,3 +282,8 @@ All 39 route, brief, picture, and process checks pass across Chrome, Firefox, an
 Picture compatibility repair: new IndexedDB records store image bytes as array buffers. Existing Blob records remain readable.
 WebKit rejects Blob/File writes in this environment. Array-buffer writes retain pictures, metadata, refresh recovery, and ordering.
 The 39 cross-browser checks include picture persistence and complete demo brief creation. The production build passes.
+
+Production module repair: Vercel starts the API as native ES modules. Shared validators now use explicit .js import paths.
+The earlier production startup failed before request validation because extensionless imports could not resolve. Local TSX checks did not expose that failure.
+A new test:server-esm command compiles separate modules and imports the real handler in Node 24. It verifies 401 and 405 responses.
+That check, all sixty domain/server checks, and the production build pass. Published cloud verification remains open.
