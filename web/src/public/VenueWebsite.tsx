@@ -238,7 +238,7 @@ export function VenueWebsite({
     >
       <div className="venue-paper-surface" aria-hidden="true" />
       <ImageCursor host={root} />
-      <a className="venue-skip" href="#venue">
+      <a className="venue-skip" href="#venue" onClick={() => document.getElementById('venue')?.focus({ preventScroll: true })}>
         Skip to venue information
       </a>
       <header
@@ -414,6 +414,8 @@ export function VenueWebsite({
 
         <section
           className="venue-manifesto"
+          id="venue"
+          tabIndex={-1}
           data-section="venue"
           aria-labelledby="venue-about-title"
         >
@@ -501,7 +503,7 @@ export function VenueWebsite({
             <span>AND THE STORY CONTINUES</span>
           </div>
           <div className="venue-heritage-grid">
-            <div className="venue-years" aria-label="15 years of celebrations">
+            <div className="venue-years" aria-hidden="true">
               <span data-years-count aria-hidden="true">
                 15
               </span>
@@ -531,7 +533,7 @@ export function VenueWebsite({
             </figure>
           </div>
           <BusinessHistoryCounter />
-          <div className="venue-marquee" aria-label="Weddings, debuts, milestones, and gatherings">
+          <div className="venue-marquee" aria-hidden="true">
             <div>
               {[0, 1].map((copy) => (
                 <span key={copy} aria-hidden="true">

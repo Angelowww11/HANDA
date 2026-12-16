@@ -299,3 +299,8 @@ This narrow repair retains the current cryptographic dependency. Its version and
 The upstream issue describes the Vercel loader failure: https://github.com/auth0/node-jwks-rsa/issues/507.
 The native-module check now disables require(ESM), matching the failed production loader. Node 24 passes that check and all sixty server/domain checks.
 The production build passes. The next deployment still requires a real cloud submission check.
+
+Accessibility repair: the public skip link now has a real focusable target and moves keyboard focus to the venue section.
+Decorative words no longer use prohibited generic-element labels. The animated YOUR and WAY words retain complete screen reader text.
+Sixteen public and route browser checks pass after this repair. The production build passes.
+The public axe check reports zero violations and 49 passes. Photo and animated-text contrast still requires manual review.

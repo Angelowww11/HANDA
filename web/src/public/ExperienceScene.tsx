@@ -5,7 +5,8 @@ import { useExperienceMotion } from './useExperienceMotion';
 
 function MovingWord({ word, side }: { word: string; side: 'one' | 'two' }) {
   return (
-    <span className={`venue-experience-word venue-experience-word--${side}`} aria-label={word}>
+    <span className={`venue-experience-word venue-experience-word--${side}`}>
+      <span className="sr-only">{word}</span>
       <span className="experience-word-ink" aria-hidden="true">
         {[...word].map((letter, i) => (
           <span className="experience-letter-window" key={i}>

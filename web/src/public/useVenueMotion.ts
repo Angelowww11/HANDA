@@ -146,6 +146,7 @@ export function useVenueMotion(
               type: 'lines',
               mask: 'lines',
               autoSplit: true,
+              aria: heading.tagName === 'SPAN' ? 'none' : 'auto',
               linesClass: 'venue-heading-line',
               onSplit(self) {
                 return gsap.fromTo(
