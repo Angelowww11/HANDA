@@ -38,7 +38,7 @@ test('six process chapters lead to an editable contact form without moving its i
     '05',
     '06',
   ]);
-  await expect(page.locator('.process-icon')).toHaveCount(6);
+  await expect(page.locator('.process-icon')).toHaveCount(0);
   await page.goto('./#contact');
   const name = page.locator('.venue-enquiry input[name="name"]');
   await name.scrollIntoViewIfNeeded();

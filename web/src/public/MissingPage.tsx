@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { Armchair, ArrowLeft } from 'lucide-react';
-import { ClosingTable } from '../sections/ClosingTable';
+import { ArrowLeft } from 'lucide-react';
 
 export function MissingPage() {
   useEffect(() => {
@@ -9,12 +8,13 @@ export function MissingPage() {
   return (
     <main className="venue-missing venue-auth">
       <a className="venue-brand" href="#home" aria-label="Alberto’s Banquet Hall home">
-        <img src="./images/albertos-logo.webp" alt="Alberto’s Banquet Hall" width={54} height={54} />
+        <img
+          src="./images/albertos-logo.webp"
+          alt="Alberto’s Banquet Hall"
+          width={54}
+          height={54}
+        />
       </a>
-      <div className="missing-table">
-        <ClosingTable />
-        <Armchair size={68} strokeWidth={1} aria-hidden="true" />
-      </div>
       <span className="venue-kicker">404 · AN EMPTY PLACE</span>
       <h1>
         This seat is <em>not here.</em>

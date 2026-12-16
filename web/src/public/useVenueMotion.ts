@@ -10,7 +10,6 @@ import { setupOccasionMotion } from './useOccasionMotion';
 import { setupEditorialMotion } from './useEditorialMotion';
 import './public-motion-v2.css';
 import './crafted-motion.css';
-import { drapePath, windowPath } from '../services/revealGeometry';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -73,7 +72,8 @@ export function useVenueMotion(
         smoothWheel: true,
         syncTouch: false,
         prevent: (node) =>
-          document.body.style.overflow === 'hidden' || !!node.closest('dialog, .venue-mobile-nav, .venue-journal-viewport'),
+          document.body.style.overflow === 'hidden' ||
+          !!node.closest('dialog, .venue-mobile-nav, .venue-journal-viewport'),
       });
       smooth.current = lenis;
       const tick = (time: number) => lenis.raf(time * 1000);
@@ -115,10 +115,12 @@ export function useVenueMotion(
             color: 'transparent',
             webkitTextStrokeColor: '#f3eee3',
             webkitTextStrokeWidth: '0.8px',
-            clipPath: 'ellipse(0% 0% at 50% 70%)',
+            opacity: 0,
+            y: 14,
           },
           {
-            clipPath: 'ellipse(120% 110% at 50% 50%)',
+            opacity: 1,
+            y: 0,
             duration: 1.35,
             stagger: { amount: 0.11, ease: 'power2.out' },
           },
@@ -177,14 +179,15 @@ export function useVenueMotion(
                     self.chars,
                     {
                       yPercent: 0,
-                      opacity: 1,
                       color: 'transparent',
                       webkitTextStrokeColor: ink,
                       webkitTextStrokeWidth: '0.65px',
-                      clipPath: 'ellipse(0% 0% at 50% 75%)',
+                      y: 10,
+                      opacity: 0,
                     },
                     {
-                      clipPath: 'ellipse(110% 110% at 50% 50%)',
+                      y: 0,
+                      opacity: 1,
                       duration: 0.7 * timing,
                       ease: 'power2.inOut',
                       stagger: { amount: 0.22, ease: 'sine.out' },
@@ -234,37 +237,25 @@ export function useVenueMotion(
           frame.classList.add('venue-photo-horizontal');
           pointerCleanup.push(() => frame.classList.remove('venue-photo-horizontal'));
           const reverse = element.classList.contains('venue-detail');
-          const edge = (progress: number) =>
-            `path('${drapePath(frame.clientWidth, frame.clientHeight, progress, reverse)}')`;
           gsap
             .timeline({
               scrollTrigger: {
                 trigger: element,
-                start: 'top 95%',
-                end: 'top 22%',
-                scrub: 0.18,
+                start: 'top 94%',
+                end: 'top 48%',
+                scrub: 0.15,
                 invalidateOnRefresh: true,
               },
             })
             .fromTo(
               frame,
-              { xPercent: reverse ? 18 : -18, clipPath: () => edge(0) },
-              {
-                xPercent: reverse ? 7 : -7,
-                clipPath: () => edge(0.5),
-                duration: 0.58,
-                ease: 'sine.inOut',
-              },
+              { xPercent: reverse ? 5 : -5, opacity: 0 },
+              { xPercent: 0, opacity: 1, duration: 1, ease: 'power2.out' },
               0,
-            )
-            .to(
-              frame,
-              { xPercent: 0, clipPath: () => edge(1), duration: 0.42, ease: 'sine.out' },
-              0.58,
             )
             .fromTo(
               frame.querySelector('img'),
-              { xPercent: reverse ? 12 : -12, scale: 1.12 },
+              { xPercent: reverse ? -2 : 2, scale: 1.07 },
               { xPercent: 0, scale: 1, duration: 1, ease: 'none' },
               0,
             );
@@ -273,9 +264,10 @@ export function useVenueMotion(
         if (element.closest('.venue-manifesto-copy, .venue-manifesto-followup')) return;
         gsap.fromTo(
           element,
-          { clipPath: 'ellipse(0% 0% at 14% 60%)', opacity: 1 },
+          { opacity: 0, y: 10 },
           {
-            clipPath: 'ellipse(160% 140% at 14% 60%)',
+            opacity: 1,
+            y: 0,
             duration: 0.85,
             ease: 'sine.inOut',
             scrollTrigger: {
@@ -296,13 +288,13 @@ export function useVenueMotion(
             copy,
             {
               x: reverse ? 24 : -24,
-              clipPath: reverse ? 'ellipse(0% 0% at 100% 50%)' : 'ellipse(0% 0% at 0% 50%)',
+              opacity: 0,
             },
             {
               x: 0,
-              clipPath: reverse ? 'ellipse(150% 130% at 100% 50%)' : 'ellipse(150% 130% at 0% 50%)',
+              opacity: 1,
               ease: 'sine.inOut',
-              scrollTrigger: { trigger: copy, start: 'top 94%', end: 'top 32%', scrub: 0.18 },
+              scrollTrigger: { trigger: copy, start: 'top 94%', end: 'top 66%', scrub: 0.18 },
             },
           );
         });
@@ -409,33 +401,23 @@ export function useVenueMotion(
       gsap.utils.toArray<HTMLElement>('.venue-journal-grid > button', host).forEach((card) => {
         const frame = card.querySelector('.venue-journal-frame');
         const image = card.querySelector('.event-photo img');
-        const edge = (progress: number) => {
-          const box = (frame as HTMLElement).getBoundingClientRect();
-          return `path('${windowPath(box.width, box.height, progress)}')`;
-        };
         gsap
           .timeline({
             scrollTrigger: {
               trigger: card,
-              start: 'top 95%',
-              end: 'top 24%',
-              scrub: 0.185,
+              start: 'top 96%',
+              end: 'top 57%',
+              scrub: 0.15,
               invalidateOnRefresh: true,
             },
           })
           .fromTo(
             frame,
-            { clipPath: () => edge(0) },
-            { clipPath: () => edge(0.56), duration: 0.58, ease: 'sine.inOut' },
+            { opacity: 0, y: 18 },
+            { opacity: 1, y: 0, duration: 1, ease: 'power2.out' },
             0,
           )
-          .to(frame, { clipPath: () => edge(1), duration: 0.42, ease: 'sine.out' }, 0.58)
-          .fromTo(
-            image,
-            { xPercent: -12, scale: 1.16 },
-            { xPercent: 0, scale: 1.02, duration: 1, ease: 'none' },
-            0,
-          );
+          .fromTo(image, { scale: 1.06 }, { scale: 1, duration: 1, ease: 'none' }, 0);
         const photograph = card.querySelector<HTMLElement>('.event-photo');
         if (photograph && contextSafe && matchMedia('(hover:hover) and (pointer:fine)').matches) {
           const moveX = gsap.quickTo(photograph, 'x', { duration: 0.35, ease: 'power3.out' });

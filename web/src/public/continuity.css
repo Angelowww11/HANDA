@@ -29,17 +29,6 @@
 .venue-intro {
   will-change: opacity;
 }
-.venue-intro-leaf {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(50% + 1px);
-  background: #141815;
-  z-index: 1;
-  will-change: transform;
-}
-.venue-intro-leaf--right {
-  left: 50%;
-}
 .venue-intro-thread {
   position: absolute;
   inset: 5% 0;
@@ -386,15 +375,18 @@
     background: #f3f2ef;
     color: #222821;
     visibility: hidden;
-    clip-path: inset(0 0 100%);
+    opacity: 0;
+    transform: translateY(8px);
     transition:
-      clip-path 0.65s cubic-bezier(0.22, 0.72, 0.22, 1),
-      visibility 0.65s;
+      opacity 0.28s ease,
+      transform 0.38s cubic-bezier(0.22, 0.72, 0.22, 1),
+      visibility 0.38s;
     overflow: auto;
   }
   .venue-mobile-nav.is-open {
     visibility: visible;
-    clip-path: inset(0);
+    opacity: 1;
+    transform: none;
   }
   .venue-mobile-nav > a {
     display: flex;
@@ -540,11 +532,12 @@
     align-content: center;
     justify-content: center;
     padding-block: 24px;
-    clip-path: inset(0 0 100%);
+    opacity: 0;
+    transform: translateY(8px);
     transition:
-      clip-path 0.42s cubic-bezier(0.32, 0.72, 0, 1),
-      opacity 0.18s,
-      visibility 0.42s;
+      opacity 0.24s ease,
+      transform 0.34s cubic-bezier(0.22, 0.72, 0.22, 1),
+      visibility 0.34s;
   }
   .venue-mobile-nav.is-open > a {
     animation: none;
@@ -636,5 +629,36 @@ html[data-reduced-motion] .thread-traveller {
   }
   .intro-thread-light {
     animation: none;
+  }
+}
+
+/* Navigation joins the photographic dissolve without a screen-sized wipe. */
+@media (max-width: 1024px) {
+  .venue-mobile-label > span {
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 0.28s ease,
+      transform 0.42s cubic-bezier(0.22, 0.72, 0.22, 1);
+  }
+  .is-open .venue-mobile-label > span {
+    opacity: 1;
+    transform: none;
+  }
+  .is-open > a:nth-of-type(2) .venue-mobile-label > span {
+    transition-delay: 30ms;
+  }
+  .is-open > a:nth-of-type(3) .venue-mobile-label > span {
+    transition-delay: 60ms;
+  }
+  .is-open > a:nth-of-type(4) .venue-mobile-label > span {
+    transition-delay: 90ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .venue-mobile-label > span {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
   }
 }

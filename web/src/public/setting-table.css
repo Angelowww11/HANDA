@@ -5,31 +5,6 @@
   --setting-olive: #9aa57e;
   --setting-candle: #c9a46a;
 }
-.intro-plate {
-  position: absolute;
-  left: 50%;
-  top: 55%;
-  width: 300px;
-  height: 300px;
-  transform: translate(-50%, -50%);
-  z-index: 2;
-  pointer-events: none;
-  color: #9aa57e;
-}
-.intro-plate path,
-.intro-plate circle {
-  stroke: currentColor;
-  stroke-width: 1;
-}
-.intro-plate-circle {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-.intro-chair {
-  opacity: 1;
-  transform-origin: 150px 150px;
-}
-.intro-chair path {opacity:0;}
 .intro-italic {
   font-style: italic;
 }
@@ -47,38 +22,6 @@ body[data-site-mode='signin'] {
 }
 .venue-site .venue-paper-surface {
   background: var(--setting-sage);
-}
-.venue-site::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  opacity: 0.03;
-  pointer-events: none;
-  background: url('/images/paper-grain.svg') repeat;
-}
-.venue-image-cursor {
-  display: none;
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--setting-ivory);
-  color: var(--setting-ink);
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  pointer-events: none;
-  z-index: 1200;
-  opacity: 0;
-  transition: opacity var(--motion-touch);
-}
-.venue-image-cursor[data-visible] {
-  opacity: 1;
 }
 .venue-missing {
   min-height: 100svh;
@@ -100,17 +43,6 @@ body[data-site-mode='signin'] {
   position: absolute;
   top: 24px;
   left: 32px;
-}
-.missing-table {
-  display: grid;
-  justify-items: center;
-}
-.missing-table .closing-table {
-  margin: 0;
-}
-.missing-table > svg:last-child {
-  margin-top: -28px;
-  color: #59664c;
 }
 .venue-site p,
 .venue-auth p {
@@ -158,11 +90,6 @@ body[data-site-mode='signin'] {
 .venue-site .venue-hero-veil {
   background: linear-gradient(180deg, #151b1529 8%, #151b15b8 30%, #151b15c2 100%);
   pointer-events: none;
-}
-@keyframes setting-light {
-  to {
-    transform: translateX(25%);
-  }
 }
 .venue-site .venue-hero-foot {
   left: 9%;
@@ -271,13 +198,6 @@ body[data-site-mode='signin'] {
 .venue-site .venue-contact .venue-subtle {
   color: #dce2d9;
 }
-.closing-table {
-  width: 220px;
-  height: 170px;
-  display: block;
-  margin: 64px auto 8px;
-  overflow: visible;
-}
 .venue-site .venue-contact dd,
 .venue-site .venue-contact dd span,
 .venue-site .venue-contact dt {
@@ -325,11 +245,6 @@ body[data-site-mode='signin'] {
 .venue-site .venue-lightbox-copy p {
   font-size: 16px;
 }
-@media (hover: hover) and (pointer: fine) {
-  .venue-image-cursor {
-    display: flex;
-  }
-}
 @media (max-width: 1023px) {
   .venue-site,
   .venue-auth {
@@ -372,9 +287,6 @@ body[data-site-mode='signin'] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .venue-image-cursor {
-    display: none !important;
-  }
   .venue-site .thread-draw {
     stroke-dashoffset: 0;
   }
@@ -383,25 +295,83 @@ body[data-site-mode='signin'] {
   }
 }
 /* The restored photographic scenes retain readable current captions and controls. */
-.venue-site .venue-hero-foot,.venue-site .venue-hero-foot a{font-size:13px;line-height:1.6;color:#fff;}
-.venue-site .venue-hero-foot small{font-size:12px;opacity:1;color:#fff;}
-.venue-site .hero-plan{margin-top:26px;}
-.venue-site .venue-hero h1{font-size:clamp(56px,7.3vw,140px);line-height:.92;}
-.venue-site .occasion-card-detail{max-width:34ch;font-size:16px;line-height:1.6;}
-.venue-site .venue-gallery-stage.is-pinned{display:block;height:100svh;overflow:hidden;}
-.venue-site .venue-gallery-stage.is-pinned .venue-slide{position:absolute;inset:0;height:auto;min-height:0;}
-.venue-site .venue-gallery-intro{padding:130px var(--venue-gutter) 75px;}
-.venue-site .venue-slide-copy{align-items:flex-end;}
-.venue-site .venue-slide-meta{flex-shrink:0;}
-.venue-site .venue-journal-frame{overflow:clip;}
-.venue-site .venue-hero-light{visibility:hidden;}
-@media(max-width:767px){
- .venue-site .venue-hero-copy{left:var(--venue-gutter);right:var(--venue-gutter);bottom:230px;}
- .venue-site .venue-hero h1{font-size:clamp(52px,12vw,76px);}
- .venue-site .venue-hero-foot{bottom:30px;gap:16px;}
- .venue-site .venue-slide-copy{display:block;bottom:36px;}
- .venue-site .occasion-card-detail{max-width:38ch;font-size:14px;margin-top:14px;}
- .venue-site .venue-slide-meta{margin-top:18px;}
- .venue-site .venue-gallery-intro{padding-top:100px;}
+.venue-site .venue-hero-foot,
+.venue-site .venue-hero-foot a {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #fff;
 }
-@media(prefers-reduced-motion:reduce){.venue-site .venue-hero-parallax{clip-path:none;}}
+.venue-site .venue-hero-foot small {
+  font-size: 12px;
+  opacity: 1;
+  color: #fff;
+}
+.venue-site .hero-plan {
+  margin-top: 26px;
+}
+.venue-site .venue-hero h1 {
+  font-size: clamp(56px, 7.3vw, 140px);
+  line-height: 0.92;
+}
+.venue-site .occasion-card-detail {
+  max-width: 34ch;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.venue-site .venue-gallery-stage.is-pinned {
+  display: block;
+  height: 100svh;
+  overflow: hidden;
+}
+.venue-site .venue-gallery-stage.is-pinned .venue-slide {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+}
+.venue-site .venue-gallery-intro {
+  padding: 130px var(--venue-gutter) 75px;
+}
+.venue-site .venue-slide-copy {
+  align-items: flex-end;
+}
+.venue-site .venue-slide-meta {
+  flex-shrink: 0;
+}
+.venue-site .venue-journal-frame {
+  overflow: clip;
+}
+@media (max-width: 767px) {
+  .venue-site .venue-hero-copy {
+    left: var(--venue-gutter);
+    right: var(--venue-gutter);
+    bottom: 230px;
+  }
+  .venue-site .venue-hero h1 {
+    font-size: clamp(52px, 12vw, 76px);
+  }
+  .venue-site .venue-hero-foot {
+    bottom: 30px;
+    gap: 16px;
+  }
+  .venue-site .venue-slide-copy {
+    display: block;
+    bottom: 36px;
+  }
+  .venue-site .occasion-card-detail {
+    max-width: 38ch;
+    font-size: 14px;
+    margin-top: 14px;
+  }
+  .venue-site .venue-slide-meta {
+    margin-top: 18px;
+  }
+  .venue-site .venue-gallery-intro {
+    padding-top: 100px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .venue-site .venue-hero-parallax {
+    clip-path: none;
+  }
+}

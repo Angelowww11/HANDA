@@ -55,3 +55,14 @@ Validation: TypeScript passes. Desktop and phone checks pass for hidden initial 
 
 Latest user refinement: replace curved curtain reveals throughout the public website with rectangular photograph movement and crossfades. Keep the loading line and the protected Studio appearance.
 
+
+## Stage 3 — photographic transitions and decoration removal
+
+Removed the illustrated public hall, plate and cutlery, loader chairs, artificial spotlight, grain, and floating cursor. Removed their unused components and styles. Preserved the gallery controls, planning links, and missing-page return action.
+
+The latest user refinement replaces the restored curved reveals. Photographs now enter in rectangular frames with small horizontal movement and restrained camera movement. Occasion photographs crossfade over a complete backing photograph. Paragraphs reveal by opacity and a short local movement. The intro keeps its drawn line and loading rail, then crossfades into the matching hero. The menu uses opacity and short label movement. Removed the unused public drape helper; the Studio geometry remains identical to the functional base.
+
+Validation: production build and 60 unit tests pass. Inspected the phone photograph and copy at rest. The copy remains complete, with no curved clipping. The six-stage path passes direct-progress, reversal, threshold, and reduced-motion checks. The full production-browser audit runs in stage 4. Stage 2 commit: 4cf79cf.
+
+Reference review: opened Capezzone, Simply Works, and Prime again. Inspected the rendered Capezzone venue introduction. Use its photographic framing and editorial spacing as inspiration. Do not claim unseen reference motion. Keep Alberto’s own content, typography, photographs, and logo.
+

@@ -18,11 +18,8 @@ import { ExperienceScene } from './ExperienceScene';
 import { ProcessSteps } from '../sections/ProcessSteps';
 import { restoredPosition } from '../services/routeHistory';
 import { useGalleryStrip } from '../sections/useGalleryStrip';
-import { ClosingTable } from '../sections/ClosingTable';
-import { HallDressing } from '../sections/HallDressing';
 import { slideChange } from '../services/motion';
 import { prepareCarry } from '../transitions/carryFrame';
-import { ImageCursor } from '../sections/ImageCursor';
 
 const occasions = [
   {
@@ -237,8 +234,12 @@ export function VenueWebsite({
       }}
     >
       <div className="venue-paper-surface" aria-hidden="true" />
-      <ImageCursor host={root} />
-      <a className="venue-skip" href="#venue" onClick={() => document.getElementById('venue')?.focus({ preventScroll: true })}>
+
+      <a
+        className="venue-skip"
+        href="#venue"
+        onClick={() => document.getElementById('venue')?.focus({ preventScroll: true })}
+      >
         Skip to venue information
       </a>
       <header
@@ -380,7 +381,6 @@ export function VenueWebsite({
                 height={810}
               />
             </div>
-            <div className="venue-hero-light" aria-hidden="true" />
             <div className="venue-hero-veil" />
           </div>
           <div className="venue-hero-copy">
@@ -639,7 +639,6 @@ export function VenueWebsite({
         <ProcessSteps ready={ready} />
 
         <ExperienceScene reduced={reduced} />
-        <HallDressing ready={ready} />
 
         <section className="venue-statement" aria-label="Our invitation">
           <div className="venue-statement-photo">
@@ -779,7 +778,7 @@ export function VenueWebsite({
               <ArrowUpRight size={16} />
             </a>
           </div>
-          <ClosingTable />
+
           <div className="venue-contact-grid">
             <div>
               <p className="venue-contact-intro">

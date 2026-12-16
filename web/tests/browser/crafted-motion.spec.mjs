@@ -13,12 +13,12 @@ const ready = async (page) => {
 };
 
 for (const width of [390, 1440]) {
-  test(`the six drawn process icons and numerals follow scroll in both directions at ${width}px`, async ({
+  test(`the six process numerals follow scroll in both directions at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
     await ready(page);
-    await expect(page.locator('.process-icon')).toHaveCount(6);
+    await expect(page.locator('.process-icon')).toHaveCount(0);
     await expect(page.locator('.process-path')).toHaveCount(1);
     await expect(page.locator('.venue-large-number')).toHaveText([
       '01',
@@ -34,7 +34,7 @@ for (const width of [390, 1440]) {
       const top = scrollY + (pinned ? el.parentElement : el).getBoundingClientRect().top;
       return pinned
         ? { start: top, end: top + innerHeight * 1.5 }
-        : { start: top - innerHeight * 0.8, end: top + el.clientHeight - innerHeight * 0.7 };
+        : { start: top - innerHeight * 0.72, end: top + el.clientHeight - innerHeight * 0.68 };
     });
     for (const fraction of [0.2, 0.8, 0.2]) {
       await page.evaluate(

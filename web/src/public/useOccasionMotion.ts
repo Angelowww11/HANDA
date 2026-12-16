@@ -66,20 +66,18 @@ export function setupOccasionMotion(host: HTMLElement) {
     const start = index - 1 + hold;
     const duration = travel;
     const ease = 'sine.inOut';
-    const interior = slide.querySelector('.venue-slide-interior');
-    // The cropped window moves up while its contents move down by the exact same
-    // distance. This uncovers a stationary scene without dragging the typography.
-    gallery.fromTo(slide, { yPercent: 100 }, { yPercent: 0, duration, ease }, start);
-    gallery.fromTo(interior, { yPercent: -100 }, { yPercent: 0, duration, ease }, start);
+
+    // Blend the incoming scene over the complete outgoing scene. Copy never travels.
+    gallery.fromTo(slide, { opacity: 0 }, { opacity: 1, duration, ease }, start);
     gallery.fromTo(
       slide.querySelector('.venue-slide-media'),
-      { yPercent: 2, scale: 1.05 },
-      { yPercent: 0, scale: 1, duration, ease },
+      { xPercent: 3, scale: 1.06 },
+      { xPercent: 0, scale: 1, duration, ease },
       start,
     );
     gallery.to(
       slides[index - 1].querySelector('.venue-slide-media'),
-      { yPercent: -2, scale: 1.05, duration, ease },
+      { scale: 1.025, duration, ease },
       start,
     );
   });

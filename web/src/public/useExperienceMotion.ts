@@ -47,8 +47,8 @@ export function useExperienceMotion(
       entrance
         .fromTo(
           select('.venue-experience-images'),
-          { clipPath: 'inset(0% 50% 0% 50%)' },
-          { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.45, ease: 'expo.inOut' },
+          { opacity: 0, scale: 1.035 },
+          { opacity: 1, scale: 1, duration: 0.85, ease: 'power2.out' },
           0,
         )
         .fromTo(

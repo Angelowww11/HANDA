@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 for (const width of [390, 1440]) {
-  test(`the introduction reveals its photographs once and keeps its copy legible at ${width}px`, async ({
+  test(`the introduction reveals its rectangular photographs reversibly and keeps its copy legible at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
@@ -13,10 +13,14 @@ for (const width of [390, 1440]) {
     ]);
     for (const selector of ['.venue-portrait', '.venue-detail']) {
       const image = page.locator(`${selector} .event-photo`);
-      await image.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => image.evaluate((el) => getComputedStyle(el).clipPath))
-        .toMatch(/^inset\(0/);
+      await image.evaluate((el) =>
+        scrollTo({
+          top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.25,
+          behavior: 'instant',
+        }),
+      );
+      await expect(image).toHaveCSS('clip-path', 'none');
+      await expect.poll(() => image.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
       await expect
         .poll(() => image.locator('img').evaluate((img) => img.complete && img.naturalWidth > 0))
         .toBe(true);

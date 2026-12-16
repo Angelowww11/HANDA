@@ -29,7 +29,9 @@ test('the initial document keeps only the logo and rail before the loading text 
   }
 });
 
-test('the loading copy starts masked and rises through visible GSAP frames', async ({ page }) => {
+test('the loading copy starts masked and rises through visible animation frames', async ({
+  page,
+}) => {
   let release;
   const held = new Promise((resolve) => (release = resolve));
   await page.route('**/images/wedding-*.webp', async (route) => {
@@ -57,7 +59,7 @@ test('the loading copy starts masked and rises through visible GSAP frames', asy
       .poll(() =>
         page.evaluate(() =>
           window.loadingCopyFrames.some(
-            (frame) => frame.opacity > 0 && frame.opacity < 0.99 && frame.y > 0,
+            (frame) => frame.opacity > 0 && frame.opacity < 0.99 && Math.abs(frame.y) > 0,
           ),
         ),
       )
@@ -71,7 +73,7 @@ test('the loading copy starts masked and rises through visible GSAP frames', asy
       )
       .toBe(1);
     const frames = await page.evaluate(() => window.loadingCopyFrames);
-    expect(frames.some((frame) => frame.opacity === 0 && frame.y > 0)).toBe(true);
+    expect(frames.some((frame) => frame.opacity === 0 && Math.abs(frame.y) > 0)).toBe(true);
     expect(frames.some((frame) => frame.opacity === 1 && Math.abs(frame.y) < 0.1)).toBe(true);
     release();
     await page.getByRole('button', { name: 'Skip introduction', exact: true }).click();

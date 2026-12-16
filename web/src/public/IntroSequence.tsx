@@ -55,15 +55,6 @@ export function IntroSequence({
       duration: 2400,
       easing: motionEase.move,
     });
-    const leaves = [...host.querySelectorAll<HTMLElement>('.venue-intro-leaf')];
-    const leafPrelude = leaves.map((leaf, index) =>
-      animate(
-        leaf,
-        [{ transform: 'translateX(0)' }, { transform: `translateX(${index ? 4 : -4}%)` }],
-        { duration: 2600, easing: motionEase.out },
-      ),
-    );
-
     const exposure = animate(photo, [{ opacity: 0 }, { opacity: 0.3 }], {
       duration: 2100,
       easing: motionEase.move,
@@ -110,15 +101,7 @@ export function IntroSequence({
       if (!alive) return;
       host.dataset.phase = 'handover';
       onReveal();
-      const duration = skipped ? 750 : 1250;
-      leaves.forEach((leaf, index) => {
-        const from = getComputedStyle(leaf).transform;
-        leafPrelude[index].cancel();
-        animate(leaf, [{ transform: from }, { transform: `translateX(${index ? 102 : -102}%)` }], {
-          duration: duration * 0.9,
-          easing: motionEase.move,
-        });
-      });
+      const duration = skipped ? 500 : 1050;
       animate(thread, [{ opacity: 0.7 }, { opacity: 0 }], {
         duration: duration * 0.48,
         easing: motionEase.out,
@@ -173,7 +156,7 @@ export function IntroSequence({
       }
       void completion.finished.then(
         () => {
-          if (alive) hold = setTimeout(reveal, 170);
+          if (alive) hold = setTimeout(reveal, skipped ? 0 : 170);
         },
         () => {},
       );
@@ -188,6 +171,9 @@ export function IntroSequence({
     skip.current = () => {
       skipped = true;
       assetsReady = true;
+      animations.forEach((animation) => {
+        if (animation.playState === 'running') animation.playbackRate = 4;
+      });
       finish();
     };
     const assetDeadline = setTimeout(() => {
@@ -235,8 +221,6 @@ export function IntroSequence({
           fetchPriority="high"
         />
       </div>
-      <div className="venue-intro-leaf venue-intro-leaf--left" aria-hidden="true" />
-      <div className="venue-intro-leaf venue-intro-leaf--right" aria-hidden="true" />
       <svg
         className="venue-intro-thread"
         viewBox="0 0 1200 900"
