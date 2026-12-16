@@ -42,6 +42,7 @@ import { localRepository } from './services/repository';
 import { clearReferencePhotos } from './services/referencePhotos';
 import { slideChange } from './services/motion';
 import { navigationDirection, restorePagePosition } from './services/routeHistory';
+import { exitRoom, finishRoomArrival } from './transitions/roomDeparture';
 import { useWorkspaceMotion } from './components/useWorkspaceMotion';
 import { demoAuth, sessionSnapshot, type DemoSession } from './services/auth';
 import { dateLabel, statusLabel } from './domain/engine';
@@ -124,6 +125,8 @@ function Workspace() {
   const mainRef = useRef<HTMLElement>(null);
   useWorkspaceMotion(mainRef, view);
   const requestedView = useRef(view);
+  const currentView = useRef(view);
+  currentView.current = view;
   const pendingNavigation = useRef<{ id?: string; role?: 'owner' | 'customer' }>({});
   const sidebarRef = useRef<HTMLElement>(null);
   const navigationRef = useRef<HTMLElement>(null);
@@ -203,6 +206,12 @@ function Workspace() {
   function navigate(next: View, id?: string, role?: 'owner' | 'customer', push = true) {
     setMobileOpen(false);
     if (next === requestedView.current && !id && !role) return;
+    if (currentView.current === 'studio' && next === 'studio' && !id && !role) {
+      requestedView.current = next;
+      finishRoomArrival();
+      if (push && location.hash !== '#studio') history.pushState(null, '', '#studio');
+      return;
+    }
     const order = [...views];
     const direction =
       order.indexOf(next) < order.indexOf(requestedView.current) ? 'back' : 'forward';
@@ -216,6 +225,8 @@ function Workspace() {
             : next === 'analytics'
               ? 'dissolve'
               : 'gallery';
+    const leavingRoom = currentView.current === 'studio' && next !== 'studio';
+    if (currentView.current === 'studio' && next === 'studio') finishRoomArrival();
     requestedView.current = next;
     if (id) pendingNavigation.current.id = id;
     if (role) pendingNavigation.current.role = role;
@@ -236,12 +247,15 @@ function Workspace() {
         kind: 'page',
         direction: push ? direction : navigationDirection(),
         effect,
-        ready:
+        duration: leavingRoom ? 180 : undefined,
+        ready: Promise.all([
+          leavingRoom ? exitRoom() : undefined,
           next === 'studio'
             ? preloadFloorPlanner()
             : next === 'analytics'
               ? loadAnalytics()
               : undefined,
+        ]),
         afterUpdate: () => {
           window.scrollTo({ top: 0, behavior: 'instant' });
           mainRef.current?.focus({ preventScroll: true });

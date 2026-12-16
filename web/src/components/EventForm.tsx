@@ -203,6 +203,7 @@ export function EventForm({
     }
     return slideChange(apply, {
       target: '.wizard-fields',
+      spatial:true,
       effect: (['invitation', 'gallery', 'unfold', 'folio', 'dissolve', 'gallery'] as const)[next],
       direction: next < step ? 'back' : 'forward',
       afterUpdate: () => {

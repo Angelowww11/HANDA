@@ -13,6 +13,8 @@ export type SlideOptions = {
   ready?: Promise<unknown>;
   afterUpdate?: () => void;
   destinationImage?: () => HTMLImageElement | null;
+  duration?: number;
+  spatial?: boolean;
 };
 
 let sequence = 0;
@@ -38,7 +40,9 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   const root = document.documentElement;
   const reduced = motionReduced();
   const kind = options.kind ?? 'panel';
-  const duration = reduced ? motionDuration.reduced : kind === 'page' ? 500 : 300;
+  const duration = reduced
+    ? motionDuration.reduced
+    : (options.duration ?? (kind === 'page' ? 500 : 300));
   const animations: Animation[] = [];
   const marked = new Set<HTMLElement>([before]);
   const names = new Map<HTMLElement, string>();
@@ -168,7 +172,19 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     if (photograph) carried = fallbackCarry(photograph);
     before.dataset.motionPhase = 'out';
     // Keep the previous surface visible throughout preparation and interruption.
-    await animate(before, [{ opacity: 1 }, { opacity: 0.35 }], duration * 0.375);
+    await animate(
+      before,
+      options.spatial && !reduced
+        ? [
+            { opacity: 1, transform: 'translateX(0)' },
+            {
+              opacity: 0.35,
+              transform: `translateX(${options.direction === 'back' ? 24 : -24}px)`,
+            },
+          ]
+        : [{ opacity: 1 }, { opacity: 0.35 }],
+      duration * 0.375,
+    );
     if (finished || ticket !== sequence) return;
     commit();
     const after = document.querySelector<HTMLElement>(selector);
@@ -181,12 +197,20 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     animations.forEach((animation) => animation.cancel());
     await animate(
       after,
-      reduced || kind === 'panel'
-        ? [{ opacity: 0.35 }, { opacity: 1 }]
-        : [
-            { opacity: 0.35, transform: 'translateY(24px)' },
-            { opacity: 1, transform: 'translateY(0)' },
-          ],
+      options.spatial && !reduced
+        ? [
+            {
+              opacity: 0.35,
+              transform: `translateX(${options.direction === 'back' ? -24 : 24}px)`,
+            },
+            { opacity: 1, transform: 'translateX(0)' },
+          ]
+        : reduced || kind === 'panel'
+          ? [{ opacity: 0.35 }, { opacity: 1 }]
+          : [
+              { opacity: 0.35, transform: 'translateY(24px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
       duration * 0.625,
     );
   } finally {

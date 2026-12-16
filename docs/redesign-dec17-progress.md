@@ -26,7 +26,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] 2. Add carried photographs, preload, fallback, history, and focus restoration.
 - [x] 3. Add scroll-linked process steps, six icons, direct links, and lining numerals.
 - [x] 4. Refine the header, hero, occasions, gallery, closing section, footer, and loader.
-- [ ] 5. Add the room-to-plan entrance and repeat-visit behavior.
+- [x] 5. Add the room-to-plan entrance and repeat-visit behavior.
 - [ ] 6. Complete editor scrolling, context menu, chairs, numbers, keyboard tools, history, and autosave.
 - [ ] 7. Add server validation, private storage, login, staff review, and server tests.
 - [ ] A. Add the layered hall scene and capture instructions.
@@ -82,3 +82,18 @@ Routine browser runs save temporary captures under the ignored QA directory. Ear
 
 Backend setup evidence: Firebase web app `1:234446486326:web:302669c9f576825d1b9197` exists in project `handa-bd618`.
 No server integration or production backend completion claim applies yet.
+
+Stage 5 checks: nine browser checks pass. The production build passes.
+The room entrance uses the existing occasion picture, a 35-degree photograph tilt, measured SVG walls, and saved Konva items.
+Saved items settle from the centre outward within a 500ms group window. The toolbar and inspector arrive after the room drawing.
+The editor keeps the same canvas node between studio tabs. Its measured frame does not change during the entrance.
+A click or key completes the entrance in 300ms. Repeat visits use a short fade. Reduced motion uses a 150ms fade.
+The reverse room transition lasts 700ms. A shorter page fade keeps route departure below one second.
+A bounded image decode prepares the photograph. A failed photograph releases the measured editor.
+The regression checks retain fractional-width stability, measurements, layer order, chair colors, duplication, save, and reload.
+Event steps now use the requested 24px panel movement. Frequent catalog changes keep their short stationary fade.
+
+Stage 6 remains open. It includes context-menu scroll locking, wheel panning and zoom, long-press access, chair steppers and animation,
+number swapping and renumbering, item locks, multi-selection, alignment guides, keyboard tools, 50-step history, autosave,
+the three-column editor, and mobile sheets. Preserve the existing planner controls throughout these changes.
+Keep older layouts and document snapshots recoverable. Keep every physical footprint conservative when chair counts decrease.

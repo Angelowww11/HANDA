@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import type { RoomArrivalHandle } from '../transitions/roomDeparture';
 import {
   Plus,
   Minus,
@@ -54,6 +55,8 @@ type Props = {
   onUpdate: (e: EventRecord, message: string) => void;
   onQuote: () => void;
   notify: (s: string) => void;
+  active?: boolean;
+  arrivalController?: RefObject<RoomArrivalHandle | null>;
 };
 function NumberEdit({
   label,
@@ -98,6 +101,8 @@ export default function FloorPlanner({
   onUpdate,
   onQuote,
   notify,
+  active = true,
+  arrivalController,
 }: Props) {
   const [past, setPast] = useState<Placement[][]>([]),
     [placements, setPlacements] = useState(() => withTableNumbers(event.placements)),
@@ -438,6 +443,8 @@ export default function FloorPlanner({
               </div>
             )}
             <RoomCanvas
+              active={active}
+              arrivalController={arrivalController}
               event={event}
               placements={placements}
               selected={selected}

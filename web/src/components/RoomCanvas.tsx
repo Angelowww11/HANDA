@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import gsap from 'gsap';
+import { RoomArrival, type RoomArrivalHandle } from '../transitions/RoomArrival';
 import { createPortal } from 'react-dom';
 import Konva from 'konva';
 import { Stage, Layer, Rect, Circle, Group, Text, Line, Shape, Transformer } from 'react-konva';
@@ -42,6 +44,8 @@ type Props = {
   tool: PlanTool;
   locked: boolean;
   fitKey: number;
+  active?: boolean;
+  arrivalController?: RefObject<RoomArrivalHandle | null>;
 };
 export function RoomCanvas({
   event,
@@ -62,6 +66,8 @@ export function RoomCanvas({
   tool,
   locked,
   fitKey,
+  active = false,
+  arrivalController,
 }: Props) {
   const frame = useRef<HTMLDivElement>(null),
     wrap = useRef<HTMLDivElement>(null),
@@ -74,6 +80,73 @@ export function RoomCanvas({
   const [measureHover, setMeasureHover] = useState<Point | null>(null);
   const measureStart = useRef<{ point: Point; x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const arriving = useRef(
+    new Map<
+      Konva.Node,
+      { x: number; y: number; scaleX: number; scaleY: number; opacity: number }
+    >(),
+  );
+  const objectTweens = useRef<gsap.core.Tween[]>([]);
+  const finishObjects = () => {
+    objectTweens.current.forEach((tween) => tween.kill());
+    objectTweens.current = [];
+    arriving.current.forEach((attributes, node) => {
+      if (node.getStage()) node.setAttrs(attributes);
+    });
+    arriving.current.clear();
+    stage.current?.batchDraw();
+  };
+  const objectPhase = (phase: 'prepare' | 'settle' | 'finish') => {
+    if (phase === 'finish') {
+      finishObjects();
+      return;
+    }
+    if (phase === 'prepare') {
+      finishObjects();
+      stage.current
+        ?.find((node: Konva.Node) => !!node.getAttr('placementId'))
+        .forEach((node: Konva.Node) => {
+          arriving.current.set(node, {
+            x: node.x(),
+            y: node.y(),
+            scaleX: node.scaleX(),
+            scaleY: node.scaleY(),
+            opacity: node.opacity(),
+          });
+          node.setAttrs({ y: node.y() - 16, scaleX: 1.03, scaleY: 1.03, opacity: 0 });
+        });
+      stage.current?.batchDraw();
+      return;
+    }
+    const ordered = [...arriving.current].sort(
+      (a, b) =>
+        Math.hypot(a[1].x - sw / 2, a[1].y - sh / 2) - Math.hypot(b[1].x - sw / 2, b[1].y - sh / 2),
+    );
+    ordered.forEach(([node, target], index) => {
+      const value = { progress: 0 };
+      objectTweens.current.push(
+        gsap.to(value, {
+          progress: 1,
+          duration: 0.3,
+          delay: index * Math.min(0.03, 0.2 / Math.max(1, ordered.length - 1)),
+          ease: 'power3.out',
+          onUpdate: () => {
+            if (!node.getStage()) return;
+            const p = value.progress;
+            node.setAttrs({
+              x: target.x,
+              y: target.y - 16 * (1 - p),
+              scaleX: target.scaleX * (1 + 0.03 * (1 - p)),
+              scaleY: target.scaleY * (1 + 0.03 * (1 - p)),
+              opacity: target.opacity * p,
+            });
+            stage.current?.batchDraw();
+          },
+        }),
+      );
+    });
+  };
+  useEffect(() => () => finishObjects(), []);
   useLayoutEffect(() => {
     if (!menu) return;
     const position = () => {
@@ -551,6 +624,20 @@ export function RoomCanvas({
               )}
             </Layer>
           </Stage>
+        )}
+        {(active || arrivalController) && (
+          <RoomArrival
+            event={event}
+            active={active}
+            ready={width > 0}
+            width={sw}
+            height={sh}
+            ox={ox}
+            oy={oy}
+            scale={scale}
+            controller={arrivalController}
+            onObjects={objectPhase}
+          />
         )}
         {menu &&
           menuPlacement &&

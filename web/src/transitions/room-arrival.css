@@ -1,0 +1,84 @@
+.room-canvas-frame {
+  position: relative;
+}
+.room-arrival {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  z-index: 5;
+  pointer-events: none;
+  background: transparent;
+}
+.room-arrival:is([data-arrival-state='idle'], [data-arrival-state='ready']) {
+  visibility: hidden;
+}
+.room-arrival-paper,
+.room-arrival-photo,
+.room-arrival-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.room-arrival-paper {
+  background: #f4f1e8;
+}
+.room-arrival-photo {
+  transform-origin: 50% 85%;
+  backface-visibility: hidden;
+}
+.room-arrival-photo .event-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.room-arrival-photo .event-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.6) saturate(0.65);
+}
+.room-arrival-copy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #f4f1e8;
+}
+.room-arrival-copy > span {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+.room-arrival-copy p {
+  font:
+    300 clamp(36px, 4vw, 72px)/0.95 'Cormorant Garamond',
+    serif;
+  margin: 24px 0;
+}
+.room-arrival-copy small {
+  font-size: 12px;
+}
+.room-arrival-lines {
+  stroke: #68775b;
+  stroke-width: 1.8;
+}
+.room-arrival-skip {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  padding: 10px 14px;
+  background: #f4f1e8;
+  color: #232520;
+  border: 1px solid #9aa57e;
+  border-radius: 30px;
+  pointer-events: auto;
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-arrival-photo {
+    transform: none !important;
+  }
+}

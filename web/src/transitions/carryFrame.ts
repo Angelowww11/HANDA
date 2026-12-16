@@ -15,7 +15,7 @@ export function takeCarriedImage() {
 }
 export function incomingImage(host: Element) {
   return host.querySelector<HTMLImageElement>(
-    '.venue-auth-image img, .create-photo-strip [aria-pressed="true"] img, .hero-photo img, .venue-hero-image img, .venue-lightbox-image img',
+    '.venue-auth-image img, .create-photo-strip [aria-pressed="true"] img, .room-arrival-photo img, .hero-photo img, .venue-hero-image img, .venue-lightbox-image img',
   );
 }
 
