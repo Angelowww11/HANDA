@@ -24,7 +24,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] Start the site. Record the three baseline widths before changing application code.
 - [x] 1. Define motion tokens. Remove the route cover, geometry, CSS, and timers.
 - [x] 2. Add carried photographs, preload, fallback, history, and focus restoration.
-- [ ] 3. Add scroll-linked process steps, six icons, direct links, and lining numerals.
+- [x] 3. Add scroll-linked process steps, six icons, direct links, and lining numerals.
 - [ ] 4. Refine the header, hero, occasions, gallery, closing section, footer, and loader.
 - [ ] 5. Add the room-to-plan entrance and repeat-visit behavior.
 - [ ] 6. Complete editor scrolling, context menu, chairs, numbers, keyboard tools, history, and autosave.
@@ -60,3 +60,8 @@ Stage 2 checks: five browser checks pass. They cover the selected photograph, oc
 The production build passes. The shared-frame capture shows the selected debut photograph during travel.
 Firebase project creation: Google Cloud project `handa-albertos-2026` exists. Adding Firebase returns PERMISSION_DENIED despite the required IAM permissions.
 The user received the account terms step. No paid plan has been enabled.
+
+Stage 3 checks: four browser checks pass. All three widths use lining figures and at least 24px of numeral clearance.
+Desktop uses a 150% scroll pin. Mobile uses a vertical path without a pin. Reduced motion removes the pin.
+The keyboard step link opens Inspiration directly. The production build passes.
+The user selected Firebase project `handa-bd618`. Use that project for all backend setup.

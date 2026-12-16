@@ -15,6 +15,7 @@ import { useVenueMotion } from './useVenueMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
 import { useMotionPreference } from '../services/motionPreference';
 import { ExperienceScene } from './ExperienceScene';
+import { ProcessSteps } from '../sections/ProcessSteps';
 import { restoredPosition } from '../services/routeHistory';
 
 const occasions = [
@@ -593,56 +594,7 @@ export function VenueWebsite({
           </div>
         </section>
 
-        <section className="venue-details" aria-labelledby="venue-details-title">
-          <div className="venue-section-top">
-            <span className="venue-kicker" id="venue-details-title">
-              A LITTLE MORE POSSIBILITY
-            </span>
-            <p>
-              Your celebration begins with a clear plan.
-              <br />
-              Shape the details at your own pace.
-            </p>
-          </div>
-          <div className="venue-detail-columns">
-            {[
-              [
-                '01',
-                'YOUR OCCASION',
-                'Choose your occasion, date, guest count, and optional starting package.',
-              ],
-              [
-                '02',
-                'YOUR STYLE',
-                'Choose a theme and the colours you want to bring into the room.',
-              ],
-              ['03', 'YOUR VENUE', 'Tell us how you would like to use the venue.'],
-              [
-                '04',
-                'YOUR INSPIRATION',
-                'Share the ideas and references that capture your celebration.',
-              ],
-              ['05', 'YOUR CONTACT', 'Add the contact details for your event.'],
-              [
-                '06',
-                'YOUR REVIEW',
-                'Review the details together before you submit your event brief.',
-              ],
-            ].map(([number, title, copy]) => (
-              <div key={number}>
-                <div className="process-number-wrap">
-                  <span className="venue-large-number">
-                    <span className="process-number-ink">{number}</span>
-                  </span>
-                </div>
-                <h3>
-                  <span className="process-title-ink">{title}</span>
-                </h3>
-                <p>{copy}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+        <ProcessSteps ready={ready} />
 
         <ExperienceScene reduced={reduced} />
 

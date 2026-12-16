@@ -30,30 +30,6 @@ export function setupEditorialMotion(host: HTMLElement) {
       ),
     );
 
-  const chapters = host.querySelector('.venue-detail-columns');
-  if (chapters)
-    gsap.fromTo(
-      chapters,
-      { '--chapter-rule': 0 },
-      {
-        '--chapter-rule': 1,
-        ease: 'none',
-        scrollTrigger: { trigger: chapters, start: 'top 94%', end: 'top 70%', scrub: 0.45 },
-      },
-    );
-  query('.venue-detail-columns > div').forEach((card) => {
-    gsap.fromTo(
-      card.querySelector('.process-number-ink'),
-      { opacity: 0.24 },
-      {
-        opacity: 1,
-        duration: 0.45,
-        ease: 'power2.out',
-        scrollTrigger: replay(card),
-      },
-    );
-  });
-
   const statement = host.querySelector('.venue-statement');
   if (statement) {
     query('.invitation-line > span').forEach((line, i) => {

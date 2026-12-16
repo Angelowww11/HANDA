@@ -77,10 +77,14 @@ export function EventForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [invalidField, setInvalidField] = useState('');
-  const [step, setStep] = useState(0);
-  const [furthestStep, setFurthestStep] = useState(0);
+  const [step, setStep] = useState(() => {
+    if (!isNew || variant !== 'page') return 0;
+    try {return Math.max(0,Math.min(5,Number(sessionStorage.getItem('handa.brief-step-intent')) || 0));}
+    catch {return 0;}
+  });
+  const [furthestStep, setFurthestStep] = useState(step);
   const formRef = useRef<HTMLFormElement>(null);
-  const requestedStep = useRef(0);
+  const requestedStep = useRef(step);
   const wizard = variant === 'page';
   useEffect(() => {
     if (wizard) document.title = `Step ${step + 1} of 6: ${steps[step]} · Alberto’s event planner`;
