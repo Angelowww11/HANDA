@@ -1,4 +1,5 @@
 /* A flat, pointer-anchored editing sheet with its own visible scrollport. */
+.room-canvas { overscroll-behavior: contain; overflow: hidden; }
 .canvas-context-menu {
   width: min(304px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);

@@ -17,6 +17,7 @@ import { modelSize, normalizeAngle, roomZones, snapValue } from '../domain/geome
 import { paintFurniture } from './furniture-art';
 import { TablePlacementControls } from './TablePlacementControls';
 import './planner-editing.css';
+import { lockEditorScroll } from '../services/lockEditorScroll';
 import type { EventRecord, Placement } from '../domain/types';
 export type PlanTool = 'move' | 'measure' | 'pan';
 export type DisplayUnit = 'm' | 'ft';
@@ -36,6 +37,7 @@ type Props = {
   onArrange?: (id: string, direction: 'front' | 'back' | 'forward' | 'backward') => void;
   onEditChairColors?: () => void;
   zoom: number;
+  onZoom?: (zoom: number) => void;
   grid: number;
   snap: boolean;
   showGrid: boolean;
@@ -58,6 +60,7 @@ export function RoomCanvas({
   onArrange,
   onEditChairColors,
   zoom,
+  onZoom,
   grid,
   snap,
   showGrid,
@@ -78,6 +81,13 @@ export function RoomCanvas({
     [points, setPoints] = useState<Point[]>([]);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [measureHover, setMeasureHover] = useState<Point | null>(null);
+  const [camera, setCamera] = useState<Point>({ x: 0, y: 0 });
+  const longPress = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
+  const cancelLongPress = () => {
+    if (longPress.current) clearTimeout(longPress.current.timer);
+    longPress.current = null;
+  };
+  useEffect(() => cancelLongPress, []);
   const measureStart = useRef<{ point: Point; x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const arriving = useRef(
@@ -198,6 +208,7 @@ export function RoomCanvas({
   }, []);
   useEffect(() => {
     if (!menu) return;
+    const release = menuRef.current ? lockEditorScroll(menuRef.current) : () => {};
     const close = (e: PointerEvent) => {
       if (!menuRef.current?.contains(e.target as Node)) {
         const focused = document.activeElement;
@@ -206,12 +217,16 @@ export function RoomCanvas({
       }
     };
     const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenu(null);
+      if (e.key === 'Escape') {
+        setMenu(null);
+        wrap.current?.focus({ preventScroll: true });
+      }
     };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', escape);
     menuRef.current?.querySelector('button')?.focus({ preventScroll: true });
     return () => {
+      release();
       document.removeEventListener('pointerdown', close);
       document.removeEventListener('keydown', escape);
     };
@@ -223,6 +238,7 @@ export function RoomCanvas({
   };
   useEffect(() => {
     wrap.current?.scrollTo(0, 0);
+    setCamera({ x: 0, y: 0 });
   }, [fitKey, event.id]);
   useEffect(() => {
     setPoints([]);
@@ -239,6 +255,35 @@ export function RoomCanvas({
     sh = zoom <= 1 ? viewHeight : Math.max(viewHeight, event.height * scale + 2 * pad);
   const ox = (sw - event.width * scale) / 2,
     oy = (sh - event.height * scale) / 2;
+  useEffect(() => {
+    const host = wrap.current;
+    if (!host) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (menu) return;
+      const factor = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? viewHeight : 1;
+      if ((e.ctrlKey || e.metaKey) && onZoom) {
+        const next = Math.max(0.5, Math.min(3, zoom * Math.exp(-e.deltaY * factor * 0.005)));
+        const bounds = host.getBoundingClientRect();
+        const pointer = { x: e.clientX - bounds.left, y: e.clientY - bounds.top };
+        const nextScale = scale * next / zoom;
+        const nextWidth = next <= 1 ? canvasWidth : Math.max(canvasWidth, event.width * nextScale + 2 * pad);
+        const nextHeight = next <= 1 ? viewHeight : Math.max(viewHeight, event.height * nextScale + 2 * pad);
+        setCamera({
+          x: pointer.x - (nextWidth - event.width * nextScale) / 2 - (pointer.x - camera.x - ox) * next / zoom,
+          y: pointer.y - (nextHeight - event.height * nextScale) / 2 - (pointer.y - camera.y - oy) * next / zoom,
+        });
+        onZoom(next);
+      } else {
+        setCamera((p) => ({
+          x: Math.max(-sw, Math.min(canvasWidth, p.x - (e.shiftKey ? e.deltaY : e.deltaX) * factor)),
+          y: Math.max(-sh, Math.min(viewHeight, p.y - (e.shiftKey ? e.deltaX : e.deltaY) * factor)),
+        }));
+      }
+    };
+    host.addEventListener('wheel', wheel, { passive: false });
+    return () => host.removeEventListener('wheel', wheel);
+  }, [menu, zoom, onZoom, camera, scale, ox, oy, sw, sh, canvasWidth, viewHeight, event.width, event.height]);
   const target = advanced && tool === 'move' && !locked && selected;
   useLayoutEffect(() => {
     if (!tr.current) return;
@@ -249,7 +294,7 @@ export function RoomCanvas({
   const readPoint = () => {
     const p = stage.current?.getPointerPosition();
     if (!p) return null;
-    return { x: (p.x - ox) / scale, y: (p.y - oy) / scale };
+    return { x: (p.x - camera.x - ox) / scale, y: (p.y - camera.y - oy) / scale };
   };
   const onPress = (e: Konva.KonvaEventObject<PointerEvent>) => {
     if (e.evt.button !== 0) return;
@@ -267,8 +312,8 @@ export function RoomCanvas({
       pan.current = {
         x: e.evt.clientX,
         y: e.evt.clientY,
-        left: wrap.current.scrollLeft,
-        top: wrap.current.scrollTop,
+        left: camera.x,
+        top: camera.y,
       };
       (e.evt.target as Element)?.setPointerCapture?.(e.evt.pointerId);
       return;
@@ -332,6 +377,9 @@ export function RoomCanvas({
         role="region"
         aria-label="Measured room plan"
         tabIndex={0}
+        data-camera-x={camera.x}
+        data-camera-y={camera.y}
+        data-zoom={zoom}
       >
         {width > 0 && (
           <Stage
@@ -340,6 +388,7 @@ export function RoomCanvas({
             height={sh}
             onPointerDown={onPress}
             onPointerMove={(e) => {
+              if (longPress.current && Math.hypot(e.evt.clientX - longPress.current.x, e.evt.clientY - longPress.current.y) > 8) cancelLongPress();
               if (tool === 'measure' && points.length === 1) {
                 const p = readPoint();
                 if (p)
@@ -349,11 +398,11 @@ export function RoomCanvas({
                   });
               }
               if (pan.current && wrap.current) {
-                wrap.current.scrollLeft = pan.current.left + pan.current.x - e.evt.clientX;
-                wrap.current.scrollTop = pan.current.top + pan.current.y - e.evt.clientY;
+                setCamera({ x: pan.current.left + e.evt.clientX - pan.current.x, y: pan.current.top + e.evt.clientY - pan.current.y });
               }
             }}
             onPointerUp={(e) => {
+              cancelLongPress();
               const start = measureStart.current;
               if (
                 tool === 'measure' &&
@@ -375,6 +424,7 @@ export function RoomCanvas({
               pan.current = null;
             }}
             onPointerCancel={() => {
+              cancelLongPress();
               pan.current = null;
               measureStart.current = null;
               setMeasureHover(null);
@@ -384,7 +434,7 @@ export function RoomCanvas({
               if (e.target === stage.current || e.target.name() === 'room') setMenu(null);
             }}
           >
-            <Layer>
+            <Layer x={camera.x} y={camera.y}>
               <Rect
                 name="room"
                 x={ox}
@@ -473,6 +523,17 @@ export function RoomCanvas({
                     rotation={p.rotation}
                     draggable={!locked && tool === 'move'}
                     listening={tool === 'move'}
+                    onPointerDown={(e) => {
+                      if (e.evt.pointerType !== 'touch' || locked) return;
+                      cancelLongPress();
+                      const { clientX: x, clientY: y } = e.evt;
+                      longPress.current = { x, y, timer: setTimeout(() => {
+                        e.target.stopDrag();
+                        onSelect(p.id);
+                        setMenu({ id: p.id, x, y });
+                        cancelLongPress();
+                      }, 500) };
+                    }}
                     onClick={() => onSelect(p.id)}
                     onTap={() => {
                       onSelect(p.id);

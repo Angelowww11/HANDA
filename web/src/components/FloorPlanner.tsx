@@ -477,6 +477,7 @@ export default function FloorPlanner({
                 setSelected(null);
               }}
               zoom={zoom}
+              onZoom={setZoom}
               grid={grid}
               snap={snap}
               showGrid={showGrid}

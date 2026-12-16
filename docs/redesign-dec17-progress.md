@@ -97,3 +97,9 @@ Stage 6 remains open. It includes context-menu scroll locking, wheel panning and
 number swapping and renumbering, item locks, multi-selection, alignment guides, keyboard tools, 50-step history, autosave,
 the three-column editor, and mobile sheets. Preserve the existing planner controls throughout these changes.
 Keep older layouts and document snapshots recoverable. Keep every physical footprint conservative when chair counts decrease.
+
+Stage 6a checks: ten browser checks pass across menu scrolling, canvas stability, chair edits, and document export.
+The production build passes. The menu blocks background wheel, touch, page keys, and canvas zoom.
+Its own scrollport remains active. Escape restores canvas focus and document scrolling. Outside clicks close the menu.
+The canvas wheel pans its camera. Ctrl or Cmd plus wheel changes zoom around the pointer. Fit resets the camera.
+A 500ms touch hold opens the same editor. Camera movement does not change the measured frame or saved placement coordinates.
