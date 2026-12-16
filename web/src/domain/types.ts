@@ -173,6 +173,7 @@ export type EventRecord = {
   preferredContact?: 'Email' | 'Phone' | 'Either';
   remotePhotoIds?: string[];
   remoteVersion?: number;
+  syncDirty?: boolean;
   submissionReference?: string;
   reservation?: {
     date: string;

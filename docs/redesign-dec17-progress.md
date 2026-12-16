@@ -177,3 +177,11 @@ It recovers an identical saved draft after a lost acknowledgement. It does not o
 The private API now lists only the signed-in visitor's drafts and submitted briefs. The deployed Firestore index supports that owner query.
 The real Node 24 cloud check verifies the owner list as well as creation, token checks, private reads, submission, and closed browser rules.
 The coordinator and private API adapter still need connection to the workspace and six-step form. Inspiration uploads still need refresh recovery and server integration.
+
+Stage 7d checks: the real cloud browser check passes across two independent browser contexts and an offline edit.
+The workspace connects private drafts to the API. A signed-in visitor can reopen a draft from another device.
+The form retains unfinished answers on the device. Reconnection synchronizes pending answers without replacing a newer, different remote draft.
+Acknowledged form baselines prevent stale cached answers from replacing later cloud changes. React Strict Mode retains the coordinator and occasion intent.
+The 59 domain and server checks, four hosting checks, and production build pass.
+The local API adapter runs the actual Vercel handler. The Windows Vercel builder still fails because its symlink creation returns EPERM.
+The remote Vercel build and published API still require verification. The complete planner, uploads, submission screen, and staff screen remain open.

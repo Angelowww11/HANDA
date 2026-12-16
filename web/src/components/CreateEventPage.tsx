@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { EventRecord } from '../domain/types';
 import { occasionStyle } from '../domain/occasion';
@@ -9,14 +9,19 @@ import { readFormDraft } from '../services/formDraft';
 export function CreateEventPage({
   onSave,
   onCancel,
+  event,
+  onDraftChange,
 }: {
   onSave: (event: EventRecord) => void;
   onCancel: () => void;
+  event?: EventRecord;
+  onDraftChange?: (event: EventRecord) => void;
 }) {
+  const [initialEvent] = useState(event);
   const [occasion, setOccasion] = useState(() => {
+    if (event) return event.type;
     try {
       const selected = sessionStorage.getItem('handa.occasion-intent');
-      sessionStorage.removeItem('handa.occasion-intent');
       return selected &&
         ['Wedding', 'Debut', 'Birthday', 'Corporate', 'Family gathering'].includes(selected)
         ? selected
@@ -25,6 +30,9 @@ export function CreateEventPage({
       return 'Wedding';
     }
   });
+  useEffect(() => {
+    sessionStorage.removeItem('handa.occasion-intent');
+  }, []);
   return (
     <div className="create-event-page">
       <div className="create-topline">
@@ -58,6 +66,8 @@ export function CreateEventPage({
         </div>
       </header>
       <EventForm
+        event={initialEvent}
+        onDraftChange={onDraftChange}
         isNew
         variant="page"
         onSave={onSave}

@@ -26,6 +26,8 @@ import {
   restoreCachedForm,
 } from '../services/formDraft';
 import type { EventRecord } from '../domain/types';
+import { useCloudDraft } from '../services/cloudWorkspace';
+import { toEventBrief } from '../domain/brief';
 import {
   addReferencePhotos,
   listReferencePhotos,
@@ -53,6 +55,7 @@ type Props = {
   variant?: 'page' | 'compact';
   selectedOccasion?: string;
   onOccasionChange?: (occasion: string) => void;
+  onDraftChange?: (event: EventRecord) => void;
 };
 
 export function EventForm({
@@ -62,7 +65,11 @@ export function EventForm({
   variant = 'compact',
   selectedOccasion,
   onOccasionChange,
+  onDraftChange,
 }: Props) {
+  const cloud = useCloudDraft();
+  const draftChanged = useRef(onDraftChange);
+  draftChanged.current = onDraftChange;
   const [cached] = useState(() => readFormDraft(event?.id));
   const [draftStorageError, setDraftStorageError] = useState('');
   const [draft, setDraft] = useState<EventRecord>(
@@ -80,7 +87,7 @@ export function EventForm({
             contactConsent: false,
           })),
   );
-  const [base] = useState(() => structuredClone(cached?.base ?? event ?? draft));
+  const [base, setBase] = useState(() => structuredClone(cached?.base ?? event ?? draft));
   const [savedPictures, setSavedPictures] = useState<SavedPicture[]>([]);
   const [queuedPictures, setQueuedPictures] = useState<QueuedPicture[]>([]);
   const [picturePermission, setPicturePermission] = useState(cached?.picturePermission ?? false);
@@ -92,7 +99,6 @@ export function EventForm({
     if (variant !== 'page') return 0;
     try {
       const intent = sessionStorage.getItem('handa.brief-step-intent');
-      sessionStorage.removeItem('handa.brief-step-intent');
       return intent !== null ? Math.max(0, Math.min(5, Number(intent) || 0)) : (cached?.step ?? 0);
     } catch {
       return cached?.step ?? 0;
@@ -101,16 +107,35 @@ export function EventForm({
   const [furthestStep, setFurthestStep] = useState(Math.max(step, cached?.furthestStep ?? 0));
   const completed = useRef(false);
   useEffect(() => {
+    if (variant === 'page') sessionStorage.removeItem('handa.brief-step-intent');
+  }, [variant]);
+  useEffect(() => {
+    if (!completed.current) draftChanged.current?.(draft);
+  }, [draft]);
+  const cloudStatus = cloud?.status[draft.id];
+  useEffect(() => {
+    if (cloudStatus !== 'Saved' || !cloud) return;
+    const acknowledged = cloud.client.acknowledged(draft.id);
+    try {
+      if (acknowledged?.hash === JSON.stringify(toEventBrief(draft)))
+        setBase({ ...structuredClone(draft), remoteVersion: acknowledged.version });
+    } catch {
+      /* Keep unfinished fields on this device. */
+    }
+  }, [draft, cloudStatus]);
+  useEffect(() => {
     if (completed.current) return;
     try {
       saveFormDraft({ draft, step, furthestStep, picturePermission, base }, event?.id);
+      if (isNew && !event)
+        saveFormDraft({ draft, step, furthestStep, picturePermission, base }, draft.id);
       setDraftStorageError('');
     } catch {
       setDraftStorageError(
         'This browser cannot keep the draft. Free some device storage before you leave this page.',
       );
     }
-  }, [draft, step, furthestStep, picturePermission, event?.id]);
+  }, [draft, step, furthestStep, picturePermission, event?.id, base]);
   const formRef = useRef<HTMLFormElement>(null);
   const requestedStep = useRef(step);
   const wizard = variant === 'page';
@@ -370,6 +395,7 @@ export function EventForm({
       });
       completed.current = true;
       removeFormDraft(event?.id);
+      if (isNew) removeFormDraft(draft.id);
     } catch {
       setError('The browser could not save your pictures. Remove them or try again.');
       setBusy(false);
@@ -406,6 +432,12 @@ export function EventForm({
       {draftStorageError && (
         <p className="notice" role="alert">
           {draftStorageError}
+        </p>
+      )}
+      {cloud && (
+        <p className="notice brief-sync-status" role="status">
+          {cloud.status[draft.id] ?? 'Saved on this device'} · Your draft stays private until you
+          submit it.
         </p>
       )}
       {wizard && (
@@ -654,7 +686,7 @@ export function EventForm({
               <label className="span-2">
                 What would you like in the setup?
                 <textarea
-                  {...field('designRequest','What would you like in the setup?')}
+                  {...field('designRequest', 'What would you like in the setup?')}
                   maxLength={4000}
                   rows={3}
                   value={draft.designRequest ?? ''}
@@ -665,7 +697,7 @@ export function EventForm({
               <label className="span-2">
                 Other event details
                 <textarea
-                  {...field('notes','Other event details')}
+                  {...field('notes', 'Other event details')}
                   maxLength={4000}
                   rows={2}
                   value={draft.notes}
@@ -996,15 +1028,18 @@ export function EventForm({
               <input
                 {...field(
                   'contactConsent',
-                  'I understand that this prototype saves my event and contact details in this browser only.',
+                  cloud
+                    ? 'The venue team can use these contact details for this event request.'
+                    : 'I understand that this prototype saves my event and contact details in this browser only.',
                 )}
                 type="checkbox"
                 required={isNew}
                 checked={!!draft.contactConsent}
                 onChange={(input) => set('contactConsent', input.target.checked)}
               />
-              I understand that this prototype saves my event and contact details in this browser
-              only.
+              {cloud
+                ? 'The venue team can use these contact details for this event request.'
+                : 'I understand that this prototype saves my event and contact details in this browser only.'}
             </label>
             {fieldError('contactConsent')}
           </section>

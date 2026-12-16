@@ -9,6 +9,7 @@
   "scripts": {
     "images:optimize": "node scripts/optimize-venue-images.mjs",
     "dev": "vite",
+    "dev:api": "node --env-file=.env.local --import tsx scripts/dev-with-api.mts",
     "build": "tsc --noEmit && vite build && node scripts/prepare-sites-build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/domain.test.ts tests/planner-insights.test.ts tests/business-history.test.ts tests/brief-api.test.ts tests/draft-sync.test.ts",

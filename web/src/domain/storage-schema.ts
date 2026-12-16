@@ -163,6 +163,7 @@ const event = z.object({
   preferredContact: z.enum(['Email', 'Phone', 'Either']).optional(),
   remotePhotoIds: z.array(z.uuid()).max(8).optional(),
   remoteVersion: z.number().int().nonnegative().optional(),
+  syncDirty:z.boolean().optional(),
   submissionReference: z.string().max(80).optional(),
   reservation: z
     .object({

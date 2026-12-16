@@ -9,6 +9,7 @@ qa/
 web/test-results/
 web/playwright-report/
 web/.vercel/
+.vercel/
 **/__pycache__/
 .claude/skills/ui-ux-pro-max/
 skills-lock.json

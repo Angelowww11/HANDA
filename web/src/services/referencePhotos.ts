@@ -94,12 +94,18 @@ export async function removeReferencePhoto(id: string): Promise<void> {
   }
 }
 
-export async function clearReferencePhotos(): Promise<void> {
+export async function clearReferencePhotos(eventIds?: string[]): Promise<void> {
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE, 'readwrite');
-      transaction.objectStore(STORE).clear();
+      const store = transaction.objectStore(STORE);
+      if (!eventIds) store.clear();
+      else
+        for (const eventId of eventIds) {
+          const request = store.index('eventId').getAllKeys(eventId);
+          request.onsuccess = () => request.result.forEach((id) => store.delete(id));
+        }
       transaction.oncomplete = () => resolve();
       transaction.onerror = () =>
         reject(transaction.error ?? new Error('The browser could not clear the pictures.'));

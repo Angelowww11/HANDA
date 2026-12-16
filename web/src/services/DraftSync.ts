@@ -23,6 +23,13 @@ export class DraftSync {
   private entries = new Map<string, Entry>();
   private disposed = false;
   constructor(private options: Options) {}
+  activate() {
+    this.disposed = false;
+  }
+  acknowledged(id: string) {
+    const entry = this.entries.get(id);
+    return entry ? { hash: entry.ack, version: entry.version } : null;
+  }
   private entry(event: EventRecord) {
     let entry = this.entries.get(event.id);
     if (!entry) {
@@ -44,21 +51,32 @@ export class DraftSync {
     const entry = this.entry(event);
     if (!entry.wanted && event.remoteVersion) {
       entry.version = event.remoteVersion;
-      try {entry.ack = JSON.stringify(toEventBrief(event));}catch{this.status(event.id,'Saved on this device');}
+      try {
+        entry.ack = JSON.stringify(toEventBrief(event));
+      } catch {
+        this.status(event.id, 'Saved on this device');
+      }
     }
   }
   queue(event: EventRecord, delay = 1000) {
     const entry = this.entry(event);
     if (this.disposed || entry.submitted || event.submissionReference) return;
-    clearTimeout(entry.timer);
     try {
-      entry.hash = JSON.stringify(toEventBrief(event));
+      const next = JSON.stringify(toEventBrief(event));
+      if (next === entry.hash && entry.timer && delay >= 0) return;
+      clearTimeout(entry.timer);
+      entry.timer = undefined;
+      entry.hash = next;
       entry.wanted = JSON.parse(entry.hash) as EventBrief;
     } catch {
+      clearTimeout(entry.timer);
+      entry.timer = undefined;
       this.status(event.id, 'Saved on this device');
       return;
     }
     if (entry.hash === entry.ack) {
+      if (entry.version && !this.disposed)
+        this.options.acknowledged(event.id, entry.version, entry.ack);
       this.status(event.id, 'Saved');
       return;
     }
@@ -69,6 +87,7 @@ export class DraftSync {
     this.status(event.id, 'Saving');
     if (delay >= 0)
       entry.timer = setTimeout(() => {
+        entry.timer = undefined;
         void this.flush(event.id).catch(() => undefined);
       }, delay);
   }
@@ -117,6 +136,7 @@ export class DraftSync {
     const entry = this.entries.get(id);
     if (!entry) return Promise.resolve(0);
     clearTimeout(entry.timer);
+    entry.timer = undefined;
     const work = entry.chain.catch(() => undefined).then(() => this.pump(id, entry));
     entry.chain = work;
     return work;
@@ -133,16 +153,14 @@ export class DraftSync {
       .catch(() => undefined)
       .then(async () => {
         await this.pump(event.id, entry);
-        const result = z
-          .object({ reference: z.string().min(1), status: z.string() })
-          .parse(
-            await this.options.send({
-              op: 'brief.submit',
-              id: event.id,
-              expectedVersion: entry.version,
-              website,
-            }),
-          );
+        const result = z.object({ reference: z.string().min(1), status: z.string() }).parse(
+          await this.options.send({
+            op: 'brief.submit',
+            id: event.id,
+            expectedVersion: entry.version,
+            website,
+          }),
+        );
         entry.submitted = true;
         clearTimeout(entry.timer);
         this.status(event.id, 'Submitted');

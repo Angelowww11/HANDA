@@ -46,6 +46,8 @@ import { exitRoom, finishRoomArrival } from './transitions/roomDeparture';
 import { useWorkspaceMotion } from './components/useWorkspaceMotion';
 import { demoAuth, sessionSnapshot, currentSession, type DemoSession } from './services/auth';
 import { createEvent } from './domain/seed';
+import { CloudDraftContext, useCloudWorkspace } from './services/cloudWorkspace';
+import { removeFormDraft } from './services/formDraft';
 import { dateLabel, statusLabel } from './domain/engine';
 import { occasionStyle } from './domain/occasion';
 import type { EventRecord, View } from './domain/types';
@@ -116,8 +118,14 @@ function Workspace() {
     (JSON.parse(sessionSnapshot() ?? 'null') as DemoSession | null)?.name ?? 'Guest planner';
   const [state, setState] = useState(() => localRepository.load());
   const [view, setView] = useState<View>(() =>
-    views.has(location.hash.slice(1) as View) ? (location.hash.slice(1) as View) : 'overview',
+    views.has(location.hash.slice(1).split('?')[0] as View)
+      ? (location.hash.slice(1).split('?')[0] as View)
+      : 'overview',
   );
+  const [resumingId, setResumingId] = useState(() =>
+    new URLSearchParams(location.hash.split('?')[1]).get('draft'),
+  );
+  const cloud = useCloudWorkspace(state, setState, realAccount);
   const [modal, setModal] = useState<'activity' | 'reset' | 'features' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toast, setToast] = useState('');
@@ -196,9 +204,16 @@ function Workspace() {
   }, [toast]);
   useEffect(() => {
     const change = () => {
-      const next = (location.hash.slice(1) || 'overview') as View;
+      const next = (location.hash.slice(1).split('?')[0] || 'overview') as View;
       if (views.has(next)) {
-        navigate(next, undefined, undefined, false);
+        navigate(
+          next,
+          next === 'create'
+            ? (new URLSearchParams(location.hash.split('?')[1]).get('draft') ?? undefined)
+            : undefined,
+          undefined,
+          false,
+        );
       }
     };
     window.addEventListener('hashchange', change);
@@ -211,7 +226,9 @@ function Workspace() {
   }, [view]);
   function navigate(next: View, id?: string, role?: 'owner' | 'customer', push = true) {
     setMobileOpen(false);
-    if (next === requestedView.current && !id && !role) return;
+    if (next === requestedView.current && !id && !role && !(next === 'create' && resumingId))
+      return;
+    if (realAccount && next === 'create' && !id && push) removeFormDraft();
     if (currentView.current === 'studio' && next === 'studio' && !id && !role) {
       requestedView.current = next;
       finishRoomArrival();
@@ -235,12 +252,15 @@ function Workspace() {
     if (currentView.current === 'studio' && next === 'studio') finishRoomArrival();
     requestedView.current = next;
     if (id) pendingNavigation.current.id = id;
+    else if (next === 'create') pendingNavigation.current.id = undefined;
     if (role) pendingNavigation.current.role = role;
-    if (push && location.hash !== '#' + next) history.pushState(null, '', '#' + next);
+    const target = '#' + next + (next === 'create' && id ? '?draft=' + encodeURIComponent(id) : '');
+    if (push && location.hash !== target) history.pushState(null, '', target);
     void slideChange(
       () => {
         const intent = pendingNavigation.current;
         pendingNavigation.current = {};
+        if (next === 'create') setResumingId(intent.id ?? null);
         if (intent.id || intent.role)
           setState((s) => ({
             ...s,
@@ -281,6 +301,8 @@ function Workspace() {
         e.id === updated.id
           ? {
               ...updated,
+              remoteVersion: e.remoteVersion ?? updated.remoteVersion,
+              syncDirty: realAccount && !updated.submissionReference ? true : updated.syncDirty,
               agreement: !updated.quote && !updated.baseline ? undefined : updated.agreement,
               activity: (message
                 ? [{ text: message, at: new Date().toISOString() }, ...e.activity]
@@ -291,6 +313,25 @@ function Workspace() {
       ),
     }));
     if (message) notify(message);
+    if (realAccount && !updated.submissionReference) cloud.client?.queue(updated, 0);
+  }
+  function draftChanged(draft: EventRecord) {
+    if (!realAccount) return;
+    setState((previous) => {
+      const existing = previous.events.find((event) => event.id === draft.id);
+      const next = {
+        ...draft,
+        remoteVersion: existing?.remoteVersion ?? draft.remoteVersion,
+        syncDirty: true,
+      };
+      return {
+        ...previous,
+        selectedId: draft.id,
+        events: existing
+          ? previous.events.map((event) => (event.id === draft.id ? next : event))
+          : [next, ...previous.events],
+      };
+    });
   }
   const filtered = state.events.filter(
     (e) =>
@@ -306,518 +347,591 @@ function Workspace() {
         ? 'overview'
         : view;
   return (
-    <div className="app-shell" style={occasionStyle(event)}>
-      <a
-        className="skip-link"
-        href="#main-content"
-        onClick={(event) => {
-          event.preventDefault();
-          mainRef.current?.focus({ preventScroll: true });
-          mainRef.current?.scrollIntoView({ behavior: 'instant' });
-        }}
-      >
-        Skip to main content
-      </a>
-      {mobileOpen && (
-        <button
-          className="nav-backdrop"
-          aria-label="Close navigation backdrop"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
-      <aside id="main-sidebar" ref={sidebarRef} className={`sidebar ${mobileOpen ? 'open' : ''}`}>
-        <div className="brand">
-          <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall logo" />
-          <strong>
-            HANDA<span>Event Design & Contract Management</span>
-          </strong>
-          <p className="brand-description">
-            Alberto’s Banquet Hall
-            <br />
-            Philippines
-          </p>
-          <button
-            className="icon-button mobile-close"
-            aria-label="Close navigation"
-            onClick={() => setMobileOpen(false)}
-          >
-            <X size={19} />
-          </button>
-        </div>
-        <div className="nav-caption">YOUR WORKSPACE</div>
-        <nav aria-label="Main navigation" ref={navigationRef}>
-          {navigation.map((n) => (
-            <button
-              key={n.view}
-              className={`nav-item ${activeView === n.view ? 'active' : ''}`}
-              aria-current={activeView === n.view ? 'page' : undefined}
-              onMouseEnter={() => warmView(n.view)}
-              onFocus={() => warmView(n.view)}
-              onClick={() => navigate(n.view)}
-            >
-              <n.icon size={18} strokeWidth={1.5} />
-              <span>{n.view === 'events' && state.role === 'owner' ? 'All events' : n.label}</span>
-              {n.view === 'events' && <small>{state.events.length}</small>}
-            </button>
-          ))}
-          {state.role === 'owner' && (
-            <button
-              className={`nav-item ${activeView === 'analytics' ? 'active' : ''}`}
-              aria-current={activeView === 'analytics' ? 'page' : undefined}
-              onMouseEnter={() => warmView('analytics')}
-              onFocus={() => warmView('analytics')}
-              onClick={() => navigate('analytics')}
-            >
-              <BarChart3 size={18} strokeWidth={1.5} />
-              <span>Owner dashboard</span>
-            </button>
-          )}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="workspace-public-links">
-            <a href="#home">
-              Visit the venue website <ArrowUpRight size={13} />
-            </a>
-            <button
-              onClick={async () => {
-                await demoAuth.signOut();
-                location.hash = 'home';
-              }}
-            >
-              {realAccount ? 'Sign out' : 'Sign out of demo'}
-            </button>
-          </div>
-          <div className="sidebar-occasion">
-            <span>
-              A LITTLE PLANNING.
-              <br />A LIFETIME OF MEMORIES.
-            </span>
-            <p>Made for your occasion.</p>
-          </div>
-          {!realAccount && (
-            <button
-              className="workspace-switch"
-              onMouseEnter={() => state.role === 'customer' && warmView('analytics')}
-              onFocus={() => state.role === 'customer' && warmView('analytics')}
-              onClick={() => {
-                const role = state.role === 'customer' ? 'owner' : 'customer';
-                navigate(role === 'owner' ? 'analytics' : 'overview', undefined, role);
-                notify(`Switched to the ${role} demo workspace.`);
-              }}
-            >
-              <span className="workspace-avatar">{state.role === 'customer' ? 'A' : 'M'}</span>
-              <span>
-                {state.role === 'customer' ? 'Owner workspace' : 'Customer workspace'}
-                <small>Switch demo role</small>
-              </span>
-              <ArrowUpRight size={16} />
-            </button>
-          )}
-          {!realAccount && (
-            <button
-              className="reset-link"
-              onClick={() => {
-                setMobileOpen(false);
-                setModal('reset');
-              }}
-            >
-              <RotateCcw size={12} />
-              Reset sample data
-            </button>
-          )}
-          {realAccount && (
-            <a className="text-button" href="#staff">
-              Staff review <ArrowUpRight size={14} />
-            </a>
-          )}
-        </div>
-      </aside>
-      <div className="workspace" inert={mobileOpen}>
-        <header className="topbar">
-          <div className="topbar-left">
-            <button
-              className="icon-button menu-button"
-              aria-label="Open navigation"
-              aria-controls="main-sidebar"
-              aria-expanded={mobileOpen}
-              onClick={() => setMobileOpen(true)}
-            >
-              <Menu size={22} />
-            </button>
-            <span className="workspace-label">
-              {state.role === 'owner' ? 'OWNER WORKSPACE' : 'CLIENT WORKSPACE'}
-            </span>
-            <Badge tone="neutral">{realAccount ? 'Your planning space' : 'Prototype'}</Badge>
-          </div>
-          <div className="topbar-right">
-            <span className="today-label">
-              Today ·{' '}
-              {new Date().toLocaleDateString('en-PH', {
-                timeZone: 'Asia/Manila',
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-              })}
-            </span>
-            <button
-              className="icon-button notification-button"
-              aria-label="View event activity"
-              onClick={() => setModal('activity')}
-            >
-              <Bell size={19} />
-              <span />
-            </button>
-            <div className="profile">
-              <span className="profile-avatar">
-                {state.role === 'owner' ? 'AB' : plannerName.slice(0, 2).toUpperCase()}
-              </span>
-              <span>
-                {state.role === 'owner' ? 'Alberto’s' : plannerName}
-                <small>{state.role === 'owner' ? 'Owner' : 'Event planner'}</small>
-              </span>
-            </div>
-          </div>
-        </header>
-        {storageError && (
-          <div className="notice storage-warning" role="alert">
-            Browser storage is unavailable or full. Changes may be lost when you close this page.
-          </div>
-        )}
-        <main
-          id="main-content"
-          ref={mainRef}
-          tabIndex={-1}
-          className={`main-content page-${activeView}`}
+    <CloudDraftContext.Provider
+      value={cloud.client ? { client: cloud.client, status: cloud.status } : null}
+    >
+      <div className="app-shell" style={occasionStyle(event)}>
+        <a
+          className="skip-link"
+          href="#main-content"
+          onClick={(event) => {
+            event.preventDefault();
+            mainRef.current?.focus({ preventScroll: true });
+            mainRef.current?.scrollIntoView({ behavior: 'instant' });
+          }}
         >
-          {['studio', 'quotes', 'agreements', 'payments'].includes(activeView) && (
-            <div className="event-context">
-              <div className="context-art">
-                <EventPhoto type={event.type} />
-              </div>
-              <div className="context-identity">
-                <span className="context-kicker">EVENT FILE · {event.type.toUpperCase()}</span>
-                <div className="context-choice">
-                  <button className="text-button" onClick={() => navigate('events')}>
-                    My events
-                  </button>
-                  <ChevronRight size={13} aria-hidden="true" />
-                  <EventSelect
-                    events={state.events}
-                    id={event.id}
-                    onChange={(id) => {
-                      void slideChange(() => setState((s) => ({ ...s, selectedId: id })), {
-                        kind: 'page',
-                        effect: 'dissolve',
-                      });
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="context-summary">
-                <strong>{dateLabel(event.date)}</strong>
+          Skip to main content
+        </a>
+        {mobileOpen && (
+          <button
+            className="nav-backdrop"
+            aria-label="Close navigation backdrop"
+            onClick={() => setMobileOpen(false)}
+          />
+        )}
+        <aside id="main-sidebar" ref={sidebarRef} className={`sidebar ${mobileOpen ? 'open' : ''}`}>
+          <div className="brand">
+            <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall logo" />
+            <strong>
+              HANDA<span>Event Design & Contract Management</span>
+            </strong>
+            <p className="brand-description">
+              Alberto’s Banquet Hall
+              <br />
+              Philippines
+            </p>
+            <button
+              className="icon-button mobile-close"
+              aria-label="Close navigation"
+              onClick={() => setMobileOpen(false)}
+            >
+              <X size={19} />
+            </button>
+          </div>
+          <div className="nav-caption">YOUR WORKSPACE</div>
+          <nav aria-label="Main navigation" ref={navigationRef}>
+            {navigation.map((n) => (
+              <button
+                key={n.view}
+                className={`nav-item ${activeView === n.view ? 'active' : ''}`}
+                aria-current={activeView === n.view ? 'page' : undefined}
+                onMouseEnter={() => warmView(n.view)}
+                onFocus={() => warmView(n.view)}
+                onClick={() => navigate(n.view)}
+              >
+                <n.icon size={18} strokeWidth={1.5} />
                 <span>
-                  {event.guests} guests · {event.motif}
+                  {n.view === 'events' && state.role === 'owner' ? 'All events' : n.label}
+                </span>
+                {n.view === 'events' && <small>{state.events.length}</small>}
+              </button>
+            ))}
+            {state.role === 'owner' && (
+              <button
+                className={`nav-item ${activeView === 'analytics' ? 'active' : ''}`}
+                aria-current={activeView === 'analytics' ? 'page' : undefined}
+                onMouseEnter={() => warmView('analytics')}
+                onFocus={() => warmView('analytics')}
+                onClick={() => navigate('analytics')}
+              >
+                <BarChart3 size={18} strokeWidth={1.5} />
+                <span>Owner dashboard</span>
+              </button>
+            )}
+          </nav>
+          <div className="sidebar-bottom">
+            <div className="workspace-public-links">
+              <a href="#home">
+                Visit the venue website <ArrowUpRight size={13} />
+              </a>
+              <button
+                onClick={async () => {
+                  await demoAuth.signOut();
+                  location.hash = 'home';
+                }}
+              >
+                {realAccount ? 'Sign out' : 'Sign out of demo'}
+              </button>
+            </div>
+            <div className="sidebar-occasion">
+              <span>
+                A LITTLE PLANNING.
+                <br />A LIFETIME OF MEMORIES.
+              </span>
+              <p>Made for your occasion.</p>
+            </div>
+            {!realAccount && (
+              <button
+                className="workspace-switch"
+                onMouseEnter={() => state.role === 'customer' && warmView('analytics')}
+                onFocus={() => state.role === 'customer' && warmView('analytics')}
+                onClick={() => {
+                  const role = state.role === 'customer' ? 'owner' : 'customer';
+                  navigate(role === 'owner' ? 'analytics' : 'overview', undefined, role);
+                  notify(`Switched to the ${role} demo workspace.`);
+                }}
+              >
+                <span className="workspace-avatar">{state.role === 'customer' ? 'A' : 'M'}</span>
+                <span>
+                  {state.role === 'customer' ? 'Owner workspace' : 'Customer workspace'}
+                  <small>Switch demo role</small>
+                </span>
+                <ArrowUpRight size={16} />
+              </button>
+            )}
+            {!realAccount && (
+              <button
+                className="reset-link"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setModal('reset');
+                }}
+              >
+                <RotateCcw size={12} />
+                Reset sample data
+              </button>
+            )}
+            {realAccount && (
+              <a className="text-button" href="#staff">
+                Staff review <ArrowUpRight size={14} />
+              </a>
+            )}
+          </div>
+        </aside>
+        <div className="workspace" inert={mobileOpen}>
+          <header className="topbar">
+            <div className="topbar-left">
+              <button
+                className="icon-button menu-button"
+                aria-label="Open navigation"
+                aria-controls="main-sidebar"
+                aria-expanded={mobileOpen}
+                onClick={() => setMobileOpen(true)}
+              >
+                <Menu size={22} />
+              </button>
+              <span className="workspace-label">
+                {state.role === 'owner' ? 'OWNER WORKSPACE' : 'CLIENT WORKSPACE'}
+              </span>
+              <Badge tone="neutral">{realAccount ? 'Your planning space' : 'Prototype'}</Badge>
+            </div>
+            <div className="topbar-right">
+              <span className="today-label">
+                Today ·{' '}
+                {new Date().toLocaleDateString('en-PH', {
+                  timeZone: 'Asia/Manila',
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })}
+              </span>
+              <button
+                className="icon-button notification-button"
+                aria-label="View event activity"
+                onClick={() => setModal('activity')}
+              >
+                <Bell size={19} />
+                <span />
+              </button>
+              <div className="profile">
+                <span className="profile-avatar">
+                  {state.role === 'owner' ? 'AB' : plannerName.slice(0, 2).toUpperCase()}
+                </span>
+                <span>
+                  {state.role === 'owner' ? 'Alberto’s' : plannerName}
+                  <small>{state.role === 'owner' ? 'Owner' : 'Event planner'}</small>
                 </span>
               </div>
-              <div className="context-palette" aria-label="Event colors">
-                <i />
-                <i />
-                <i />
-              </div>
-              <span className="context-note">Saved in this browser</span>
+            </div>
+          </header>
+          {realAccount && (
+            <div className="notice cloud-workspace-status" role="status">
+              <span>
+                {cloud.loading
+                  ? 'Retrieving your saved briefs…'
+                  : cloud.status.workspace || 'Your drafts stay private until submission.'}
+              </span>
+              <button
+                className="text-button"
+                disabled={cloud.loading}
+                onClick={() => void cloud.refresh()}
+              >
+                Refresh saved briefs
+              </button>
             </div>
           )}
-          {['studio', 'quotes', 'agreements', 'payments'].includes(activeView) &&
-            state.role === 'customer' && (
-              <EventJourney event={event} view={activeView} onNavigate={navigate} />
+          {storageError && (
+            <div className="notice storage-warning" role="alert">
+              Browser storage is unavailable or full. Changes may be lost when you close this page.
+            </div>
+          )}
+          <main
+            id="main-content"
+            ref={mainRef}
+            tabIndex={-1}
+            className={`main-content page-${activeView}`}
+          >
+            {['studio', 'quotes', 'agreements', 'payments'].includes(activeView) && (
+              <div className="event-context">
+                <div className="context-art">
+                  <EventPhoto type={event.type} />
+                </div>
+                <div className="context-identity">
+                  <span className="context-kicker">EVENT FILE · {event.type.toUpperCase()}</span>
+                  <div className="context-choice">
+                    <button className="text-button" onClick={() => navigate('events')}>
+                      My events
+                    </button>
+                    <ChevronRight size={13} aria-hidden="true" />
+                    <EventSelect
+                      events={state.events}
+                      id={event.id}
+                      onChange={(id) => {
+                        void slideChange(() => setState((s) => ({ ...s, selectedId: id })), {
+                          kind: 'page',
+                          effect: 'dissolve',
+                        });
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="context-summary">
+                  <strong>{dateLabel(event.date)}</strong>
+                  <span>
+                    {event.guests} guests · {event.motif}
+                  </span>
+                </div>
+                <div className="context-palette" aria-label="Event colors">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <span className="context-note">Saved in this browser</span>
+              </div>
             )}
-          {activeView === 'overview' && state.events.length === 0 && (
-            <Empty
-              title="Make room for your celebration."
-              description="Start an event brief to keep your date, layout, and ideas together."
-              action={
-                <button className="button primary" onClick={() => navigate('create')}>
-                  Create an event <Plus size={16} />
-                </button>
-              }
-            />
-          )}
-          {activeView === 'overview' && state.events.length > 0 && (
-            <Overview
-              events={state.events}
-              event={event}
-              onNavigate={navigate}
-              onCreate={() => navigate('create')}
-            />
-          )}
-          {activeView === 'events' && (
-            <>
-              <PageHeading
-                eyebrow="THE OCCASION COLLECTION"
-                title="Your celebrations, together."
-                description="A place for every occasion and everything that makes it yours."
+            {['studio', 'quotes', 'agreements', 'payments'].includes(activeView) &&
+              state.role === 'customer' && (
+                <EventJourney event={event} view={activeView} onNavigate={navigate} />
+              )}
+            {activeView === 'overview' && state.events.length === 0 && (
+              <Empty
+                title="Make room for your celebration."
+                description="Start an event brief to keep your date, layout, and ideas together."
                 action={
                   <button className="button primary" onClick={() => navigate('create')}>
-                    <Plus size={17} />
-                    Create an event
+                    Create an event <Plus size={16} />
                   </button>
                 }
               />
-              <div className="events-toolbar">
-                <div className="filter-tabs" aria-label="Filter events">
-                  {['All events', 'In planning', 'Confirmed'].map((f) => (
-                    <button
-                      key={f}
-                      aria-pressed={filter === f}
-                      className={filter === f ? 'active' : ''}
-                      onClick={() => {
-                        if (f !== filter)
-                          void slideChange(() => setFilter(f), {
-                            target: '.events-results',
-                            effect: 'swap',
-                            direction:
-                              ['All events', 'In planning', 'Confirmed'].indexOf(f) <
-                              ['All events', 'In planning', 'Confirmed'].indexOf(filter)
-                                ? 'back'
-                                : 'forward',
-                          });
-                      }}
-                    >
-                      {f}
+            )}
+            {activeView === 'overview' && state.events.length > 0 && (
+              <Overview
+                events={state.events}
+                event={event}
+                onNavigate={navigate}
+                onCreate={() => navigate('create')}
+              />
+            )}
+            {activeView === 'events' && (
+              <>
+                <PageHeading
+                  eyebrow="THE OCCASION COLLECTION"
+                  title="Your celebrations, together."
+                  description="A place for every occasion and everything that makes it yours."
+                  action={
+                    <button className="button primary" onClick={() => navigate('create')}>
+                      <Plus size={17} />
+                      Create an event
                     </button>
-                  ))}
-                </div>
-                <label className="search-input">
-                  <Search size={17} />
-                  <input
-                    placeholder="Find a celebration…"
-                    aria-label="Search celebrations"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </label>
-              </div>
-              <div className="events-results">
-                {!filtered.length ? (
-                  <Empty
-                    title="No celebrations found."
-                    description="Try another name or filter, or create a new celebration."
-                    action={
+                  }
+                />
+                <div className="events-toolbar">
+                  <div className="filter-tabs" aria-label="Filter events">
+                    {['All events', 'In planning', 'Confirmed'].map((f) => (
                       <button
-                        className="button secondary"
+                        key={f}
+                        aria-pressed={filter === f}
+                        className={filter === f ? 'active' : ''}
                         onClick={() => {
-                          setSearch('');
-                          setFilter('All events');
+                          if (f !== filter)
+                            void slideChange(() => setFilter(f), {
+                              target: '.events-results',
+                              effect: 'swap',
+                              direction:
+                                ['All events', 'In planning', 'Confirmed'].indexOf(f) <
+                                ['All events', 'In planning', 'Confirmed'].indexOf(filter)
+                                  ? 'back'
+                                  : 'forward',
+                            });
                         }}
                       >
-                        Clear filters
+                        {f}
                       </button>
-                    }
-                  />
-                ) : (
-                  <div className="celebration-grid">
-                    {filtered.map((e, i) => (
-                      <article className="celebration" key={e.id}>
-                        <button
-                          className={`celebration-image thumb-${i % 3}`}
-                          onClick={() => navigate('studio', e.id)}
-                          aria-label={`Open ${e.name}`}
-                        >
-                          <EventPhoto type={e.type} />
-                          <span>{e.type}</span>
-                          <small className="photo-placeholder-label">Illustrative photo</small>
-                        </button>
-                        <div
-                          className="occasion-stripe"
-                          style={occasionStyle(e)}
-                          aria-hidden="true"
-                        >
-                          <i />
-                          <i />
-                          <i />
-                        </div>
-                        <div className="celebration-content">
-                          <Badge tone={e.agreement?.customerSigned ? 'green' : 'gold'}>
-                            {statusLabel(e)}
-                          </Badge>
-                          <h2>{e.name}</h2>
-                          <p>
-                            {dateLabel(e.date)} <span>·</span> {e.guests} guests
-                          </p>
-                          <div className="celebration-footer">
-                            <span>{e.motif}</span>
-                            <button
-                              className="icon-button"
-                              aria-label={`Plan ${e.name}`}
-                              onClick={() => navigate('studio', e.id)}
-                            >
-                              <ArrowUpRight size={20} />
-                            </button>
-                          </div>
-                        </div>
-                      </article>
                     ))}
                   </div>
-                )}
-              </div>
-            </>
-          )}
-          {activeView === 'studio' && (
-            <Studio
-              owner={state.role === 'owner'}
-              guidance={(state.guidance ?? []).filter((g) => !g.state || g.state === 'Published')}
-              key={event.id}
-              event={event}
-              onUpdate={update}
-              onQuote={() => navigate('quotes')}
-              notify={notify}
-            />
-          )}
-          {activeView === 'create' && (
-            <CreateEventPage
-              onCancel={() => navigate('events')}
-              onSave={(created) => {
-                setState((s) => ({ ...s, events: [created, ...s.events], selectedId: created.id }));
-                navigate('studio');
-                notify('Your event is ready. Start designing the space.');
-              }}
-            />
-          )}
-          {activeView === 'quotes' && (
-            <Quotes
-              key={event.id + '-' + (event.quote?.version ?? 0) + '-' + state.role}
-              event={event}
-              role={state.role}
-              onUpdate={update}
-              notify={notify}
-              onNavigate={navigate}
-            />
-          )}
-          {activeView === 'agreements' && (
-            <Agreements
-              key={`${event.id}-${state.role}`}
-              event={event}
-              role={state.role}
-              onUpdate={update}
-              notify={notify}
-              onNavigate={navigate}
-            />
-          )}
-          {activeView === 'payments' && (
-            <Payments
-              events={state.events}
-              key={event.id}
-              event={event}
-              role={state.role}
-              onUpdate={update}
-              notify={notify}
-              onAgreement={() => navigate('quotes')}
-            />
-          )}
-          {activeView === 'analytics' && (
-            <Suspense fallback={<div className="empty">Preparing your insights…</div>}>
-              <AnalyticsScreen
-                onUpdate={update}
-                state={state}
-                onNavigate={navigate}
-                onGuidance={(g) => {
-                  setState((s) => ({
-                    ...s,
-                    guidance: [...(s.guidance ?? []).filter((x) => x.id !== g.id), g],
-                    guidanceHistory: [
-                      ...(s.guidanceHistory ?? []),
-                      ...(s.guidance ?? []).filter((x) => x.id === g.id),
-                    ],
-                  }));
-                  notify('Guidance decision saved.');
-                }}
-              />
-            </Suspense>
-          )}
-          <footer className="workspace-footer">
-            <span>
-              HANDA <i>for</i> Alberto’s Banquet Hall
-            </span>
-            <button className="text-button" onClick={() => setModal('features')}>
-              Prototype features and integrations
-            </button>
-          </footer>
-        </main>
-      </div>
-      {toast && (
-        <div className="toast" role="status">
-          <Check size={17} />
-          <span>{toast}</span>
-          <button aria-label="Dismiss notification" onClick={() => setToast('')}>
-            <X size={15} />
-          </button>
-        </div>
-      )}
-      {modal === 'features' && (
-        <Modal title="Prototype features" wide onClose={closeModal}>
-          <WorkflowGuide />
-        </Modal>
-      )}
-      {modal === 'activity' && (
-        <Modal title="Event activity" onClose={closeModal}>
-          <p className="modal-intro">Recent updates for {event.name}</p>
-          <div className="activity-list">
-            {event.activity.length ? (
-              event.activity.map((a, i) => (
-                <div key={`${a.at}-${i}`}>
-                  <span />
-                  <div>
-                    <strong>{a.text}</strong>
-                    <small>
-                      {new Date(a.at).toLocaleString('en-PH', {
-                        timeZone: 'Asia/Manila',
-                        month: 'short',
-                        day: 'numeric',
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}
-                    </small>
-                  </div>
+                  <label className="search-input">
+                    <Search size={17} />
+                    <input
+                      placeholder="Find a celebration…"
+                      aria-label="Search celebrations"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </label>
                 </div>
-              ))
-            ) : (
-              <p>No updates yet. Confirm an event brief to get started.</p>
+                <div className="events-results">
+                  {!filtered.length ? (
+                    <Empty
+                      title="No celebrations found."
+                      description="Try another name or filter, or create a new celebration."
+                      action={
+                        <button
+                          className="button secondary"
+                          onClick={() => {
+                            setSearch('');
+                            setFilter('All events');
+                          }}
+                        >
+                          Clear filters
+                        </button>
+                      }
+                    />
+                  ) : (
+                    <div className="celebration-grid">
+                      {filtered.map((e, i) => (
+                        <article className="celebration" key={e.id}>
+                          <button
+                            className={`celebration-image thumb-${i % 3}`}
+                            onClick={() =>
+                              navigate(
+                                realAccount && !e.submissionReference ? 'create' : 'studio',
+                                e.id,
+                              )
+                            }
+                            aria-label={`Open ${e.name}`}
+                          >
+                            <EventPhoto type={e.type} />
+                            <span>{e.type}</span>
+                            <small className="photo-placeholder-label">Illustrative photo</small>
+                          </button>
+                          <div
+                            className="occasion-stripe"
+                            style={occasionStyle(e)}
+                            aria-hidden="true"
+                          >
+                            <i />
+                            <i />
+                            <i />
+                          </div>
+                          <div className="celebration-content">
+                            <Badge tone={e.agreement?.customerSigned ? 'green' : 'gold'}>
+                              {statusLabel(e)}
+                            </Badge>
+                            <h2>{e.name || 'Your next celebration'}</h2>
+                            <p>
+                              {dateLabel(e.date)} <span>·</span> {e.guests} guests
+                            </p>
+                            <div className="celebration-footer">
+                              <span>{e.motif}</span>
+                              <button
+                                className="icon-button"
+                                aria-label={`Plan ${e.name}`}
+                                onClick={() =>
+                                  navigate(
+                                    realAccount && !e.submissionReference ? 'create' : 'studio',
+                                    e.id,
+                                  )
+                                }
+                              >
+                                <ArrowUpRight size={20} />
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
             )}
-          </div>
-        </Modal>
-      )}
-      {modal === 'reset' && (
-        <Modal title="Start the demo again?" onClose={closeModal}>
-          <p>
-            Your locally saved events, designs, agreements, and payment records will be replaced
-            with the original fictional samples.
-          </p>
-          <div className="button-row">
-            <button className="button secondary" onClick={closeModal}>
-              Keep my changes
+            {activeView === 'studio' && (
+              <Studio
+                owner={state.role === 'owner'}
+                guidance={(state.guidance ?? []).filter((g) => !g.state || g.state === 'Published')}
+                key={event.id}
+                event={event}
+                onUpdate={update}
+                onQuote={() => navigate('quotes')}
+                notify={notify}
+              />
+            )}
+            {activeView === 'create' &&
+              realAccount &&
+              resumingId &&
+              !state.events.some((event) => event.id === resumingId) && (
+                <Empty
+                  title={cloud.loading ? 'Retrieving your brief…' : 'This brief is not available.'}
+                  description="Your device keeps its saved drafts. Choose a brief from My events or start another."
+                  action={
+                    <button className="button primary" onClick={() => navigate('create')}>
+                      Start another brief
+                    </button>
+                  }
+                />
+              )}
+            {activeView === 'create' &&
+              (!realAccount ||
+                !resumingId ||
+                state.events.some((event) => event.id === resumingId)) && (
+                <CreateEventPage
+                  key={realAccount ? (resumingId ?? 'new') : 'demo'}
+                  event={
+                    realAccount && resumingId
+                      ? state.events.find((event) => event.id === resumingId)
+                      : undefined
+                  }
+                  onDraftChange={realAccount ? draftChanged : undefined}
+                  onCancel={() => navigate('events')}
+                  onSave={(created) => {
+                    setState((s) => {
+                      const existing = s.events.find((event) => event.id === created.id);
+                      return {
+                        ...s,
+                        events: [
+                          {
+                            ...created,
+                            remoteVersion: existing?.remoteVersion ?? created.remoteVersion,
+                            syncDirty:
+                              realAccount && !created.submissionReference
+                                ? true
+                                : created.syncDirty,
+                          },
+                          ...s.events.filter((event) => event.id !== created.id),
+                        ],
+                        selectedId: created.id,
+                      };
+                    });
+                    navigate('studio');
+                    notify('Your event is ready. Start designing the space.');
+                  }}
+                />
+              )}
+            {activeView === 'quotes' && (
+              <Quotes
+                key={event.id + '-' + (event.quote?.version ?? 0) + '-' + state.role}
+                event={event}
+                role={state.role}
+                onUpdate={update}
+                notify={notify}
+                onNavigate={navigate}
+              />
+            )}
+            {activeView === 'agreements' && (
+              <Agreements
+                key={`${event.id}-${state.role}`}
+                event={event}
+                role={state.role}
+                onUpdate={update}
+                notify={notify}
+                onNavigate={navigate}
+              />
+            )}
+            {activeView === 'payments' && (
+              <Payments
+                events={state.events}
+                key={event.id}
+                event={event}
+                role={state.role}
+                onUpdate={update}
+                notify={notify}
+                onAgreement={() => navigate('quotes')}
+              />
+            )}
+            {activeView === 'analytics' && (
+              <Suspense fallback={<div className="empty">Preparing your insights…</div>}>
+                <AnalyticsScreen
+                  onUpdate={update}
+                  state={state}
+                  onNavigate={navigate}
+                  onGuidance={(g) => {
+                    setState((s) => ({
+                      ...s,
+                      guidance: [...(s.guidance ?? []).filter((x) => x.id !== g.id), g],
+                      guidanceHistory: [
+                        ...(s.guidanceHistory ?? []),
+                        ...(s.guidance ?? []).filter((x) => x.id === g.id),
+                      ],
+                    }));
+                    notify('Guidance decision saved.');
+                  }}
+                />
+              </Suspense>
+            )}
+            <footer className="workspace-footer">
+              <span>
+                HANDA <i>for</i> Alberto’s Banquet Hall
+              </span>
+              <button className="text-button" onClick={() => setModal('features')}>
+                Prototype features and integrations
+              </button>
+            </footer>
+          </main>
+        </div>
+        {toast && (
+          <div className="toast" role="status">
+            <Check size={17} />
+            <span>{toast}</span>
+            <button aria-label="Dismiss notification" onClick={() => setToast('')}>
+              <X size={15} />
             </button>
-            <button
-              className="button dark"
-              onClick={async () => {
-                try {
-                  await clearReferencePhotos();
-                } catch {
-                  notify('The browser could not clear saved pictures.');
-                  return;
-                }
-                setState(localRepository.reset());
-                closeModal();
-                navigate('overview');
-                notify('Sample workspace restored.');
-              }}
-            >
-              <RotateCcw size={15} />
-              Reset sample data
-            </button>
           </div>
-        </Modal>
-      )}
-    </div>
+        )}
+        {modal === 'features' && (
+          <Modal title="Prototype features" wide onClose={closeModal}>
+            <WorkflowGuide />
+          </Modal>
+        )}
+        {modal === 'activity' && (
+          <Modal title="Event activity" onClose={closeModal}>
+            <p className="modal-intro">Recent updates for {event.name}</p>
+            <div className="activity-list">
+              {event.activity.length ? (
+                event.activity.map((a, i) => (
+                  <div key={`${a.at}-${i}`}>
+                    <span />
+                    <div>
+                      <strong>{a.text}</strong>
+                      <small>
+                        {new Date(a.at).toLocaleString('en-PH', {
+                          timeZone: 'Asia/Manila',
+                          month: 'short',
+                          day: 'numeric',
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
+                      </small>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p>No updates yet. Confirm an event brief to get started.</p>
+              )}
+            </div>
+          </Modal>
+        )}
+        {modal === 'reset' && (
+          <Modal title="Start the demo again?" onClose={closeModal}>
+            <p>
+              Your locally saved events, designs, agreements, and payment records will be replaced
+              with the original fictional samples.
+            </p>
+            <div className="button-row">
+              <button className="button secondary" onClick={closeModal}>
+                Keep my changes
+              </button>
+              <button
+                className="button dark"
+                onClick={async () => {
+                  try {
+                    await clearReferencePhotos(state.events.map((event) => event.id));
+                  } catch {
+                    notify('The browser could not clear saved pictures.');
+                    return;
+                  }
+                  setState(localRepository.reset());
+                  closeModal();
+                  navigate('overview');
+                  notify('Sample workspace restored.');
+                }}
+              >
+                <RotateCcw size={15} />
+                Reset sample data
+              </button>
+            </div>
+          </Modal>
+        )}
+      </div>
+    </CloudDraftContext.Provider>
   );
 }
 export function App() {
