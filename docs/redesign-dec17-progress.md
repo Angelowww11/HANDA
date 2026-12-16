@@ -154,3 +154,14 @@ A real cloud check passes on Node 24. It verifies anonymous sign-in, token check
 The cloud check removes its temporary accounts and records. `web/scripts/check-firebase-cloud.mts` makes this check repeatable.
 The Firebase CLI and REST setup use the user's selected project. No paid plan or Storage bucket has been enabled.
 Stage 7 remains open. The frontend sign-in, private draft sync, complete six-step brief, staff screen, and published API flow still need integration.
+
+Stage 7b checks: 13 browser checks pass. The 51 domain and server checks and the production build pass.
+The sign-in screen supports Firebase email/password accounts and anonymous guests. The sample workspace remains an explicit separate choice.
+Real accounts use separate local workspace records. A new real account starts without fictional sample events or the prototype role switch.
+Firebase sign-in survives refresh. A guest can add email/password credentials while keeping the same owner ID, then sign in again.
+The real Firebase browser checks remove their temporary accounts. They do not send verification or password-reset messages.
+Field errors keep stable screen-reader labels. Failed account code loading reports an error and restores active controls.
+The account screen fits 390px. Route checks retain the selected occasion, photograph carry, scroll restoration, and heading focus.
+Three older navigation checks now obey the once-per-session loader and the removal of route covers. Their navigation checks remain active.
+The public page loads the Firebase SDK only when account access needs it or a saved Firebase session needs restoration.
+Private draft synchronization, the complete brief, and the staff page remain open work. The `#staff` screen is not implemented yet.

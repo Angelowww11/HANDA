@@ -1,0 +1,32 @@
+.account-access label {
+  display: grid;
+  gap: 8px;
+}
+.account-access label > span {
+  font-size: 12px;
+}
+.account-access input {
+  min-height: 48px;
+  font-size: 16px;
+}
+.account-access input[aria-invalid='true'] {
+  border-color: #8a352f;
+}
+.account-alternatives {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  margin-top: 24px;
+}
+.account-alternatives p {
+  max-width: 42ch;
+  font-size: 16px;
+}
+.venue-auth-note .text-button {
+  margin-top: 14px;
+  text-align: left;
+}
+#site-stage h1[tabindex='-1']:focus,
+#site-stage h2[tabindex='-1']:focus {
+  outline: none;
+}

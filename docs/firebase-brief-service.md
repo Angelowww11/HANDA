@@ -44,4 +44,5 @@ Nine server checks cover ownership, versions, staff access, submission retries, 
 A real cloud check confirms anonymous sign-in, server token verification, Firestore writes, private reads, submission, and closed browser rules.
 The cloud check removes its test accounts and records after completion.
 
-The frontend connection, staff screen, and complete published flow remain open work at this stage.
+Firebase account and guest sign-in now work in the frontend. Guest conversion keeps the same owner ID.
+Draft synchronization, the staff screen, and the complete published flow remain open work at this stage.

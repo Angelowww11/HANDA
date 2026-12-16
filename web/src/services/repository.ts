@@ -2,7 +2,16 @@ import { initialState } from '../domain/seed';
 import type { AppState } from '../domain/types';
 import { workspaceSchema } from '../domain/storage-schema';
 import { clearPlanDrafts } from './planDraft';
+import { currentSession } from './auth';
 const KEY = 'handa.prototype.v1';
+const storageKey = () => {
+  const session = currentSession();
+  return session?.mode === 'firebase' ? `handa.workspace.v1.${session.uid}` : KEY;
+};
+const startingState = (): AppState =>
+  currentSession()?.mode === 'firebase'
+    ? { schema: 1, measuredCatalog: true, role: 'customer', events: [], selectedId: '' }
+    : initialState();
 export interface WorkspaceRepository {
   load(): AppState;
   save(state: AppState): boolean;
@@ -11,7 +20,7 @@ export interface WorkspaceRepository {
 export const localRepository: WorkspaceRepository = {
   load() {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = localStorage.getItem(storageKey());
       if (raw) {
         const parsed = workspaceSchema.safeParse(JSON.parse(raw));
         if (parsed.success) {
@@ -34,11 +43,11 @@ export const localRepository: WorkspaceRepository = {
     } catch {
       /* Corrupt or unavailable storage falls back to safe demo fixtures. */
     }
-    return initialState();
+    return startingState();
   },
   save(state) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      localStorage.setItem(storageKey(), JSON.stringify(state));
       return true;
     } catch {
       return false;
@@ -46,11 +55,11 @@ export const localRepository: WorkspaceRepository = {
   },
   reset() {
     try {
-      localStorage.removeItem(KEY);
+      localStorage.removeItem(storageKey());
       clearPlanDrafts();
     } catch {
       /* Reset still restores the in-memory workspace if browser storage is unavailable. */
     }
-    return initialState();
+    return startingState();
   },
 };

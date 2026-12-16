@@ -7,6 +7,8 @@ import {
   subscribeSession,
   workspaceDestination,
   workspaceRoutes,
+  restoreFirebaseSession,
+  firebaseConfigured,
 } from './services/auth';
 import { slideChange } from './services/motion';
 import { installMotionTokens } from './services/motionTokens';
@@ -17,6 +19,7 @@ import {
   restorePagePosition,
 } from './services/routeHistory';
 import { EventPhoto } from './components/EventPhoto';
+import { AccountAccess } from './components/AccountAccess';
 import { MissingPage } from './public/MissingPage';
 import { useMotionPreference } from './services/motionPreference';
 import { IntroSequence } from './public/IntroSequence';
@@ -93,8 +96,6 @@ function SignIn({ destination, signup = false }: { destination: string; signup?:
     const saved = sessionSnapshot();
     return signup && saved ? (JSON.parse(saved) as { name: string }).name : '';
   });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   useEffect(() => {
     document.title = `${signup ? 'Create your planning profile' : 'Sign in'} · Alberto’s Banquet Hall`;
     window.scrollTo(0, 0);
@@ -137,62 +138,18 @@ function SignIn({ destination, signup = false }: { destination: string; signup?:
         </h1>
         <p>
           {signup
-            ? 'Create your demo planning profile before you begin. Your selected occasion will be ready in your event brief.'
+            ? firebaseConfigured
+              ? 'Keep your occasion, layout, and ideas together. Your selected occasion will be ready in your event brief.'
+              : 'Create your demo planning profile before you begin. Your selected occasion will be ready in your event brief.'
             : 'Sign in to create your event brief, explore layouts, and keep your ideas together.'}
         </p>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true);
-            setError('');
-            try {
-              await preloadWorkspace();
-            } catch {
-              setError('The workspace could not load. Check the connection and try again.');
-              setBusy(false);
-              return;
-            }
-            try {
-              await demoAuth.signIn(name);
-              location.hash = destination;
-            } catch {
-              setError(
-                'Your browser could not save the demo session. Allow browser storage and try again.',
-              );
-              setBusy(false);
-            }
-          }}
-        >
-          <label htmlFor="planner-name">
-            What should we call you? <span>(optional)</span>
-          </label>
-          <input
-            id="planner-name"
-            name="name"
-            autoComplete="given-name"
-            maxLength={60}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your first name"
-          />
-          <button
-            className="venue-pill venue-pill--dark"
-            disabled={busy}
-            onPointerEnter={warmWorkspace}
-            onFocus={warmWorkspace}
-          >
-            {busy ? 'Opening your workspace…' : 'Continue with demo account'}
-            <ArrowUpRight size={17} />
-          </button>
-          {error && <p role="alert">{error}</p>}
-        </form>
-        <div className="venue-auth-note">
-          <strong>{signup ? 'Prototype sign-up' : 'Prototype sign-in'}</strong>
-          <p>
-            No password or real account is required. Plans stay in this browser. This session ends
-            when you close this tab.
-          </p>
-        </div>
+        <AccountAccess
+          name={name}
+          setName={setName}
+          signup={signup}
+          destination={destination}
+          prepare={preloadWorkspace}
+        />
       </div>
     </main>
   );
@@ -298,7 +255,7 @@ function Site() {
               destination={workspaceDestination(hash)}
             />
           ) : workspace ? (
-            <WorkspaceScreen />
+            <WorkspaceScreen key={JSON.parse(rawSession || 'null')?.uid || 'demo'} />
           ) : missing ? (
             <MissingPage />
           ) : (
@@ -315,6 +272,7 @@ function Site() {
 }
 export function SiteApp() {
   useEffect(installMotionTokens, []);
+  useEffect(restoreFirebaseSession, []);
   useEffect(installRouteHistory, []);
   useEffect(installCarryFrame, []);
   return (

@@ -44,7 +44,8 @@ import { slideChange } from './services/motion';
 import { navigationDirection, restorePagePosition } from './services/routeHistory';
 import { exitRoom, finishRoomArrival } from './transitions/roomDeparture';
 import { useWorkspaceMotion } from './components/useWorkspaceMotion';
-import { demoAuth, sessionSnapshot, type DemoSession } from './services/auth';
+import { demoAuth, sessionSnapshot, currentSession, type DemoSession } from './services/auth';
+import { createEvent } from './domain/seed';
 import { dateLabel, statusLabel } from './domain/engine';
 import { occasionStyle } from './domain/occasion';
 import type { EventRecord, View } from './domain/types';
@@ -110,6 +111,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 function Workspace() {
+  const realAccount = currentSession()?.mode === 'firebase';
   const plannerName =
     (JSON.parse(sessionSnapshot() ?? 'null') as DemoSession | null)?.name ?? 'Guest planner';
   const [state, setState] = useState(() => localRepository.load());
@@ -130,7 +132,11 @@ function Workspace() {
   const pendingNavigation = useRef<{ id?: string; role?: 'owner' | 'customer' }>({});
   const sidebarRef = useRef<HTMLElement>(null);
   const navigationRef = useRef<HTMLElement>(null);
-  const event = state.events.find((e) => e.id === state.selectedId) || state.events[0];
+  const emptyEvent = useRef(
+    createEvent({ id: 'empty-workspace', name: 'Your next celebration', date: '' }),
+  );
+  const event =
+    state.events.find((e) => e.id === state.selectedId) || state.events[0] || emptyEvent.current;
   const closeModal = useCallback(() => setModal(null), []);
   const notify = useCallback((message: string) => setToast(message), []);
   useLayoutEffect(() => {
@@ -276,10 +282,10 @@ function Workspace() {
           ? {
               ...updated,
               agreement: !updated.quote && !updated.baseline ? undefined : updated.agreement,
-              activity: (message ? [{ text: message, at: new Date().toISOString() }, ...e.activity] : e.activity).slice(
-                0,
-                100,
-              ),
+              activity: (message
+                ? [{ text: message, at: new Date().toISOString() }, ...e.activity]
+                : e.activity
+              ).slice(0, 100),
             }
           : e,
       ),
@@ -293,7 +299,12 @@ function Workspace() {
         ? filter !== 'Confirmed' || !!(e.agreement?.customerSigned && e.agreement.ownerSigned)
         : !(e.agreement?.customerSigned && e.agreement.ownerSigned)),
   );
-  const activeView = view === 'analytics' && state.role !== 'owner' ? 'overview' : view;
+  const activeView =
+    !state.events.length && ['studio', 'quotes', 'agreements', 'payments'].includes(view)
+      ? 'create'
+      : view === 'analytics' && state.role !== 'owner'
+        ? 'overview'
+        : view;
   return (
     <div className="app-shell" style={occasionStyle(event)}>
       <a
@@ -373,7 +384,7 @@ function Workspace() {
                 location.hash = 'home';
               }}
             >
-              Sign out of demo
+              {realAccount ? 'Sign out' : 'Sign out of demo'}
             </button>
           </div>
           <div className="sidebar-occasion">
@@ -383,33 +394,42 @@ function Workspace() {
             </span>
             <p>Made for your occasion.</p>
           </div>
-          <button
-            className="workspace-switch"
-            onMouseEnter={() => state.role === 'customer' && warmView('analytics')}
-            onFocus={() => state.role === 'customer' && warmView('analytics')}
-            onClick={() => {
-              const role = state.role === 'customer' ? 'owner' : 'customer';
-              navigate(role === 'owner' ? 'analytics' : 'overview', undefined, role);
-              notify(`Switched to the ${role} demo workspace.`);
-            }}
-          >
-            <span className="workspace-avatar">{state.role === 'customer' ? 'A' : 'M'}</span>
-            <span>
-              {state.role === 'customer' ? 'Owner workspace' : 'Customer workspace'}
-              <small>Switch demo role</small>
-            </span>
-            <ArrowUpRight size={16} />
-          </button>
-          <button
-            className="reset-link"
-            onClick={() => {
-              setMobileOpen(false);
-              setModal('reset');
-            }}
-          >
-            <RotateCcw size={12} />
-            Reset sample data
-          </button>
+          {!realAccount && (
+            <button
+              className="workspace-switch"
+              onMouseEnter={() => state.role === 'customer' && warmView('analytics')}
+              onFocus={() => state.role === 'customer' && warmView('analytics')}
+              onClick={() => {
+                const role = state.role === 'customer' ? 'owner' : 'customer';
+                navigate(role === 'owner' ? 'analytics' : 'overview', undefined, role);
+                notify(`Switched to the ${role} demo workspace.`);
+              }}
+            >
+              <span className="workspace-avatar">{state.role === 'customer' ? 'A' : 'M'}</span>
+              <span>
+                {state.role === 'customer' ? 'Owner workspace' : 'Customer workspace'}
+                <small>Switch demo role</small>
+              </span>
+              <ArrowUpRight size={16} />
+            </button>
+          )}
+          {!realAccount && (
+            <button
+              className="reset-link"
+              onClick={() => {
+                setMobileOpen(false);
+                setModal('reset');
+              }}
+            >
+              <RotateCcw size={12} />
+              Reset sample data
+            </button>
+          )}
+          {realAccount && (
+            <a className="text-button" href="#staff">
+              Staff review <ArrowUpRight size={14} />
+            </a>
+          )}
         </div>
       </aside>
       <div className="workspace" inert={mobileOpen}>
@@ -427,7 +447,7 @@ function Workspace() {
             <span className="workspace-label">
               {state.role === 'owner' ? 'OWNER WORKSPACE' : 'CLIENT WORKSPACE'}
             </span>
-            <Badge tone="neutral">Prototype</Badge>
+            <Badge tone="neutral">{realAccount ? 'Your planning space' : 'Prototype'}</Badge>
           </div>
           <div className="topbar-right">
             <span className="today-label">
@@ -511,7 +531,18 @@ function Workspace() {
             state.role === 'customer' && (
               <EventJourney event={event} view={activeView} onNavigate={navigate} />
             )}
-          {activeView === 'overview' && (
+          {activeView === 'overview' && state.events.length === 0 && (
+            <Empty
+              title="Make room for your celebration."
+              description="Start an event brief to keep your date, layout, and ideas together."
+              action={
+                <button className="button primary" onClick={() => navigate('create')}>
+                  Create an event <Plus size={16} />
+                </button>
+              }
+            />
+          )}
+          {activeView === 'overview' && state.events.length > 0 && (
             <Overview
               events={state.events}
               event={event}
