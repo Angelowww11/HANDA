@@ -114,7 +114,9 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 function Workspace() {
-  const realAccount = currentSession()?.mode === 'firebase';
+  const session = currentSession();
+  const realAccount = session?.mode === 'firebase';
+  const sessionKey = session?.mode === 'firebase' ? session.uid : session?.mode;
   const plannerName =
     (JSON.parse(sessionSnapshot() ?? 'null') as DemoSession | null)?.name ?? 'Guest planner';
   const [state, setState] = useState(() => localRepository.load());
@@ -226,6 +228,9 @@ function Workspace() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [view]);
   function navigate(next: View, id?: string, role?: 'owner' | 'customer', push = true) {
+    const activeSession = currentSession();
+    const activeKey = activeSession?.mode === 'firebase' ? activeSession.uid : activeSession?.mode;
+    if (!activeKey || activeKey !== sessionKey) return;
     setMobileOpen(false);
     if (next === requestedView.current && !id && !role && !(next === 'create' && resumingId))
       return;
