@@ -252,3 +252,8 @@ The exported PNG measures 1200×1700. It includes the original logo and submitte
 The real cloud check now includes a saved numbered layout, pictures, submission, PNG download, visitor denial, and staff status changes.
 Reduced motion uses a short fade with a still envelope. The 390px check finds no horizontal overflow.
 The invitation capture is in `design/dec17/signature-e-invitation.png`. The final browser, performance, acceptance, and deployment checks remain open.
+
+Audit repair: the business register's observer had no attached element. Its timer stopped after the initial reading.
+The register now attaches its existing element reference. Three production-browser checks pass for second updates, midnight rollover, reduced motion, and both widths.
+The production build passes. The audit also identifies older tests that still request removed waves, icon-free process steps, and repeated loaders.
+Those assertions require revision to the December 17 brief. Their functional navigation and editing coverage must remain active.

@@ -81,6 +81,7 @@ export function BusinessHistoryCounter() {
     : `${businessHistory.confirmedYears} years of business operation. The exact opening date is being confirmed.`;
   return (
     <div
+      ref={host}
       className="venue-countdown venue-business-history"
       data-precision={duration ? 'second' : 'year'}
     >
