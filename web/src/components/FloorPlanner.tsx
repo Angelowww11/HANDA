@@ -64,6 +64,7 @@ type Props = {
   active?: boolean;
   arrivalController?: RefObject<RoomArrivalHandle | null>;
   onEditBrief?: (step: number) => void;
+  onDraft?: (placements: Placement[]) => void;
 };
 function NumberEdit({
   label,
@@ -93,7 +94,10 @@ function NumberEdit({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={apply}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
         }}
       />
     </label>
@@ -111,6 +115,7 @@ export default function FloorPlanner({
   active = true,
   arrivalController,
   onEditBrief,
+  onDraft,
 }: Props) {
   const [past, setPast] = useState<Placement[][]>([]),
     [placements, setPlacements] = useState(() => readPlanDraft(event)),
@@ -169,6 +174,9 @@ export default function FloorPlanner({
       setKiosk({ id: catalogRequest.id, finish: catalogRequest.finish });
   }, [catalogRequest, locked]);
   const dirty = !locked && JSON.stringify(placements) !== JSON.stringify(event.placements);
+  useEffect(() => {
+    if (dirty && onDraft) onDraft(placements);
+  }, [placements, dirty, onDraft]);
   useEffect(() => {
     if (!dirty || !saveStatus.startsWith('Device storage')) return;
     const warn = (e: BeforeUnloadEvent) => {
@@ -464,6 +472,7 @@ export default function FloorPlanner({
             ] as const
           ).map(({ v, name, Icon }) => (
             <button
+              type="button"
               key={v}
               aria-pressed={tool === v}
               onClick={() => {
@@ -478,6 +487,7 @@ export default function FloorPlanner({
         </div>
         <div className="toolbar-group">
           <button
+            type="button"
             className="icon-button"
             aria-label="Undo placement"
             title="Undo"
@@ -487,6 +497,7 @@ export default function FloorPlanner({
             <Undo2 size={16} />
           </button>
           <button
+            type="button"
             className="icon-button"
             aria-label="Redo placement"
             title="Redo"
@@ -497,6 +508,7 @@ export default function FloorPlanner({
           </button>
           <i />
           <button
+            type="button"
             className="icon-button"
             aria-label="Zoom out"
             onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
@@ -506,6 +518,7 @@ export default function FloorPlanner({
           </button>
           <small>{Math.round(zoom * 100)}%</small>
           <button
+            type="button"
             className="icon-button"
             aria-label="Zoom in"
             onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
@@ -514,6 +527,7 @@ export default function FloorPlanner({
             <Plus size={15} />
           </button>
           <button
+            type="button"
             className="icon-button"
             aria-label="Fit room to view"
             title="Fit room to view"
@@ -571,7 +585,7 @@ export default function FloorPlanner({
             {itemById(current.itemId).name}
           </h3>
         </div>
-        <button className="text-button" onClick={() => setSelected(null)}>
+        <button type="button" className="text-button" onClick={() => setSelected(null)}>
           Deselect
         </button>
       </div>
@@ -600,23 +614,25 @@ export default function FloorPlanner({
         )}
         <div className="selection-tools">
           <button
+            type="button"
             className="button small secondary"
             onClick={() => change(current.id, { rotation: normalizeAngle(current.rotation + 90) })}
           >
             <RotateCw size={15} />
             Rotate 90°
           </button>
-          <button className="button small secondary" onClick={duplicateSelection}>
+          <button type="button" className="button small secondary" onClick={duplicateSelection}>
             <Copy size={14} />
             Duplicate
           </button>
-          <button className="button small secondary" onClick={removeSelection}>
+          <button type="button" className="button small secondary" onClick={removeSelection}>
             <Trash2 size={14} />
             Remove
           </button>
         </div>
         <div className="layer-controls" aria-label="Selected item layer order">
           <button
+            type="button"
             className="button small secondary"
             disabled={placements.at(-1)?.id === current.id}
             onClick={() => arrange(current.id, 'front')}
@@ -624,6 +640,7 @@ export default function FloorPlanner({
             Bring to front
           </button>
           <button
+            type="button"
             className="button small secondary"
             disabled={placements[0]?.id === current.id}
             onClick={() => arrange(current.id, 'back')}
@@ -631,6 +648,7 @@ export default function FloorPlanner({
             Send to back
           </button>
           <button
+            type="button"
             className="button small secondary"
             disabled={placements.at(-1)?.id === current.id}
             onClick={() => arrange(current.id, 'forward')}
@@ -638,6 +656,7 @@ export default function FloorPlanner({
             Move forward
           </button>
           <button
+            type="button"
             className="button small secondary"
             disabled={placements[0]?.id === current.id}
             onClick={() => arrange(current.id, 'backward')}
@@ -680,6 +699,7 @@ export default function FloorPlanner({
                 <div>
                   {event.palette.map((color, i) => (
                     <button
+                      type="button"
                       key={i}
                       aria-label={`Use theme color ${color}`}
                       aria-pressed={current.customColor === color}
@@ -777,6 +797,7 @@ export default function FloorPlanner({
         </div>
         <div className="plan-actions">
           <button
+            type="button"
             className="button primary mobile-catalog-trigger"
             disabled={locked}
             onClick={() => setKiosk({})}
@@ -785,6 +806,7 @@ export default function FloorPlanner({
             Add items
           </button>
           <button
+            type="button"
             className={'button secondary ' + (advanced ? 'pressed' : '')}
             aria-expanded={advanced}
             onClick={() => {
@@ -796,6 +818,7 @@ export default function FloorPlanner({
             Advanced tools
           </button>
           <button
+            type="button"
             className="button dark"
             disabled={locked || !!issues.length}
             onClick={() => save()}
@@ -804,9 +827,13 @@ export default function FloorPlanner({
             Save layout
           </button>
           <button
+            type="button"
             className="button primary"
             disabled={
-              !event.briefConfirmed || !!issues.length || seats < event.guests || !placements.length
+              (!event.briefConfirmed && !onDraft) ||
+              !!issues.length ||
+              (!onDraft && seats < event.guests) ||
+              !placements.length
             }
             onClick={() => save(true)}
           >
@@ -832,6 +859,7 @@ export default function FloorPlanner({
                 <div>
                   {(['Wedding', 'Debut', 'Dinner'] as StarterLayout[]).map((kind) => (
                     <button
+                      type="button"
                       key={kind}
                       className="button secondary"
                       disabled={locked}
@@ -972,6 +1000,7 @@ export default function FloorPlanner({
             <div className="placement-rows">
               {[...placements].reverse().map((p, i) => (
                 <button
+                  type="button"
                   key={p.id}
                   aria-pressed={selectedIds.includes(p.id)}
                   onClick={(e) => select(p.id, e.shiftKey || e.ctrlKey || e.metaKey)}
@@ -1011,7 +1040,7 @@ export default function FloorPlanner({
           </p>
           <div className="quick-products">
             {sideChoices.map((id) => (
-              <button key={id} disabled={locked} onClick={() => setKiosk({ id })}>
+              <button type="button" key={id} disabled={locked} onClick={() => setKiosk({ id })}>
                 <FurniturePreview itemId={id} />
                 <span>{itemById(id).name}</span>
               </button>
@@ -1036,7 +1065,12 @@ export default function FloorPlanner({
             </button>
           )}
           <p>Entrance · keep the marked doorway clear.</p>
-          <button className="button dark full" disabled={locked} onClick={() => setKiosk({})}>
+          <button
+            type="button"
+            className="button dark full"
+            disabled={locked}
+            onClick={() => setKiosk({})}
+          >
             Browse all {catalog.length} items <ArrowRight size={15} />
           </button>
           <div className="style-ideas">
@@ -1044,7 +1078,12 @@ export default function FloorPlanner({
             <h3>Start with a look</h3>
             <p>Sample combinations from the catalog. Preview each idea before you add it.</p>
             {sampleIdeas.map((idea) => (
-              <button key={idea.title} disabled={locked} onClick={() => inspectIdea(idea)}>
+              <button
+                type="button"
+                key={idea.title}
+                disabled={locked}
+                onClick={() => inspectIdea(idea)}
+              >
                 <span
                   className="style-idea-dot"
                   style={{ backgroundColor: finishes[idea.finish ?? 'Ivory'] }}
@@ -1096,7 +1135,12 @@ export default function FloorPlanner({
                   <small>
                     {g.count} of {g.population} sample events · {g.period}
                   </small>
-                  <button className="text-button" disabled={locked} onClick={() => inspectGuide(g)}>
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={locked}
+                    onClick={() => inspectGuide(g)}
+                  >
                     Preview option
                   </button>
                 </div>
@@ -1104,6 +1148,7 @@ export default function FloorPlanner({
             </details>
           )}
           <button
+            type="button"
             className="button primary full"
             disabled={
               !event.briefConfirmed || !!issues.length || seats < event.guests || !placements.length
@@ -1165,6 +1210,7 @@ export default function FloorPlanner({
           </ul>
           <div className="plan-actions">
             <button
+              type="button"
               className="button secondary"
               onClick={() => {
                 if (preview.guide) recordGuide(preview.guide, 'Dismissed');
@@ -1174,6 +1220,7 @@ export default function FloorPlanner({
               Dismiss
             </button>
             <button
+              type="button"
               className="button primary"
               disabled={
                 locked ||

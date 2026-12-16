@@ -1,9 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, request as playwrightRequest } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { loadEnv } from 'vite';
 import sharp from 'sharp';
-const env = loadEnv('development', process.cwd(), 'VITE_');
-test.setTimeout(120000);
+import { fileURLToPath } from 'node:url';
+const webRoot = fileURLToPath(new URL('../..', import.meta.url));
+const env = loadEnv('development', webRoot, 'VITE_');
+test.setTimeout(180000);
 test('private cloud drafts synchronize between two browser contexts and reopen with the newest answers', async ({
   page,
   browser,
@@ -126,22 +128,37 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
       data: { op: 'drafts.list' },
     });
     expect((await withoutPhoto.json()).briefs[0].brief.inspiration.photos).toEqual([]);
+    await page.setViewportSize({width:390,height:844});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.getByRole('button',{name:'Continue to contact',exact:true}).click();
+    await page.getByLabel('Contact name',{exact:true}).fill('HANDA QA');
+    await page.getByLabel('Email address',{exact:true}).fill(email);
+    await page.getByLabel('The venue team can use these contact details for this event request.',{exact:true}).check();
+    await page.getByRole('button',{name:'Continue to review',exact:true}).click();
+    await page.getByRole('button',{name:'Submit event brief',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Your brief is with us.',exact:true})).toBeVisible({timeout:45000});
+    await expect(page.locator('.receipt-reference')).toContainText('HND-');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth > innerWidth)).toBe(false);
+    const submitted = await request.post('/api/handa',{headers:{Authorization:`Bearer ${token}`},data:{op:'drafts.list'}});
+    expect((await submitted.json()).briefs[0].status).toBe('New');
   } finally {
     await second?.close().catch(() => undefined);
     if (uid) {
       execFileSync(
         process.execPath,
         ['--env-file=.env.local', '--import', 'tsx', 'scripts/cleanup-cloud-test.mts', uid],
-        { cwd: process.cwd(), timeout: 60000, stdio: 'pipe' },
+        { cwd: webRoot, timeout: 60000, stdio: 'pipe' },
       );
     }
     if (token) {
-      const removed = await request.post(
+      const cleanup = await playwrightRequest.newContext();
+      const removed = await cleanup.post(
         'https://identitytoolkit.googleapis.com/v1/accounts:delete?key=' +
           env.VITE_FIREBASE_API_KEY,
         { data: { idToken: token } },
       );
       expect(removed.ok()).toBe(true);
+      await cleanup.dispose();
     }
   }
 });

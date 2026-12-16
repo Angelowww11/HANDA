@@ -917,6 +917,7 @@ export function RoomCanvas({
                 <span>Quick actions</span>
                 <div className="context-actions" role="menu" aria-label="Item actions">
                   <button
+                    type="button"
                     role="menuitem"
                     onClick={() =>
                       action(() =>
@@ -929,6 +930,7 @@ export function RoomCanvas({
                     ↶ Rotate left
                   </button>
                   <button
+                    type="button"
                     role="menuitem"
                     onClick={() =>
                       action(() =>
@@ -941,18 +943,27 @@ export function RoomCanvas({
                     ↷ Rotate right
                   </button>
                   {onDuplicate && (
-                    <button role="menuitem" onClick={() => action(() => onDuplicate(menu.id))}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => action(() => onDuplicate(menu.id))}
+                    >
                       ＋ Duplicate
                     </button>
                   )}
                   {onRemove && (
-                    <button role="menuitem" onClick={() => action(() => onRemove(menu.id))}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => action(() => onRemove(menu.id))}
+                    >
                       × Remove
                     </button>
                   )}
                   {onArrange && (
                     <>
                       <button
+                        type="button"
                         role="menuitem"
                         disabled={placements.at(-1)?.id === menu.id}
                         onClick={() => action(() => onArrange(menu.id, 'front'))}
@@ -960,6 +971,7 @@ export function RoomCanvas({
                         Bring to front
                       </button>
                       <button
+                        type="button"
                         role="menuitem"
                         disabled={placements[0]?.id === menu.id}
                         onClick={() => action(() => onArrange(menu.id, 'back'))}
@@ -967,6 +979,7 @@ export function RoomCanvas({
                         Send to back
                       </button>
                       <button
+                        type="button"
                         role="menuitem"
                         disabled={placements.at(-1)?.id === menu.id}
                         onClick={() => action(() => onArrange(menu.id, 'forward'))}
@@ -974,6 +987,7 @@ export function RoomCanvas({
                         Move forward
                       </button>
                       <button
+                        type="button"
                         role="menuitem"
                         disabled={placements[0]?.id === menu.id}
                         onClick={() => action(() => onArrange(menu.id, 'backward'))}
@@ -989,6 +1003,7 @@ export function RoomCanvas({
                     <div>
                       {chairPresets.map((preset) => (
                         <button
+                          type="button"
                           key={preset.name}
                           role="menuitemradio"
                           aria-label={`Use ${preset.name} chairs`}
@@ -1012,7 +1027,11 @@ export function RoomCanvas({
                       ))}
                     </div>
                     {onEditChairColors && (
-                      <button role="menuitem" onClick={() => action(onEditChairColors)}>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => action(onEditChairColors)}
+                      >
                         Custom chair colors…
                       </button>
                     )}
@@ -1026,6 +1045,7 @@ export function RoomCanvas({
                         Object.entries(finishes) as [NonNullable<Placement['finish']>, string][]
                       ).map(([name, color]) => (
                         <button
+                          type="button"
                           key={name}
                           role="menuitemradio"
                           aria-label={`Use ${name} fabric`}

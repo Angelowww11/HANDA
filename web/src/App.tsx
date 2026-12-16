@@ -46,6 +46,7 @@ import { exitRoom, finishRoomArrival } from './transitions/roomDeparture';
 import { useWorkspaceMotion } from './components/useWorkspaceMotion';
 import { demoAuth, sessionSnapshot, currentSession, type DemoSession } from './services/auth';
 import { createEvent } from './domain/seed';
+import { toEventBrief } from './domain/brief';
 import { CloudDraftContext, useCloudWorkspace } from './services/cloudWorkspace';
 import { removeFormDraft } from './services/formDraft';
 import { dateLabel, statusLabel } from './domain/engine';
@@ -319,10 +320,13 @@ function Workspace() {
     if (!realAccount) return;
     setState((previous) => {
       const existing = previous.events.find((event) => event.id === draft.id);
+      let changed = true;
+      try { changed = !existing || JSON.stringify(toEventBrief(existing)) !== JSON.stringify(toEventBrief(draft)); }
+      catch { changed = true; }
       const next = {
         ...draft,
         remoteVersion: existing?.remoteVersion ?? draft.remoteVersion,
-        syncDirty: true,
+        syncDirty: !draft.submissionReference && (changed || !!existing?.syncDirty),
       };
       return {
         ...previous,

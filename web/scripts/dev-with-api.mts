@@ -8,7 +8,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const vite = await createViteServer({
   root,
   appType: 'spa',
-  server: { middlewareMode: true, hmr: { port: 24679 } },
+  server: { middlewareMode: true, hmr: { port: 24679 },
+    watch: { ignored: ['**/dist/**', '**/test-results/**', '**/qa/**'] } },
 });
 const server = createServer(async (incoming, outgoing) => {
   if (incoming.url?.split('?')[0] !== '/api/handa') {

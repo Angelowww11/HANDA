@@ -193,3 +193,15 @@ Private uploads use bounded chunks and retain interrupted upload IDs for retry. 
 Removing a picture first detaches it from the versioned draft. Deleting the detached upload does not change the draft version.
 The inspiration step now accepts eight http or https links and bounded notes. Invalid links receive an adjacent error.
 The 59 domain and server checks and production build pass. The complete planner and staff screen remain open.
+
+Stage 7f checks: 60 domain and server checks, twelve production-browser checks, four hosting checks, and the production build pass.
+The real cloud browser check completes submission at 390px with reduced motion. The server returns a stable reference and the New status.
+The brief uses a 40/60 desktop composition, a live illustrated hall, guest controls, a running summary, and preferred contact details.
+The venue step embeds the existing editor. Its canvas remains mounted between steps. A guest-based starter respects room and catalog limits.
+The review shows the actual miniature plan, seats, table numbers, theme, and contact details. A carried plan connects the preview and review.
+Field validation runs when focus leaves a field. Preferred contact validation identifies missing email or phone details.
+The contact explanation identifies the purpose and visibility of saved details. Real submission uses the shared schema, honeypot, and serialized private API.
+The receipt shows the server reference. Submitted briefs become read-only. The later invitation stage still requires its fold, envelope, and download.
+A new coordinator regression verifies remote-version adoption after a clean refresh. Later offline edits now use the refreshed version.
+The development servers ignore build and test artifacts. Production builds no longer reload active development forms.
+The staff page remains the next stage. No signature moment or final deployment completion claim applies yet.

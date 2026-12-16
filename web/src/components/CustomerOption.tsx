@@ -64,10 +64,10 @@ export function CustomerOption({
       </p>
       {error && <p role="alert">{error}</p>}
       <div className="plan-actions">
-        <button className="button primary" disabled={dirty || stale} onClick={() => decide(true)}>
+        <button type="button" className="button primary" disabled={dirty || stale} onClick={() => decide(true)}>
           Apply priced option
         </button>
-        <button className="button secondary" onClick={() => decide(false)}>
+        <button type="button" className="button secondary" onClick={() => decide(false)}>
           Dismiss priced option
         </button>
       </div>

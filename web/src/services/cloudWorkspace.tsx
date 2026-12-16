@@ -87,7 +87,9 @@ export function useCloudWorkspace(
             events.push(remote);
             continue;
           }
-          if (local.syncDirty || (!local.remoteVersion && !local.submissionReference)) {
+          const localHash = hash(local);
+          const pending = local.syncDirty && localHash !== client.acknowledged(local.id)?.hash;
+          if (pending || (!local.remoteVersion && !local.submissionReference)) {
             if (hash(local) === JSON.stringify(record.brief))
               events[index] = {
                 ...local,
@@ -133,7 +135,7 @@ export function useCloudWorkspace(
         setHydrated(true);
       }
     }
-  }, [enabled, setState]);
+  }, [enabled, setState, client]);
   useEffect(() => {
     mounted.current = true;
     client.activate();

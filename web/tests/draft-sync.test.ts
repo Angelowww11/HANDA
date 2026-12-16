@@ -7,6 +7,23 @@ import { toEventBrief, fromEventBrief } from '../src/domain/brief';
 import { workspaceSchema } from '../src/domain/storage-schema';
 import { restoreCachedForm } from '../src/services/formDraft';
 
+test('refreshing an acknowledged draft adopts the remote version before the next offline edit', async () => {
+  const event = createEvent(), versions: number[] = [];
+  const sync = new DraftSync({ online: () => true, status() {}, acknowledged() {},
+    async send(body) {
+      const request = body as { expectedVersion: number };
+      versions.push(request.expectedVersion);
+      return { version: request.expectedVersion + 1 };
+    },
+  });
+  await sync.save(event);
+  const remote = { ...event, name: 'Saved on another device', remoteVersion: 5 };
+  sync.seed(remote);
+  await sync.save({ ...remote, notes: 'A later device edit' });
+  assert.deepEqual(versions, [0, 5]);
+  sync.dispose();
+});
+
 test('draft writes serialize and include edits made while the first request is active', async () => {
   const event = createEvent(),
     requests: Record<string, unknown>[] = [],

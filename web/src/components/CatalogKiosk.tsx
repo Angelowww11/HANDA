@@ -43,7 +43,7 @@ export function CatalogKiosk({
   if (item)
     return (
       <div className="catalog-content product-sheet">
-        <button
+        <button type="button"
           className="text-button"
           onClick={() => {
             void slideChange(
@@ -82,7 +82,7 @@ export function CatalogKiosk({
               <legend>Fabric finish</legend>
               <div className="swatches">
                 {Object.entries(finishes).map(([name, color]) => (
-                  <button
+                  <button type="button"
                     key={name}
                     aria-pressed={finish === name}
                     onClick={() => setFinish(name as typeof finish)}
@@ -149,7 +149,7 @@ export function CatalogKiosk({
         )}
         <div className="kiosk-action">
           <small>{demoStock[item.id]} in sample inventory</small>
-          <button
+          <button type="button"
             className="button primary"
             disabled={!Number.isInteger(qty) || qty < 1 || qty > 50}
             onClick={() => {
@@ -181,7 +181,7 @@ export function CatalogKiosk({
       </label>
       <div className="category-tabs" aria-label="Item categories">
         {['All', ...new Set(catalog.map((i) => i.category))].map((c) => (
-          <button
+          <button type="button"
             key={c}
             aria-pressed={category === c}
             onClick={() => {
@@ -198,7 +198,7 @@ export function CatalogKiosk({
       </div>
       <div className="product-grid">
         {visible.map((i) => (
-          <button
+          <button type="button"
             className="product-card"
             key={i.id}
             onClick={() => {

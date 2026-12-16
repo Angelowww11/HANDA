@@ -1,6 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type FormEvent,
+} from 'react';
 import { slideChange } from '../services/motion';
 import { motionReduced } from '../services/motionPreference';
+import { preparePlanCarry } from '../transitions/planCarry';
 import {
   ArrowRight,
   ArrowLeft,
@@ -25,9 +35,15 @@ import {
   removeFormDraft,
   restoreCachedForm,
 } from '../services/formDraft';
-import type { EventRecord } from '../domain/types';
+import type { EventRecord, Placement } from '../domain/types';
+import { starterLayout } from '../domain/starterLayouts';
+import { layoutIssues, seatCount } from '../domain/engine';
+import { MiniPlan } from './MiniPlan';
+import { HallPreview } from './HallPreview';
+const BriefFloorPlanner = lazy(() => import('./FloorPlanner'));
 import { useCloudDraft } from '../services/cloudWorkspace';
-import { toEventBrief } from '../domain/brief';
+import { BriefReceipt } from './BriefReceipt';
+import { submittedBriefSchema, toEventBrief } from '../domain/brief';
 import { InspirationPicker, type InspirationHandle } from './InspirationPicker';
 import './brief-planner.css';
 
@@ -87,6 +103,16 @@ export function EventForm({
   const inspiration = useRef<InspirationHandle>(null);
   const [picturePermission, setPicturePermission] = useState(cached?.picturePermission ?? false);
   const [busy, setBusy] = useState(false);
+  const [receipt, setReceipt] = useState<EventRecord | null>(
+    event?.submissionReference ? event : null,
+  );
+  const [website, setWebsite] = useState('');
+  const [plannerOpened, setPlannerOpened] = useState(draft.placements.length > 0);
+  const updatePlan = useCallback(
+    (placements: Placement[]) => setDraft((current) => ({ ...current, placements })),
+    [],
+  );
+  const updatePlanner = useCallback((next: EventRecord) => setDraft(next), []);
   const [error, setError] = useState('');
   const [invalidField, setInvalidField] = useState('');
   const [step, setStep] = useState(() => {
@@ -142,6 +168,19 @@ export function EventForm({
   const field = (key: string, label: string) => ({
     id: `event-${draft.id}-${key}`,
     name: key,
+    onBlur: (e: FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+      if (!e.target.checkValidity()) {
+        setInvalidField(key);
+        setError(
+          e.target.validity.typeMismatch
+            ? `Enter a valid ${label.toLowerCase()}.`
+            : `Check the ${label.toLowerCase()}.`,
+        );
+      } else if (invalidField === key) {
+        setError('');
+        setInvalidField('');
+      }
+    },
     'aria-label': label,
     'data-field-label': label,
     'aria-invalid': invalidField === key || undefined,
@@ -223,6 +262,16 @@ export function EventForm({
         };
     }
     if (index === 4 && isNew) {
+      if (draft.preferredContact === 'Email' && !draft.contactEmail?.trim())
+        return {
+          field: 'contactEmail',
+          message: 'Enter an email address for your preferred contact method.',
+        };
+      if (draft.preferredContact === 'Phone' && !draft.contactPhone?.trim())
+        return {
+          field: 'contactPhone',
+          message: 'Enter a phone number for your preferred contact method.',
+        };
       if (!draft.contactName?.trim())
         return { field: 'contactName', message: 'Enter your contact name.' };
       if (!draft.contactEmail?.trim() && !draft.contactPhone?.trim())
@@ -236,6 +285,7 @@ export function EventForm({
     return null;
   }
   function goToStep(next: number, issue?: FormIssue) {
+    const carryPlan = next === 5 ? preparePlanCarry() : () => {};
     const previousRequest = requestedStep.current;
     requestedStep.current = next;
     const apply = () => {
@@ -257,6 +307,7 @@ export function EventForm({
           ?.querySelector<HTMLElement>(`[data-step="${next}"] h2`)
           ?.focus({ preventScroll: true });
         formRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        carryPlan();
       },
     });
   }
@@ -302,16 +353,30 @@ export function EventForm({
     if (invalidZone) return setError('Place every restricted area inside the room.');
     setBusy(true);
     try {
-      await inspiration.current?.synchronize(draft);
-      onSave({
-        ...draft,
+      const synchronized = (await inspiration.current?.synchronize(draft)) ?? draft;
+      const saved = {
+        ...synchronized,
         name: result.data.name,
         motif: draft.motif.trim(),
         contactName: draft.contactName?.trim(),
         contactEmail: draft.contactEmail?.trim(),
         contactPhone: draft.contactPhone?.trim(),
         briefConfirmed: true,
-      });
+      };
+      if (cloud && wizard) {
+        const validated = submittedBriefSchema.safeParse(toEventBrief(saved));
+        if (!validated.success) throw new Error(validated.error.issues[0].message);
+        const result = await cloud.client.submit(saved, website);
+        const submitted = {
+          ...saved,
+          submissionReference: result.reference,
+          remoteVersion: result.version,
+          syncDirty: false,
+        };
+        completed.current = true;
+        draftChanged.current?.(submitted);
+        setReceipt(submitted);
+      } else onSave(saved);
       completed.current = true;
       removeFormDraft(event?.id);
       if (isNew) removeFormDraft(draft.id);
@@ -324,6 +389,7 @@ export function EventForm({
   const pictureCount = pictures.length;
   const previewPicture = pictures[0]?.url;
   const palette = draft.palette ?? looks.find((look) => look.name === draft.motif)?.colors ?? [];
+  if (receipt) return <BriefReceipt event={receipt} />;
   return (
     <form
       ref={formRef}
@@ -348,6 +414,18 @@ export function EventForm({
       }}
       noValidate
     >
+      {cloud && (
+        <label className="brief-honeypot" aria-hidden="true">
+          Website
+          <input
+            name="website"
+            autoComplete="off"
+            tabIndex={-1}
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+          />
+        </label>
+      )}
       {draftStorageError && (
         <p className="notice" role="alert">
           {draftStorageError}
@@ -393,9 +471,19 @@ export function EventForm({
               </li>
             ))}
           </ol>
+          <p className="brief-running-summary">
+            {draft.type} · {draft.date ? dateLabel(draft.date) : 'Date to choose'} · {draft.guests}{' '}
+            guests · {draft.motif || 'Style to choose'}
+          </p>
         </nav>
       )}
-      <div className={wizard ? 'wizard-layout' : 'brief-fields-layout'}>
+      <div
+        className={
+          wizard
+            ? `wizard-layout ${plannerOpened && step === 2 ? 'wizard-layout--editing' : ''}`
+            : 'brief-fields-layout'
+        }
+      >
         <div className="wizard-fields">
           <section
             data-step="0"
@@ -464,6 +552,14 @@ export function EventForm({
                   min={1}
                   max={500}
                   value={draft.guests}
+                  onChange={(input) => set('guests', Number(input.target.value))}
+                />
+                <input
+                  type="range"
+                  min={1}
+                  max={500}
+                  value={Math.min(draft.guests, 500)}
+                  aria-label="Guest count slider"
                   onChange={(input) => set('guests', Number(input.target.value))}
                 />
                 {fieldError('guests')}
@@ -708,6 +804,43 @@ export function EventForm({
                 {fieldError('height')}
               </label>
             </div>
+            <label className="brief-venue-use">
+              How will you use the venue?
+              <textarea
+                {...field('venueUse', 'How will you use the venue?')}
+                maxLength={500}
+                value={draft.venueUse ?? ''}
+                onChange={(e) => set('venueUse', e.target.value)}
+                placeholder="Reception, ceremony, dinner, dancing…"
+              />
+            </label>
+            {wizard && (
+              <button
+                type="button"
+                className="button primary design-layout-button"
+                onClick={() => {
+                  if (!draft.placements.length) {
+                    const kind =
+                      draft.type === 'Wedding'
+                        ? 'Wedding'
+                        : draft.type === 'Debut'
+                          ? 'Debut'
+                          : 'Dinner';
+                    setDraft((current) => ({
+                      ...current,
+                      placements: starterLayout(current, kind).map((p) => ({
+                        ...p,
+                        customColor: current.palette?.[0],
+                        cushionColor: current.palette?.[1],
+                      })),
+                    }));
+                  }
+                  setPlannerOpened(true);
+                }}
+              >
+                Design my layout <ArrowRight size={16} />
+              </button>
+            )}
             <details className="work-details zone-editor create-zone-editor">
               <summary>
                 Columns, reserved aisles, or other restricted areas · {draft.zones?.length ?? 0}
@@ -939,6 +1072,24 @@ export function EventForm({
                 {fieldError('contactPhone')}
               </label>
             </div>
+            <label className="brief-preferred-contact">
+              Preferred contact method
+              <select
+                {...field('preferredContact', 'Preferred contact method')}
+                value={draft.preferredContact ?? 'Either'}
+                onChange={(e) => set('preferredContact', e.target.value)}
+              >
+                <option>Either</option>
+                <option>Email</option>
+                <option>Phone</option>
+              </select>
+            </label>
+            {cloud && (
+              <p className="brief-privacy">
+                We keep your name and contact details to discuss this event request. Your draft is
+                private. The venue team receives it when you submit.
+              </p>
+            )}
             <label className="create-consent-line create-data-consent">
               <input
                 {...field(
@@ -970,8 +1121,34 @@ export function EventForm({
                   <h2 id="create-review-heading" tabIndex={-1}>
                     A little look before we begin.
                   </h2>
-                  <p>Check your details. You can return to any step before creating the event.</p>
+                  <p>Check your details. You can change each part before submitting the brief.</p>
                 </div>
+              </div>
+              <div className="review-mini-plan">
+                <MiniPlan event={draft} />
+                <p>
+                  {seatCount(draft.placements)} seats for {draft.guests} guests ·{' '}
+                  {draft.placements.filter((p) => p.tableNumber !== undefined).length} numbered
+                  tables
+                </p>
+                <p>
+                  {draft.placements
+                    .filter((p) => p.tableNumber !== undefined)
+                    .map((p) => `Table ${p.tableNumber}`)
+                    .join(' · ') || 'No tables added'}
+                </p>
+                {seatCount(draft.placements) < draft.guests && (
+                  <p className="notice">
+                    The plan has fewer seats than guests. The venue team will review your request.
+                  </p>
+                )}
+                {layoutIssues(draft.placements, draft.width, draft.height, draft.zones).map(
+                  (issue) => (
+                    <p role="alert" key={issue}>
+                      {issue}
+                    </p>
+                  ),
+                )}
               </div>
               {[
                 {
@@ -1047,11 +1224,36 @@ export function EventForm({
               ))}
             </section>
           )}
+          {wizard && plannerOpened && (
+            <div className="brief-embedded-planner" hidden={step !== 2}>
+              <Suspense fallback={<p role="status">Preparing your room…</p>}>
+                <BriefFloorPlanner
+                  event={draft}
+                  active={step === 2}
+                  locked={false}
+                  owner={false}
+                  guidance={[]}
+                  onUpdate={updatePlanner}
+                  onDraft={updatePlan}
+                  onQuote={() => {
+                    setFurthestStep(5);
+                    void goToStep(5);
+                  }}
+                  onEditBrief={(index) => {
+                    setFurthestStep((last) => Math.max(last, index));
+                    void goToStep(index);
+                  }}
+                  notify={setError}
+                />
+              </Suspense>
+            </div>
+          )}
           <div className="create-actions">
             {(!wizard || step === 5) && (
               <p className="create-save-note">
-                This is a planning prototype. The owner checks the date, room measurements,
-                availability, prices, and terms.
+                {cloud
+                  ? 'This is an event request. The venue team checks the date, room measurements, availability, prices, and terms before confirmation.'
+                  : 'This is a planning prototype. The owner checks the date, room measurements, availability, prices, and terms.'}
               </p>
             )}
             {error && (
@@ -1079,15 +1281,19 @@ export function EventForm({
                 ? 'Saving…'
                 : wizard && step < 5
                   ? `Continue to ${steps[step + 1].toLowerCase()}`
-                  : isNew
-                    ? 'Create event and open studio'
-                    : 'Save event brief'}
+                  : cloud && wizard
+                    ? 'Submit event brief'
+                    : isNew
+                      ? 'Create event and open studio'
+                      : 'Save event brief'}
               {isNew ? <ArrowRight size={17} /> : <Check size={17} />}
             </button>
           </div>
         </div>
         {wizard && (
           <aside className="event-preview" aria-label="Your event preview">
+            <HallPreview event={draft} />
+            {draft.placements.length > 0 && <MiniPlan event={draft} className="brief-live-plan" />}
             <div className="event-preview-photo" key={previewPicture ?? draft.type}>
               {previewPicture ? (
                 <img src={previewPicture} alt="Your chosen event inspiration" />

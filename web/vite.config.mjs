@@ -10,6 +10,7 @@ export default defineConfig({
     include: ["react", "react-dom/client"],
   },
   server: {
+    watch: { ignored: ['**/dist/**', '**/test-results/**', '**/qa/**'] },
     host: "0.0.0.0",
     allowedHosts: ["terminal.local"],
     warmup: {

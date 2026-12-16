@@ -51,7 +51,7 @@ export function CreateEventPage({
           <span className="create-occasion-hint">Choose a picture to start with an occasion.</span>
         </div>
         <div className="create-photo-strip" role="group" aria-label="Choose an occasion">
-          {(['Wedding', 'Debut', 'Birthday', 'Family gathering'] as const).map((type) => (
+          {(['Wedding', 'Debut', 'Birthday'] as const).map((type) => (
             <button
               type="button"
               key={type}
@@ -65,6 +65,7 @@ export function CreateEventPage({
           ))}
         </div>
       </header>
+      <button type="button" className="text-button create-additional-occasion" onClick={() => setOccasion('Family gathering')}>Choose Family gathering</button>
       <EventForm
         event={initialEvent}
         onDraftChange={onDraftChange}

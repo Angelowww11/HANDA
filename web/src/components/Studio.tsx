@@ -1,6 +1,7 @@
 import { useState, useRef, lazy, Suspense } from 'react';
 import { LayoutGrid, ClipboardList, Palette } from 'lucide-react';
 import { EventForm } from './EventForm';
+import { BriefReceipt } from './BriefReceipt';
 import { EventPhoto } from './EventPhoto';
 import { DesignBoard } from './DesignBoard';
 import { PageHeading, Badge } from './ui';
@@ -37,7 +38,9 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
     serial: number;
     finish?: Placement['finish'];
   }>();
-  const locked = !!event.agreement?.customerSigned && !!event.agreement?.ownerSigned;
+  const locked =
+    !!event.submissionReference ||
+    (!!event.agreement?.customerSigned && !!event.agreement?.ownerSigned);
   function changeTab(next: typeof tab, prepare?: () => void) {
     const previousRequest = requestedTab.current;
     if (next === previousRequest) {
@@ -106,10 +109,15 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
         ))}
       </div>
       {locked && (
-        <p className="notice">This agreement is confirmed. Open Agreements to request a change.</p>
+        <p className="notice">
+          {event.submissionReference
+            ? `Submitted brief · ${event.submissionReference}. Contact the venue team to request a change.`
+            : 'This agreement is confirmed. Open Agreements to request a change.'}
+        </p>
       )}
       <div className="studio-panels">
-        {tab === 'brief' && (
+        {tab === 'brief' && event.submissionReference && <BriefReceipt event={event} />}
+        {tab === 'brief' && !event.submissionReference && (
           <div className="brief-layout">
             <section className="surface form-surface">
               <h2>Event and room details</h2>
