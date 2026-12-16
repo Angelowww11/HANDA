@@ -34,6 +34,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     committed = true;
     flushSync(change);
     options.afterUpdate?.();
+    if ((options.kind ?? 'panel') === 'page') restorePagePosition();
   };
   if (!before || !before.animate) return commit();
 
@@ -132,7 +133,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
         after.dataset.motionPhase = 'in';
         navigation();
         const nextImage = photograph
-          ? (options.destinationImage?.() ?? incomingImage(after))
+          ? (options.destinationImage?.() ?? incomingImage(after, photograph?.currentSrc))
           : undefined;
         if (nextImage) name(nextImage, 'carried');
         document.dispatchEvent(
@@ -192,7 +193,9 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     const after = document.querySelector<HTMLElement>(selector);
     if (!after) return;
     marked.add(after);
-    const nextImage = carried ? (options.destinationImage?.() ?? incomingImage(after)) : undefined;
+    const nextImage = carried
+      ? (options.destinationImage?.() ?? incomingImage(after, photograph?.currentSrc))
+      : undefined;
     if (nextImage) carried?.move(nextImage);
     after.dataset.motionPhase = 'in';
     document.dispatchEvent(new CustomEvent('handa:motion-enter', { detail: { target: selector } }));

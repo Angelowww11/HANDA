@@ -309,3 +309,8 @@ Contrast repair: the hero keeps a brighter arch above a stronger ink veil behind
 The earlier 390px capture includes a 2.94:1 background sample beside the small hero caption. The repaired sample measures 7.64:1.
 Six samples beside the hero copy now measure 7.64:1 to 11.24:1. These samples supplement the manual photo review.
 Seven public browser checks and the production build pass after this repair.
+
+History refinement: Back and Forward now carry the chosen photograph between its original card and the profile.
+The history listener records the outgoing position before hash traversal changes the scroll. The transition restores that position before its snapshot.
+Matching destination photographs receive the same shared name. Brand logos remain separate. Text-only and canvas routes retain their existing fade.
+Twenty-four route and complete-brief checks pass across Chrome, Firefox, and WebKit. The new check verifies both photograph directions.
