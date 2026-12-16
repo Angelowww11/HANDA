@@ -1,4 +1,16 @@
 import { test, expect } from './auth.fixture.mjs';
+test('Enter advances the valid brief and focuses the next heading', async ({ page }) => {
+ await page.goto('./#create');
+ await page.getByLabel('Event name', { exact: true }).fill('Keyboard celebration');
+ await page.getByLabel('Event date', { exact: true }).fill('2027-07-18');
+ await page.getByLabel('Estimated guests', { exact: true }).fill('48');
+ await page.getByLabel('Estimated guests', { exact: true }).press('Enter');
+ await expect(page.getByRole('heading', { name: 'The look and feel', exact: true })).toBeFocused();
+ await page.getByRole('button', { name: 'Forest & gold', exact: true }).click();
+ await page.getByLabel('Exact colors or motif', { exact: true }).press('Enter');
+ await expect(page.getByRole('heading', { name: 'The venue', exact: true })).toBeFocused();
+});
+
 test('the embedded room preserves its canvas, table numbers and undo between brief steps', async ({page}) => {
  await page.addInitScript(() => {
    const original = CanvasRenderingContext2D.prototype.fillText;

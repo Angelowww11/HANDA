@@ -10,6 +10,7 @@ type Entry = {
   timer?: ReturnType<typeof setTimeout>;
   chain: Promise<unknown>;
   submitted: boolean;
+  localOnly: boolean;
   conflict?: CloudBrief;
 };
 type Options = {
@@ -51,6 +52,7 @@ export class DraftSync {
         ack: '',
         chain: Promise.resolve(),
         submitted: !!event.submissionReference,
+        localOnly: false,
       };
       this.entries.set(event.id, entry);
     }
@@ -72,8 +74,11 @@ export class DraftSync {
         entry.ack = JSON.stringify(toEventBrief(event));
         entry.hash = entry.ack;
         entry.wanted = undefined;
+        entry.localOnly = false;
         this.status(event.id, 'Saved');
       } catch {
+        entry.wanted = undefined;
+        entry.localOnly = true;
         this.status(event.id, 'Saved on this device');
       }
     }
@@ -88,10 +93,13 @@ export class DraftSync {
       entry.timer = undefined;
       entry.hash = next;
       entry.wanted = JSON.parse(entry.hash) as EventBrief;
+      entry.localOnly = false;
     } catch {
       clearTimeout(entry.timer);
       entry.timer = undefined;
-      this.status(event.id, 'Saved on this device');
+      entry.wanted = undefined;
+      entry.localOnly = true;
+      this.status(event.id, entry.conflict ? conflictMessage : 'Saved on this device');
       return;
     }
     if (entry.conflict) {
@@ -155,9 +163,11 @@ export class DraftSync {
         } else {
           this.status(
             id,
-            error instanceof BriefApiError
-              ? `${error.message} Your device keeps these answers.`
-              : 'The connection stopped. Your device keeps these answers.',
+            entry.localOnly
+              ? 'Saved on this device'
+              : error instanceof BriefApiError
+                ? `${error.message} Your device keeps these answers.`
+                : 'The connection stopped. Your device keeps these answers.',
           );
           throw error;
         }
@@ -165,7 +175,7 @@ export class DraftSync {
       entry.ack = hash;
       if (!this.disposed) this.options.acknowledged(id, entry.version, hash);
     }
-    this.status(id, 'Saved');
+    this.status(id, entry.localOnly ? 'Saved on this device' : 'Saved');
     return entry.version;
   }
   flush(id: string): Promise<number> {
@@ -193,6 +203,7 @@ export class DraftSync {
     entry.hash = entry.ack;
     entry.wanted = undefined;
     entry.conflict = undefined;
+    entry.localOnly = false;
     entry.submitted = !!event.submissionReference;
     this.options.acknowledged(event.id, entry.version, entry.ack);
     this.status(event.id, entry.submitted ? 'Submitted' : 'Saved');
