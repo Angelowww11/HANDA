@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom';
 import { motionReduced } from './motionPreference';
 import { motionEase } from './motionTokens';
+import { createShockwave, motionOrigin } from './shockwave';
 
 export type MotionEffect = 'gallery' | 'invitation' | 'unfold' | 'folio' | 'dissolve' | 'swap';
 type SlideOptions = {
@@ -66,6 +67,7 @@ function paperColor(element: HTMLElement) {
 /** Browser snapshots carry route reveals; small editing panels change in place. */
 export async function slideChange(change: () => void, options: SlideOptions = {}) {
   const ticket = ++sequence;
+  const pressedPoint = motionOrigin();
   stopActive?.();
   await options.ready?.catch(() => undefined);
   if (ticket !== sequence) return;
@@ -87,6 +89,9 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   const direction = options.direction ?? 'forward';
   const kind = options.kind ?? 'panel';
   const effect = options.effect ?? 'gallery';
+  const wave =
+    !!before.closest('.app-shell') || (selector === '#site-stage' && effect !== 'dissolve');
+  let shockwave: ReturnType<typeof createShockwave> | undefined;
   const back = direction === 'back';
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const animations: Animation[] = [];
@@ -155,6 +160,8 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     finished = true;
     preference.removeEventListener('change', reduce);
     animations.forEach((animation) => animation.cancel());
+    shockwave?.ink.remove();
+    shockwave?.scene.remove();
     delete before.dataset.motionPhase;
     if (after) delete after.dataset.motionPhase;
     originals.forEach((value, element) => {
@@ -170,6 +177,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     delete root.dataset.slideKind;
     delete root.dataset.slideSequence;
     delete root.dataset.siteHandover;
+    delete root.dataset.waveVariant;
     stopActive = undefined;
     document.dispatchEvent(new CustomEvent('handa:motion-settled'));
   };
@@ -207,13 +215,13 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
 
   // Snapshots preserve the outgoing photograph without cloning React controls
   // or changing the geometry of the live floor canvas.
-  if (document.startViewTransition && (kind === 'page' || selector === '.hero')) {
+  if (document.startViewTransition && (wave || kind === 'page' || selector === '.hero')) {
     document.dispatchEvent(new CustomEvent('handa:motion-will-capture'));
     // The root snapshot is bounded by the viewport. A named long content
     // element would recrop its top when the next page has a shorter height.
-    const scene = kind === 'page' ? root : before;
+    const scene = kind === 'page' || wave ? root : before;
     mark(scene);
-    markPhotograph(before);
+    if (!wave) markPhotograph(before);
     before.dataset.motionPhase = 'out';
     snapshot = document.startViewTransition(async () => {
       if (finished || ticket !== sequence) return;
@@ -229,9 +237,19 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
         after
           .querySelectorAll('.venue-auth-panel h1 .venue-line > span, .venue-auth-caption')
           .forEach((element) => element.getAnimations().forEach((animation) => animation.finish()));
-        mark(kind === 'page' ? root : after);
-        markPhotograph(after);
-        markAuth(after);
+        if (!wave) {
+          mark(kind === 'page' ? root : after);
+          markPhotograph(after);
+          markAuth(after);
+        } else {
+          // Capture one viewport even for long panels. The old scene retains
+          // its position when the incoming form changes height or scroll.
+          const bounds = new DOMRect(0, 0, innerWidth, innerHeight);
+          shockwave = createShockwave(bounds, pressedPoint, effect, kind !== 'page');
+          root.dataset.waveVariant = shockwave.variant;
+          root.style.viewTransitionName = originals.get(root)?.name ?? '';
+          document.body.append(shockwave.scene, shockwave.ink);
+        }
         // Capture the new exposure after its primary photograph decodes. The
         // previous scene remains visible during this bounded preparation.
         const image = after.querySelector<HTMLImageElement>(
@@ -252,6 +270,13 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     try {
       await snapshot.ready;
       if (finished || ticket !== sequence) return;
+      if (shockwave) {
+        animate(root, shockwave.cover, shockwave.duration, '::view-transition-old(handa-scene)');
+        animate(root, shockwave.frames, shockwave.duration, '::view-transition-new(handa-scene)');
+        animate(root, shockwave.rings, shockwave.duration, '::view-transition-new(handa-wave)');
+        void snapshot.finished.then(finish, finish);
+        return;
+      }
       const duration = selector === '.hero' ? 680 : effect === 'dissolve' ? 520 : 700;
       const dissolve = effect === 'dissolve';
       const auth = selector === '#site-stage' && !!document.querySelector('.venue-auth-panel');

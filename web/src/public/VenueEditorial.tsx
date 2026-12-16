@@ -157,14 +157,14 @@ export function FooterWordmark() {
       const step = (time: number) => {
         const elapsed = time - start;
         slots.forEach((slot, i) => {
-          const local = elapsed - i * 40;
+          const local = elapsed - i * 110;
           const letter =
-            name[i] === '’' || local < 0 || local > 240
+            name[i] === '’' || local < 0 || local > 950
               ? name[i]
-              : alternates[i][Math.floor(local / 75) % alternates[i].length];
+              : alternates[i][Math.floor(local / 160) % alternates[i].length];
           if (slot.textContent !== letter) slot.textContent = letter;
         });
-        if (elapsed > 600) stop();
+        if (elapsed > 1900) stop();
         else raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);

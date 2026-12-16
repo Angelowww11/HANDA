@@ -78,10 +78,13 @@ test('15-year counter, drawn thread, color changes, and idle motion work togethe
         .locator('.thread-draw')
         .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
     )
-    .toBeLessThan(0.8);
+    .toBeLessThan(0.98);
   const offset = await page
     .locator('.thread-traveller')
     .evaluate((el) => getComputedStyle(el).strokeDashoffset);
+  await section.evaluate((el) =>
+    scrollTo({ top: scrollY + el.getBoundingClientRect().top + 450, behavior: 'instant' }),
+  );
   await expect
     .poll(() =>
       page.locator('.thread-traveller').evaluate((el) => getComputedStyle(el).strokeDashoffset),
@@ -275,20 +278,14 @@ test('missing fields show specific guidance, focus, and scroll into view on a ph
   await expect(page).toHaveURL(/#home$/);
 });
 
-test('sign-in opens with separate photograph and paper exposures over the complete outgoing scene', async ({
+test('sign-in opens from the pressed navigation control with a stationary circular exposure', async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    window.curtainFrames = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const animation = animate.call(this, frames, options);
       if (options.pseudoElement?.includes('handa-')) {
-        window.curtainFrames.push({
-          color: getComputedStyle(document.body).backgroundColor,
-          frames,
-          pseudo: options.pseudoElement,
-        });
         animation.pause();
         animation.currentTime = Number(options.duration) * 0.35;
       }
@@ -297,46 +294,27 @@ test('sign-in opens with separate photograph and paper exposures over the comple
   });
   await page.goto('./#venue');
   await page.getByRole('button', { name: 'Show website navigation' }).hover();
-  await page.locator('.venue-desktop-nav').getByRole('link', { name: 'Sign in' }).click();
+  const trigger = page.locator('.venue-desktop-nav').getByRole('link', { name: 'Sign in' });
+  await trigger.click();
   await expect(page.locator('.venue-auth')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.curtainFrames.length)).toBe(5);
-  const frames = await page.evaluate(() => window.curtainFrames);
-  expect(frames.every((frame) => frame.color === 'rgb(233, 229, 220)')).toBe(true);
-  expect(frames[0].frames.every((frame) => frame.opacity === 1)).toBe(true);
-  const rendered = await page.evaluate(() => {
-    const old = getComputedStyle(document.documentElement, '::view-transition-old(handa-scene)');
-    const photo = getComputedStyle(
-      document.documentElement,
-      '::view-transition-new(handa-auth-photograph)',
-    );
-    const paper = getComputedStyle(
-      document.documentElement,
-      '::view-transition-new(handa-auth-paper)',
-    );
-    return {
-      oldOpacity: old.opacity,
-      photoMask: photo.clipPath,
-      photoTransform: photo.transform,
-      paperMask: paper.clipPath,
-      liveText: getComputedStyle(document.querySelector('.venue-auth-panel')).transform,
-    };
-  });
-  expect(rendered.oldOpacity).toBe('1');
-  expect(rendered.photoMask).toMatch(/^inset\(/);
-  expect(rendered.photoMask).not.toBe('inset(0%)');
-  expect(rendered.photoTransform).not.toBe('none');
-  expect(rendered.paperMask).toContain('round');
-  expect(rendered.liveText).toBe('none');
-  await page.screenshot({ path: '../qa/workspace-signin-exposure.png' });
+  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'orbit');
+  const frame = await page.evaluate(() => ({
+    mask: getComputedStyle(document.documentElement, '::view-transition-new(handa-scene)').clipPath,
+    ring: getComputedStyle(document.documentElement, '::view-transition-new(handa-wave)').clipPath,
+    old: getComputedStyle(document.documentElement, '::view-transition-old(handa-scene)').opacity,
+    text: getComputedStyle(document.querySelector('.venue-auth-panel')).transform,
+  }));
+  expect(frame.mask).toMatch(/^ellipse\(/);
+  expect(frame.ring).toMatch(/^path\(/);
+  expect(frame.old).toBe('1');
+  expect(frame.text).toBe('none');
+  await page.screenshot({ path: '../qa/v4-signin-wave.png' });
   await page.evaluate(() =>
-    document.getAnimations().forEach((animation) => {
-      if (animation.effect?.pseudoElement?.includes('handa-')) animation.finish();
+    document.getAnimations().forEach((a) => {
+      if (a.effect?.pseudoElement?.includes('handa-')) a.finish();
     }),
   );
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+  await expect(page.locator('.handa-shockwave-ink')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Continue with demo account' })).toBeVisible();
-  await expect(page.locator('.venue-auth-image')).not.toHaveAttribute(
-    'style',
-    /view-transition-name/,
-  );
 });

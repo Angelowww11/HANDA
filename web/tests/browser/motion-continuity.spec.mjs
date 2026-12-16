@@ -121,30 +121,44 @@ test('the introduction keeps text beside the photograph and draws its line gradu
   await expect
     .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
     .toBeLessThan(0.95);
+  const middle = await line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset));
+  await page.locator('.venue-heritage').evaluate((el) =>
+    scrollTo({
+      top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.4,
+      behavior: 'instant',
+    }),
+  );
   await expect
     .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
-    .toBeLessThan(0.01);
+    .toBeLessThan(middle);
   const frames = await page.evaluate(() => window.lineFrames);
   expect(frames.filter((value) => value > 0.05 && value < 0.95).length).toBeGreaterThan(5);
   expect(Math.max(...frames.slice(1).map((value, i) => Math.abs(value - frames[i])))).toBeLessThan(
     0.3,
   );
-  // Moving below and above the scene must draw the line again in either direction.
-  const beforeReplay = await page.evaluate(() => window.lineFrames.length);
-  await page.locator('.venue-details').scrollIntoViewIfNeeded();
+  // Reversing the scroll reverses the existing path instead of replaying a timer.
+  await page
+    .locator('.venue-heritage')
+    .evaluate((el) =>
+      scrollTo({
+        top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.9,
+        behavior: 'instant',
+      }),
+    );
   await expect
     .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
     .toBeGreaterThan(0.98);
   await page
     .locator('.venue-heritage')
     .evaluate((el) =>
-      window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 100, behavior: 'instant' }),
+      scrollTo({
+        top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.4,
+        behavior: 'instant',
+      }),
     );
   await expect
     .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
     .toBeLessThan(0.01);
-  const replayFrames = await page.evaluate((start) => window.lineFrames.slice(start), beforeReplay);
-  expect(replayFrames.filter((value) => value > 0.05 && value < 0.95).length).toBeGreaterThan(5);
 });
 
 test('desktop navigation opens on hover, retracts, and remains available from the keyboard', async ({

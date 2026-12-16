@@ -33,6 +33,21 @@ html[data-slide-state='running'] {
 ::view-transition-new(handa-scene) {
   z-index: 1;
 }
+::view-transition-group(handa-wave),
+::view-transition-image-pair(handa-wave),
+::view-transition-new(handa-wave) {
+  animation: none;
+  pointer-events: none;
+  mix-blend-mode: normal;
+}
+::view-transition-group(handa-wave) {
+  z-index: 10;
+}
+::view-transition-new(handa-wave) {
+  clip-path: circle(0px);
+  width: 100%;
+  height: 100%;
+}
 /* The sign-in photograph and paper meet across one uninterrupted exposure. */
 ::view-transition-group(handa-auth-photograph),
 ::view-transition-image-pair(handa-auth-photograph),

@@ -15,26 +15,40 @@ export function setupEditorialMotion(host: HTMLElement) {
     toggleActions: 'play reverse play reverse',
   });
 
+  const history = host.querySelector('.venue-business-history');
+  if (history)
+    gsap.fromTo(
+      history,
+      { '--history-rule': 0 },
+      {
+        '--history-rule': 1,
+        ease: 'none',
+        scrollTrigger: { trigger: history, start: 'top 96%', end: 'top 38%', scrub: 0.55 },
+      },
+    );
+
   query('.venue-detail-columns > div').forEach((card, i) => {
     const timeline = gsap.timeline({
       defaults: { ease: 'power3.out' },
-      scrollTrigger: replay(card),
+      scrollTrigger: { trigger: card, start: 'top 91%', end: 'top 34%', scrub: 0.55 },
     });
     const offset = [0, 0.09, 0.145][i % 3];
     timeline
-      .fromTo(card, { '--line-progress': 0 }, { '--line-progress': 1, duration: 1.2 }, 0)
+      .fromTo(
+        card,
+        { '--line-progress': 0, '--number-rule': 0 },
+        { '--line-progress': 1, '--number-rule': 1, duration: 0.7 },
+        0,
+      )
       .fromTo(
         card.querySelector('.process-number-ink'),
-        { yPercent: 125, rotationX: -65, rotationZ: -12, scale: 0.7 },
+        { yPercent: 112 },
         {
           yPercent: 0,
-          rotationX: 0,
-          rotationZ: 0,
-          scale: 1,
           duration: 1.5,
           ease: 'expo.out',
         },
-        offset,
+        0.18 + offset,
       )
       .fromTo(
         card.querySelector('.process-title-ink'),
@@ -59,27 +73,18 @@ export function setupEditorialMotion(host: HTMLElement) {
   const statement = host.querySelector('.venue-statement');
   if (statement) {
     query('.invitation-line > span').forEach((line, i) => {
-      splits.push(
-        SplitText.create(line, {
-          type: 'words,chars',
-          charsClass: 'venue-heading-char',
-          onSplit(self) {
-            return gsap.fromTo(
-              self.chars,
-              { yPercent: 135, x: i % 2 ? 24 : -24, rotationX: -85, opacity: 0 },
-              {
-                yPercent: 0,
-                x: 0,
-                rotationX: 0,
-                opacity: 1,
-                duration: 1.5,
-                ease: 'power4.out',
-                stagger: { amount: 0.48, from: i % 2 ? 'end' : 'start', ease: 'power2.out' },
-                scrollTrigger: replay(statement.querySelector('.invitation-lines')!),
-              },
-            );
-          },
-        }),
+      gsap.fromTo(
+        line,
+        {
+          xPercent: i === 1 ? 7 : -7,
+          clipPath: i === 1 ? 'inset(-12% 0% -12% 100%)' : 'inset(-12% 100% -12% 0%)',
+        },
+        {
+          xPercent: 0,
+          clipPath: 'inset(-12% 0% -12% 0%)',
+          ease: 'none',
+          scrollTrigger: { trigger: statement, start: 'top 82%', end: 'top 12%', scrub: 0.65 },
+        },
       );
     });
   }
@@ -106,9 +111,8 @@ export function setupEditorialMotion(host: HTMLElement) {
       { '--contact-rule': 0 },
       {
         '--contact-rule': 1,
-        duration: 1.5,
-        ease: 'power3.inOut',
-        scrollTrigger: replay(contactHead),
+        ease: 'none',
+        scrollTrigger: { trigger: contactHead, start: 'top 95%', end: 'top 35%', scrub: 0.65 },
       },
     );
 
@@ -118,7 +122,7 @@ export function setupEditorialMotion(host: HTMLElement) {
       { clipPath: 'inset(0 0 100% 0)' },
       {
         clipPath: 'inset(0 0 0% 0)',
-        duration: 1.05,
+        duration: 1.85,
         ease: 'power3.out',
         scrollTrigger: replay(part),
       },
@@ -131,8 +135,8 @@ export function setupEditorialMotion(host: HTMLElement) {
       { '--field-rule': 0 },
       {
         '--field-rule': 1,
-        duration: 1.2,
-        ease: 'power3.out',
+        duration: 1.8,
+        ease: 'power2.inOut',
         scrollTrigger: replay(label, 'top 96%'),
       },
     );
@@ -142,14 +146,13 @@ export function setupEditorialMotion(host: HTMLElement) {
   if (footer) {
     gsap.fromTo(
       footer.querySelectorAll('.signature-slot > i, .signature-slot > b'),
-      { yPercent: 125, rotationX: -90, opacity: 0 },
+      { yPercent: 115, opacity: 0 },
       {
         yPercent: 0,
-        rotationX: 0,
         opacity: 1,
-        duration: 1.6,
+        duration: 2.4,
         ease: 'power4.out',
-        stagger: (index) => (1 - (1 - Math.floor(index / 2) / 8) ** 2) * 0.56,
+        stagger: (index) => (1 - (1 - Math.floor(index / 2) / 8) ** 2) * 0.7,
         scrollTrigger: replay(footer.querySelector('.venue-signature')!, 'top 96%'),
       },
     );

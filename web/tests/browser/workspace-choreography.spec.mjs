@@ -61,7 +61,7 @@ test('featured occasions keep a visible photographic exposure during the camera 
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const animation = animate.call(this, frames, options);
-      if (options.pseudoElement?.includes('handa-photograph')) {
+      if (options.pseudoElement?.includes('handa-scene')) {
         animation.pause();
         animation.currentTime = Number(options.duration) * 0.16;
       }
@@ -76,19 +76,18 @@ test('featured occasions keep a visible photographic exposure during the camera 
         () =>
           document
             .getAnimations()
-            .filter((animation) => animation.effect?.pseudoElement?.includes('handa-photograph'))
-            .length,
+            .filter((animation) => animation.effect?.pseudoElement?.includes('handa-scene')).length,
       ),
     )
     .toBe(2);
   const frame = await page.evaluate(() => {
     const outgoing = getComputedStyle(
       document.documentElement,
-      '::view-transition-old(handa-photograph)',
+      '::view-transition-old(handa-scene)',
     );
     const incoming = getComputedStyle(
       document.documentElement,
-      '::view-transition-new(handa-photograph)',
+      '::view-transition-new(handa-scene)',
     );
     return {
       opacity: Number(outgoing.opacity),
@@ -99,15 +98,15 @@ test('featured occasions keep a visible photographic exposure during the camera 
     };
   });
   expect(frame.opacity).toBe(1);
-  expect(frame.mask).toMatch(/^inset\(/);
+  expect(frame.mask).toMatch(/^circle\(/);
   expect(frame.mask).not.toBe('inset(0%)');
-  expect(frame.photograph).not.toBe('none');
+  expect(frame.photograph).toBe('none');
   expect(frame.copy).toBe('none');
   expect(frame.canvas).toBe('none');
   await page.screenshot({ path: '../qa/workspace-contact-print-handoff.png' });
   await page.evaluate(() =>
     document.getAnimations().forEach((animation) => {
-      if (animation.effect?.pseudoElement?.includes('handa-photograph')) animation.finish();
+      if (animation.effect?.pseudoElement?.includes('handa-')) animation.finish();
     }),
   );
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
@@ -115,7 +114,7 @@ test('featured occasions keep a visible photographic exposure during the camera 
   await expect(page.locator('.hero h2')).toContainText('Gabrielle');
 });
 
-test('event creation opens through a curved horizontal reveal with stationary form text', async ({
+test('event creation opens through a circular exposure with stationary form text', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -123,7 +122,9 @@ test('event creation opens through a curved horizontal reveal with stationary fo
     Element.prototype.animate = function (frames, options) {
       const animation = animate.call(this, frames, options);
       if (
-        options.pseudoElement === '::view-transition-new(handa-scene)' &&
+        ['::view-transition-new(handa-scene)', '::view-transition-new(handa-wave)'].includes(
+          options.pseudoElement,
+        ) &&
         document.documentElement.dataset.slideEffect === 'invitation'
       ) {
         animation.pause();
@@ -140,14 +141,14 @@ test('event creation opens through a curved horizontal reveal with stationary fo
     form: getComputedStyle(document.querySelector('.wizard-fields')).transform,
     main: getComputedStyle(document.querySelector('main')).transform,
   }));
-  expect(frame.mask).toMatch(/^inset\(/);
-  expect(frame.mask).toContain('round');
+  expect(frame.mask).toMatch(/^circle\(/);
+  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'bloom');
   expect(frame.form).toBe('none');
   expect(frame.main).toBe('none');
   await page.screenshot({ path: '../qa/workspace-curved-handoff.png' });
   await page.evaluate(() =>
     document.getAnimations().forEach((animation) => {
-      if (animation.effect?.pseudoElement?.includes('handa-scene')) animation.finish();
+      if (animation.effect?.pseudoElement?.includes('handa-')) animation.finish();
     }),
   );
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');

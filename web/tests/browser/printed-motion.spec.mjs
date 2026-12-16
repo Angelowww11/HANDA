@@ -1,99 +1,89 @@
 import { test, expect } from '@playwright/test';
+const position = async (page, selector, fraction) => {
+  await page
+    .locator(selector)
+    .evaluate(
+      (el, f) =>
+        scrollTo({
+          top: scrollY + el.getBoundingClientRect().top - innerHeight * f,
+          behavior: 'instant',
+        }),
+      fraction,
+    );
+  await page.waitForTimeout(900);
+};
+const pose = (node) => {
+  const style = getComputedStyle(node),
+    m = new DOMMatrix(style.transform);
+  return {
+    x: m.m41,
+    y: m.m42,
+    skew: Math.abs(m.m12) + Math.abs(m.m21),
+    opacity: Number(style.opacity),
+    clip: style.clipPath,
+  };
+};
 for (const width of [390, 1440]) {
-  test(`integrated headline rows and left-to-right photographs replay at ${width}px`, async ({
+  test(`opposing photographs, copy, and headline rows follow scrolling at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('./#venue');
     await page.evaluate(() => document.fonts.ready);
-    await expect
-      .poll(() =>
-        page
-          .locator('[data-section="venue"]')
-          .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
-      )
-      .toBeLessThan(5);
-    await expect(page.locator('.venue-kinetic-row')).toHaveCount(3);
-    await expect(page.locator('.venue-type-band')).toHaveCount(0);
     await expect(page.locator('.manifesto-solid')).toHaveText([
       'FROM A LITTLE IDEA',
       'to a lasting',
       'memory.',
     ]);
-    await expect(
-      page.getByRole('heading', { name: 'FROM A LITTLE IDEA to a lasting memory.', exact: true }),
-    ).toBeVisible();
-    const row = page.locator('.kinetic-row-1');
-    const geometry = await row.evaluate((el) => {
-      const ink = el.querySelector('.manifesto-solid').getBoundingClientRect();
-      const outline = el.querySelector('.manifesto-outline').getBoundingClientRect();
-      return Math.abs(ink.y - outline.y);
-    });
-    expect(geometry).toBeLessThan(1);
-    await expect
-      .poll(() =>
-        page
-          .locator('.row-three .venue-heading-char')
-          .last()
-          .evaluate((el) => Number(getComputedStyle(el).opacity)),
-      )
-      .toBe(1);
-    await page.screenshot({ path: `../qa/kinetic-headline-${width}.png` });
-    const photo = page.locator('.venue-portrait .event-photo');
-    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await expect
-      .poll(() => photo.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41))
-      .toBeLessThan(-5);
-    await page
-      .locator('.venue-portrait')
-      .evaluate((el) =>
-        scrollTo({ top: scrollY + el.getBoundingClientRect().top - 120, behavior: 'instant' }),
+    await expect(page.locator('.manifesto-solid .venue-heading-char')).toHaveCount(0);
+    await position(page, '.venue-kinetic-title', 0.7);
+    const before = await page
+      .locator('.manifesto-type-track')
+      .evaluateAll((nodes) => nodes.map((el) => new DOMMatrix(getComputedStyle(el).transform).m41));
+    await position(page, '.venue-kinetic-title', 0.2);
+    const after = await page
+      .locator('.manifesto-type-track')
+      .evaluateAll((nodes) => nodes.map((el) => new DOMMatrix(getComputedStyle(el).transform).m41));
+    expect(after[0]).toBeGreaterThan(before[0]);
+    expect(after[1]).toBeLessThan(before[1]);
+    expect(after[2]).toBeGreaterThan(before[2]);
+    await page.screenshot({ path: `../qa/v4-heading-${width}.png` });
+    for (const [selector, sign] of [
+      ['.venue-portrait', -1],
+      ['.venue-detail', 1],
+    ]) {
+      const frame = page.locator(`${selector} .event-photo`);
+      await position(page, selector, 0.9);
+      const start = await frame.evaluate(pose);
+      expect(start.x * sign).toBeGreaterThan(5);
+      await position(page, selector, 0.64);
+      const mid = await frame.evaluate(pose);
+      expect(mid.x * sign).toBeGreaterThan(1);
+      expect(mid.x * sign).toBeLessThan(start.x * sign);
+      expect(mid.y).toBe(0);
+      expect(mid.skew).toBe(0);
+      expect(mid.clip).toMatch(/^inset\(0/);
+      await page.waitForTimeout(450);
+      expect((await frame.evaluate(pose)).x).toBeCloseTo(mid.x, 0);
+      await position(page, selector, 0.25);
+      expect((await frame.evaluate(pose)).x).toBeCloseTo(0, 0);
+      await position(page, selector, 0.64);
+      expect((await frame.evaluate(pose)).x).toBeCloseTo(mid.x, 0);
+      expect(await frame.locator('img').evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(
+        true,
       );
-    const frames = await photo.evaluate(
-      (el) =>
-        new Promise((resolve) => {
-          const samples = [];
-          const start = performance.now();
-          const frame = () => {
-            const style = getComputedStyle(el);
-            samples.push({ x: new DOMMatrix(style.transform).m41, clip: style.clipPath });
-            if (performance.now() - start < 1600) requestAnimationFrame(frame);
-            else resolve(samples);
-          };
-          requestAnimationFrame(frame);
-        }),
-    );
-    expect(frames.some((frame) => frame.x < -1)).toBe(true);
-    expect(frames.at(-1).x).toBeGreaterThan(frames[0].x);
-    await expect
-      .poll(() => photo.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41))
-      .toBe(0);
-    await expect(photo.locator('.venue-photo-shutter')).toHaveCount(0);
-    expect(await photo.locator('img').evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(
-      true,
-    );
-    await page.screenshot({ path: `../qa/horizontal-photo-${width}.png` });
-    await page.locator('.venue-hero').scrollIntoViewIfNeeded();
-    await expect
-      .poll(() => photo.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41))
-      .toBeLessThan(-1);
-    await photo.scrollIntoViewIfNeeded();
-    await expect
-      .poll(() => photo.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41))
-      .toBe(0);
-    const detail = page.locator('.venue-detail .event-photo');
-    await detail.scrollIntoViewIfNeeded();
-    await expect
-      .poll(() => detail.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41))
-      .toBe(0);
-    expect(await detail.locator('img').evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(
-      true,
-    );
-    expect(
-      await page
-        .locator('.venue-hero-foot small')
-        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
-    ).toBeGreaterThanOrEqual(12);
+    }
+    for (const [selector, sign] of [
+      ['.venue-lead', -1],
+      ['.venue-manifesto-followup > p:first-child', 1],
+    ]) {
+      await position(page, selector, 0.8);
+      const copy = await page.locator(selector).evaluate(pose);
+      expect(copy.x * sign).toBeGreaterThan(1);
+      expect(copy.y).toBe(0);
+      await position(page, selector, 0.4);
+      expect((await page.locator(selector).evaluate(pose)).x).toBeCloseTo(0, 0);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

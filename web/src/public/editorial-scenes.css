@@ -8,6 +8,40 @@
 .process-title-ink {
   display: block;
 }
+.venue-detail-columns .venue-large-number {
+  position: relative;
+}
+.venue-detail-columns .venue-large-number::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: #6b756163;
+  transform-origin: left;
+  transform: scaleX(var(--number-rule, 1));
+}
+/* The thread has one scroll clock. CSS must not run a second clock. */
+.venue-site .thread-traveller,
+.venue-site .thread-echo {
+  animation: none;
+}
+.venue-site .venue-business-history {
+  position: relative;
+  border-block-color: transparent;
+}
+.venue-business-history::before,
+.venue-business-history::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: #6b756160;
+  transform-origin: left;
+  transform: scaleX(var(--history-rule, 1));
+}
+.venue-business-history::after {
+  inset: auto 0 0;
+}
 .venue-detail-columns h3 {
   overflow: clip;
 }

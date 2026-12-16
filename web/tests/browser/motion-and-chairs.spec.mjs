@@ -20,7 +20,11 @@ async function observeSlides(page) {
         ].find((s) => target?.matches(s));
         window.observedSlides.push({
           target: selector,
-          phase: options.pseudoElement?.includes('-old(') ? 'out' : options.pseudoElement ? 'in' : this.dataset.motionPhase,
+          phase: options.pseudoElement?.includes('-old(')
+            ? 'out'
+            : options.pseudoElement
+              ? 'in'
+              : this.dataset.motionPhase,
           snapshot: Boolean(options.pseudoElement),
           direction: document.documentElement.dataset.slideDirection,
           effect: document.documentElement.dataset.slideEffect,
@@ -55,17 +59,18 @@ async function expectTransition(page, action, { target, direction, effect, panel
   if (effect) expect(cover.effect).toBe(effect);
   if (panel) expect(cover.kind).toBe('panel');
   expect(
-    entries.every((entry) => entry.duration > 0 && entry.duration <= (panel ? 320 : 720)),
+    entries.every((entry) => entry.duration > 0 && entry.duration <= (panel ? 560 : 860)),
   ).toBe(true);
   if (!cover.snapshot) expect(cover.frames.map((frame) => frame.opacity)).toEqual([1, 0]);
-  if (reveal.effect !== 'dissolve') {
+  if (cover.snapshot) {
+    expect(reveal.frames[0].clipPath).toMatch(/^(circle|ellipse)\(0px/);
+    expect(reveal.frames[0].clipPath).not.toBe(reveal.frames.at(-1).clipPath);
+  } else if (reveal.effect !== 'dissolve') {
     expect(reveal.frames[0].clipPath).not.toEqual(reveal.frames.at(-1).clipPath);
     expect(reveal.frames.at(-1).clipPath).toBe('inset(0% 0% 0% 0%)');
   } else expect(reveal.frames.at(-1).opacity).toBe(1);
   expect(entries.every((entry) => entry.liveTransform === 'none')).toBe(true);
-  expect(
-    entries.every((entry) => entry.frames.every((frame) => !frame.transform)),
-  ).toBe(true);
+  expect(entries.every((entry) => entry.frames.every((frame) => !frame.transform))).toBe(true);
   if (effect === 'unfold') expect(reveal.floorFallback).toBe(false);
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
   await expect(page.locator('.motion-curtain')).toHaveCount(0);

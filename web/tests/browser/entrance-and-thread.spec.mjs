@@ -73,6 +73,9 @@ test('the celebration thread flows in view and stops outside the scene and under
     location.hash = 'home';
   });
   await expect(heritage).not.toHaveAttribute('data-in-view', '');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  // The scroll scrub settles after the section leaves, then remains idle.
+  await page.waitForTimeout(900);
   const outside = await path.getAttribute('d');
   await page.waitForTimeout(350);
   expect(await path.getAttribute('d')).toBe(outside);
