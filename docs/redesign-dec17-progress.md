@@ -30,7 +30,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] 6. Complete editor scrolling, context menu, chairs, numbers, keyboard tools, history, and autosave.
 - [x] 7. Add server validation, private storage, login, staff review, and server tests.
 - [x] A. Add the layered hall scene and capture instructions.
-- [ ] B. Add the circular theme change.
+- [x] B. Add the circular theme change.
 - [ ] C. Add the evening lighting.
 - [ ] D. Add the room preview and interruption handling.
 - [ ] E. Add the submitted invitation and image download.
@@ -221,3 +221,11 @@ Reduced motion shows the complete room without a pin or camera movement. The 390
 The project has no matching fixed-camera photo layers. The visible concept label identifies the SVG fallback.
 `docs/hall-scene-photographs.md` lists the photographs and camera settings for a later photographic replacement.
 Signature moments B through E and the final deployment remain open.
+
+Signature B checks: seven production-browser checks and the production build pass.
+A 600ms circular mask starts at the selected swatch. It repaints linens, chair ties, flowers, and accent lines together.
+Rapid selections adopt the latest theme. Keyboard selection uses the focused swatch. Reduced motion uses a 150ms fade.
+Text stays on the same ink and ivory surfaces. Theme selections also update unlocked table fabrics and chair cushions in the saved plan.
+The selected swatch rises four pixels and draws its selection ring. Reduced motion keeps the swatch still.
+The 390px check verifies keyboard access, plan persistence, and no horizontal overflow. The hall capture is in `design/dec17/signature-b-theme.png`.
+Signature moments C through E and the final deployment remain open.

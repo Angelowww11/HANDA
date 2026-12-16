@@ -24,7 +24,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { briefSchema, dateLabel, money } from '../domain/engine';
-import { itemById } from '../domain/catalog';
+import { itemById, hasFabric, hasChairs } from '../domain/catalog';
 import { packageTemplate, packageTemplates, type PackageTemplate } from '../domain/packages';
 import { EventPhoto } from './EventPhoto';
 import { ColorPaletteEditor } from './ColorPaletteEditor';
@@ -79,6 +79,7 @@ export function EventForm({
   onDraftChange,
 }: Props) {
   const cloud = useCloudDraft();
+  const themeOrigin = useRef<{ x: number; y: number } | null>(null);
   const draftChanged = useRef(onDraftChange);
   draftChanged.current = onDraftChange;
   const [cached] = useState(() => readFormDraft(event?.id));
@@ -206,6 +207,22 @@ export function EventForm({
       );
   }, [selectedOccasion]);
 
+  function chooseColours(colours: string[], motif?: string) {
+    setDraft((current) => ({
+      ...current,
+      palette: colours,
+      ...(motif ? { motif } : {}),
+      placements: current.placements.map((placement) =>
+        placement.locked
+          ? placement
+          : {
+              ...placement,
+              ...(colours[0] && hasFabric(placement.itemId) ? { customColor: colours[0] } : {}),
+              ...(colours[1] && hasChairs(placement.itemId) ? { cushionColor: colours[1] } : {}),
+            },
+      ),
+    }));
+  }
   function choosePackage(next: PackageTemplate) {
     setDraft((current) => {
       const previousRequest = packageTemplate(current.packageName).request;
@@ -643,6 +660,12 @@ export function EventForm({
 
           <section
             data-step="1"
+            onPointerDownCapture={(e) => {
+              themeOrigin.current = { x: e.clientX, y: e.clientY };
+            }}
+            onKeyDownCapture={() => {
+              themeOrigin.current = null;
+            }}
             hidden={wizard && step !== 1}
             className="create-section"
             aria-labelledby="create-look-heading"
@@ -665,14 +688,16 @@ export function EventForm({
                   className={`create-palette-option ${draft.motif === look.name ? 'selected' : ''}`}
                   aria-pressed={draft.motif === look.name}
                   key={look.name}
-                  onClick={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      motif: look.name,
-                      palette: [...look.colors],
-                    }))
-                  }
+                  onClick={() => chooseColours([...look.colors], look.name)}
                 >
+                  <svg
+                    className="theme-choice-ring"
+                    viewBox="0 0 200 90"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 2H198V88H2Z" pathLength="1" />
+                  </svg>
                   <span className="create-palette-swatches" aria-hidden="true">
                     {look.colors.map((color) => (
                       <i key={color} style={{ backgroundColor: color }} />
@@ -684,7 +709,7 @@ export function EventForm({
             </div>
             <ColorPaletteEditor
               colors={draft.palette ?? []}
-              onChange={(colors) => set('palette', colors)}
+              onChange={(colors) => chooseColours(colors)}
             />
             <div className="form-grid create-fields">
               <label className="span-2">
@@ -1292,7 +1317,7 @@ export function EventForm({
         </div>
         {wizard && (
           <aside className="event-preview" aria-label="Your event preview">
-            <HallPreview event={draft} />
+            <HallPreview event={draft} origin={themeOrigin.current} />
             {draft.placements.length > 0 && <MiniPlan event={draft} className="brief-live-plan" />}
             <div className="event-preview-photo" key={previewPicture ?? draft.type}>
               {previewPicture ? (

@@ -174,6 +174,26 @@ export default function FloorPlanner({
       setKiosk({ id: catalogRequest.id, finish: catalogRequest.finish });
   }, [catalogRequest, locked]);
   const dirty = !locked && JSON.stringify(placements) !== JSON.stringify(event.placements);
+  const paletteKey = JSON.stringify(event.palette ?? []);
+  const priorPalette = useRef(paletteKey);
+  useEffect(() => {
+    if (priorPalette.current === paletteKey) return;
+    priorPalette.current = paletteKey;
+    if (!onDraft || locked || !event.palette?.length) return;
+    setPlacements((current) =>
+      current.map((placement) =>
+        placement.locked
+          ? placement
+          : {
+              ...placement,
+              ...(hasFabric(placement.itemId) ? { customColor: event.palette![0] } : {}),
+              ...(hasChairs(placement.itemId) && event.palette![1]
+                ? { cushionColor: event.palette![1] }
+                : {}),
+            },
+      ),
+    );
+  }, [paletteKey, onDraft, locked]);
   useEffect(() => {
     if (dirty && onDraft) onDraft(placements);
   }, [placements, dirty, onDraft]);

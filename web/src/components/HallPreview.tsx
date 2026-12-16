@@ -1,5 +1,85 @@
+import { useRef, useState } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
+import { useMotionPreference } from '../services/motionPreference';
 import type { EventRecord } from '../domain/types';
-export function HallPreview({ event }: { event: EventRecord }) {
+import './theme-paint.css';
+
+export function HallPreview({
+  event,
+  origin,
+}: {
+  event: EventRecord;
+  origin?: { x: number; y: number } | null;
+}) {
+  const root = useRef<HTMLDivElement>(null),
+    overlay = useRef<HTMLDivElement>(null);
+  const [base, setBase] = useState(event.palette);
+  const previous = useRef(event.palette),
+    key = JSON.stringify(event.palette ?? []);
+  const lastKey = useRef(key),
+    reduced = useMotionPreference();
+  useGSAP(
+    () => {
+      const host = root.current,
+        surface = overlay.current;
+      if (!host || !surface) return;
+      if (lastKey.current === key) {
+        setBase(event.palette);
+        host.dataset.themeState = 'ready';
+        return;
+      }
+      setBase(previous.current);
+      previous.current = event.palette;
+      lastKey.current = key;
+      const bounds = host.getBoundingClientRect();
+      const active = document.activeElement?.getBoundingClientRect();
+      const point =
+        origin ??
+        (active
+          ? { x: active.left + active.width / 2, y: active.top + active.height / 2 }
+          : { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
+      const x = point.x - bounds.left,
+        y = point.y - bounds.top;
+      const radius =
+        Math.max(
+          ...[
+            [0, 0],
+            [bounds.width, 0],
+            [0, bounds.height],
+            [bounds.width, bounds.height],
+          ].map(([cx, cy]) => Math.hypot(cx - x, cy - y)),
+        ) + 2;
+      host.dataset.themeState = 'painting';
+      gsap.fromTo(
+        surface,
+        { opacity: reduced ? 0 : 1, clipPath: reduced ? 'none' : `circle(0px at ${x}px ${y}px)` },
+        {
+          opacity: 1,
+          clipPath: reduced ? 'none' : `circle(${radius}px at ${x}px ${y}px)`,
+          duration: reduced ? 0.15 : 0.6,
+          ease: 'power2.out',
+          onComplete: () => {
+            setBase(event.palette);
+            gsap.set(surface, { opacity: 0 });
+            host.dataset.themeState = 'ready';
+          },
+        },
+      );
+    },
+    { scope: root, dependencies: [key, reduced], revertOnUpdate: true },
+  );
+  return (
+    <div ref={root} className="hall-preview-stage" data-theme-state="ready">
+      <HallArtwork event={{ ...event, palette: base }} />
+      <div ref={overlay} className="hall-theme-paint" aria-hidden="true">
+        <HallArtwork event={event} />
+      </div>
+    </div>
+  );
+}
+
+function HallArtwork({ event }: { event: EventRecord }) {
   const linen = event.palette?.[0] ?? '#d8c4a1',
     accent = event.palette?.[1] ?? '#9aa57e';
   return (

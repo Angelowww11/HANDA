@@ -1,0 +1,64 @@
+.hall-preview-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: #dce2d9;
+}
+.hall-theme-paint {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: clip-path;
+}
+.hall-preview-stage .hall-linen,
+.hall-preview-stage .hall-chair-tie,
+.hall-preview-stage .hall-floral,
+.hall-preview-stage .hall-accent {
+  transition: none;
+}
+.app-shell .create-palette-option {
+  position: relative;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease;
+}
+.app-shell .create-palette-option[aria-pressed='true'] {
+  transform: translateY(-4px);
+}
+.theme-choice-ring {
+  position: absolute;
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  fill: none;
+  pointer-events: none;
+}
+.theme-choice-ring path {
+  stroke: #80632e;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 500ms ease;
+}
+.create-palette-option[aria-pressed='true'] .theme-choice-ring path {
+  stroke-dashoffset: 0;
+}
+@media (max-width: 850px) {
+  .event-preview > .hall-preview-stage {
+    grid-column: 1/-1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-choice-ring path {
+    transition: none;
+  }
+  .app-shell .create-palette-option {
+    transition: none;
+  }
+  .app-shell .create-palette-option[aria-pressed='true'] {
+    transform: none;
+  }
+}
