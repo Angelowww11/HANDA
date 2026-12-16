@@ -15,6 +15,7 @@ import {
 } from '../domain/catalog';
 import { modelSize, normalizeAngle, roomZones, snapValue } from '../domain/geometry';
 import { AnimatedFurniture } from './AnimatedFurniture';
+import { RoomLighting } from './RoomLighting';
 import { TablePlacementControls } from './TablePlacementControls';
 import './planner-editing.css';
 import { lockEditorScroll } from '../services/lockEditorScroll';
@@ -52,6 +53,7 @@ type Props = {
   fitKey: number;
   active?: boolean;
   arrivalController?: RefObject<RoomArrivalHandle | null>;
+  evening?: boolean;
 };
 export function RoomCanvas({
   event,
@@ -79,6 +81,7 @@ export function RoomCanvas({
   fitKey,
   active = false,
   arrivalController,
+  evening = false,
 }: Props) {
   const frame = useRef<HTMLDivElement>(null),
     wrap = useRef<HTMLDivElement>(null),
@@ -854,6 +857,20 @@ export function RoomCanvas({
               )}
             </Layer>
           </Stage>
+        )}
+        {width > 0 && (
+          <RoomLighting
+            event={event}
+            placements={placements}
+            width={sw}
+            height={sh}
+            ox={ox}
+            oy={oy}
+            scale={scale}
+            camera={camera}
+            evening={evening}
+            active={active}
+          />
         )}
         {(active || arrivalController) && (
           <RoomArrival

@@ -133,6 +133,13 @@ export default function FloorPlanner({
   };
   const canvasScale = useRef(1);
   const [online, setOnline] = useState(navigator.onLine);
+  const [evening, setEvening] = useState(() => {
+    try {
+      return sessionStorage.getItem(`handa.lighting.${event.id}`) === 'evening';
+    } catch {
+      return false;
+    }
+  });
   const [saveStatus, setSaveStatus] = useState('Saved');
   const mobile = useMedia('(max-width: 780px)');
   const [mobileSheet, setMobileSheet] = useState<'tools' | 'properties' | null>(null);
@@ -816,6 +823,25 @@ export default function FloorPlanner({
           </small>
         </div>
         <div className="plan-actions">
+          <div className="lighting-toggle" role="group" aria-label="Preview lighting">
+            {['Day', 'Evening'].map((label) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={evening === (label === 'Evening')}
+                onClick={() => {
+                  setEvening(label === 'Evening');
+                  try {
+                    sessionStorage.setItem(`handa.lighting.${event.id}`, label.toLowerCase());
+                  } catch {
+                    /* The preview remains usable. */
+                  }
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             className="button primary mobile-catalog-trigger"
@@ -897,6 +923,7 @@ export default function FloorPlanner({
               </div>
             )}
             <RoomCanvas
+              evening={evening}
               active={active}
               arrivalController={arrivalController}
               event={event}

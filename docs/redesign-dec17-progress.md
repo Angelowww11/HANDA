@@ -31,7 +31,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] 7. Add server validation, private storage, login, staff review, and server tests.
 - [x] A. Add the layered hall scene and capture instructions.
 - [x] B. Add the circular theme change.
-- [ ] C. Add the evening lighting.
+- [x] C. Add the evening lighting.
 - [ ] D. Add the room preview and interruption handling.
 - [ ] E. Add the submitted invitation and image download.
 
@@ -229,3 +229,11 @@ Text stays on the same ink and ivory surfaces. Theme selections also update unlo
 The selected swatch rises four pixels and draws its selection ring. Reduced motion keeps the swatch still.
 The 390px check verifies keyboard access, plan persistence, and no horizontal overflow. The hall capture is in `design/dec17/signature-b-theme.png`.
 Signature moments C through E and the final deployment remain open.
+
+Signature C checks: eleven production-browser checks and the production build pass.
+The Day and Evening controls retain the same measured canvas. Evening dims the room over 900ms and lights tables 40ms apart.
+Named dance-floor areas receive a slow warm light. The light stops when the editor leaves the viewport, loses its active tab, or becomes hidden.
+The overlay follows panning, zoom, and item positions. It does not intercept canvas input or change saved placements.
+The selected view survives refresh in the current browser session. Reduced motion uses a 150ms fade and removes the moving dance-floor light.
+The 390px check finds no horizontal overflow. The evening capture is in `design/dec17/signature-c-evening.png`.
+Signature moments D and E and the final deployment remain open.
