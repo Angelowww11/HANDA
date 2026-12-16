@@ -15,3 +15,7 @@ Use ASD-STE100 Simplified Technical English (STE) for explanations, summaries, r
 
 Use “obey” for rules. Use “make sure”, “use”, “start”, “stop”, “remove”, “help”, “about”, “before”, “after”, and “to” as specified by the user.
 Preserve all facts, numbers, code, and commands. Use normal English for nuanced analysis, risk analysis, and research summaries. State this exception when applicable.
+
+# Version history
+
+Save each completed website update in a separate Git commit. Push the commits to GitHub. Preserve earlier versions and rollbacks in the history. Do not rewrite or force-push the published history. Save durable design drafts and comparison images with the project.

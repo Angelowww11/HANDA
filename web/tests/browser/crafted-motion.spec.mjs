@@ -85,68 +85,59 @@ for (const width of [390, 1440]) {
   });
 }
 
-test('the heritage line visibly draws and reverses without a static duplicate', async ({
-  page,
-}) => {
-  await ready(page);
-  const line = page.locator('.thread-draw');
-  const heritage = page.locator('.venue-heritage');
-  // Complete one visit and return before measuring replay. Startup geometry
-  // refreshes can finish an immediate test jump while the document settles.
-  await heritage.evaluate((el) =>
-    scrollTo({
-      top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.1,
-      behavior: 'instant',
-    }),
-  );
-  await expect
-    .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
-    .toBeLessThan(0.01);
-  await heritage.evaluate((el) =>
-    scrollTo({
-      top: scrollY + el.getBoundingClientRect().top - innerHeight * 1.15,
-      behavior: 'instant',
-    }),
-  );
-  await expect
-    .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
-    .toBeGreaterThan(0.99);
-  await page.locator('.venue-heritage').evaluate((el) =>
-    scrollTo({
-      top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.1,
-      behavior: 'instant',
-    }),
-  );
-  const frames = await line.evaluate(
-    (el) =>
-      new Promise((resolve) => {
-        const frames = [],
-          start = performance.now();
-        const sample = () => {
-          frames.push({
-            t: performance.now() - start,
-            offset: parseFloat(getComputedStyle(el).strokeDashoffset),
-            pen: getComputedStyle(document.querySelector('.heritage-pen')).opacity,
-          });
-          if (performance.now() - start < 2800) requestAnimationFrame(sample);
-          else resolve(frames);
-        };
-        requestAnimationFrame(sample);
-      }),
-  );
-  expect(frames.some((f) => f.t > 700 && f.t < 1300 && f.offset > 0.12 && f.offset < 0.92)).toBe(
-    true,
-  );
-  expect(frames.at(-1).offset).toBeLessThan(0.01);
-  expect(frames.some((f) => Number(f.pen) > 0.8)).toBe(true);
-  expect(
-    await page.locator('.thread-track').evaluate((el) => Number(getComputedStyle(el).opacity)),
-  ).toBe(0);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(
-    await page.locator('.heritage-pen').evaluate((el) => Number(getComputedStyle(el).opacity)),
-  ).toBe(0);
-});
+for (const width of [390, 1440]) {
+  test(`the plain line tracks scrolling immediately in both directions at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await ready(page);
+    await expect(page.locator('.celebration-thread path')).toHaveCount(1);
+    await expect(page.locator('.celebration-thread g, .celebration-thread circle')).toHaveCount(0);
+    const samples = await page.locator('.venue-heritage').evaluate(async (el) => {
+      const rect = el.getBoundingClientRect();
+      const start = scrollY + rect.top - innerHeight * 0.9;
+      const end = scrollY + rect.bottom - innerHeight * 0.75;
+      const line = el.querySelector('.thread-draw');
+      const frames = async (count) => {
+        for (let i = 0; i < count; i++) await new Promise(requestAnimationFrame);
+      };
+      const samples = [];
+      for (const progress of [0, 0.25, 0.5, 0.8, 1, 0.6, 0.2, 0]) {
+        scrollTo({ top: start + (end - start) * progress, behavior: 'instant' });
+        await frames(3);
+        const offset = parseFloat(getComputedStyle(line).strokeDashoffset);
+        await frames(12);
+        samples.push({
+          progress,
+          offset,
+          idle: parseFloat(getComputedStyle(line).strokeDashoffset),
+        });
+      }
+      return samples;
+    });
+    for (const sample of samples) {
+      expect(Math.abs(sample.offset - (1 - sample.progress))).toBeLessThan(0.02);
+      expect(Math.abs(sample.idle - sample.offset)).toBeLessThan(0.005);
+    }
+    await page.locator('.venue-heritage').evaluate(async (el) => {
+      const rect = el.getBoundingClientRect();
+      const start = scrollY + rect.top - innerHeight * 0.9;
+      const end = scrollY + rect.bottom - innerHeight * 0.75;
+      scrollTo({ top: start + (end - start) * 0.55, behavior: 'instant' });
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    });
+    await page.screenshot({ path: `../qa/direct-line-${width}.png` });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect
+      .poll(() =>
+        page
+          .locator('.thread-draw')
+          .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
+      )
+      .toBe(0);
+  });
+}
 
 test('four icon-free wave profiles open without recovering old pixels or blocking controls', async ({
   page,

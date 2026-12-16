@@ -51,3 +51,5 @@ Refined motion feedback: make scroll drawing slow enough to observe. Reduce repe
 Process correction: remove the six decorative icons beside the planning numbers. Keep the six numbered stages and one shared rule. Finish the number animation quickly. Restore the visible heritage line drawing. Do not place a fully visible static path beneath the animated path.
 
 Transition correction: keep the wave transition. Remove floating icons, logo badges, leaf patterns, and ornamental borders from page transitions. Use fluid, asymmetric edges with a subtle paper-colored trail. Vary the opening direction. Keep page transitions under 800ms and frequent panel transitions under 400ms. Do not replace the wave with a straight curtain wipe.
+
+Direct line tracking: show one plain heritage line with no flower, tip marker, or duplicate path. Tie its drawing directly to scroll position. Complete it while the section bottom remains visible. Retract it immediately when scrolling upward. Do not add a timed catch-up or easing delay.

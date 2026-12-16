@@ -10,7 +10,7 @@ The signature is a fluid wave opening into the next page. Four asymmetric profil
 
 | Surface | Treatment | Timing and relationship |
 | --- | --- | --- |
-| Heritage line | One visible stroke draws progressively with scrolling | The static duplicate stays hidden; the 2.2s catch-up remains visible |
+| Heritage line | One plain stroke follows scrolling and reverses immediately | No flower, duplicate path, timed catch-up, or easing delay; it completes while the section bottom remains visible |
 | Process section | One shared rule and six plain numbered stages | Numbers finish in 450ms; text stays readable |
 | Public headings | Outlined type becomes solid ink through a shaped aperture | No diagonal movement; each line retains its reading position |
 | Intro photographs | Curved fabric edges open in opposite directions | The image camera follows the edge; captions stay still |
@@ -30,8 +30,8 @@ The canvas, inputs, navigation, captions, and reading baselines retain their lay
 
 ## Verification
 
-All 84 browser checks pass on the production build. The checks cover the public website, event creation, documents, payments, and the drawing canvas. All 39 domain checks and four hosting checks also pass.
+The browser checks cover the public website, event creation, documents, payments, and the drawing canvas. The domain and hosting checks cover the shared rules and deployment output.
 
-The updated checks verify icon removal, fixed number baselines, completion within 650ms, and one shared process rule. They sample intermediate heritage drawing frames and verify the hidden static track. They verify four distinct wave profiles with no artwork layer. They also verify that opened pixels remain open, incoming controls remain usable, and interruption removes temporary layers.
+The updated checks verify icon removal, fixed number baselines, completion within 650ms, and one shared process rule. At 390px and 1440px, they verify direct line tracking within three animation frames. They also verify immediate reversal and no movement after scrolling stops. They verify four distinct wave profiles with no artwork layer. They also verify that opened pixels remain open, incoming controls remain usable, and interruption removes temporary layers.
 
 Desktop and phone captures show the normal and reduced-motion layouts. Six-frame sequences show each transition family. The research, visual captures, and test logs support the implementation; they do not establish a device-independent frame rate.

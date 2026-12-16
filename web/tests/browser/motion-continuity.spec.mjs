@@ -81,18 +81,9 @@ for (const width of [1440, 390]) {
   });
 }
 
-test('the introduction keeps text beside the photograph and draws its line gradually', async ({
+test('the introduction keeps text beside the photograph and the line follows scrolling', async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    window.lineFrames = [];
-    const sample = () => {
-      const line = document.querySelector('.thread-draw');
-      if (line) window.lineFrames.push(parseFloat(getComputedStyle(line).strokeDashoffset));
-      requestAnimationFrame(sample);
-    };
-    requestAnimationFrame(sample);
-  });
   await page.goto('./#venue');
   const line = page.locator('.thread-draw');
   expect(await line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset))).toBe(1);
@@ -131,11 +122,6 @@ test('the introduction keeps text beside the photograph and draws its line gradu
   await expect
     .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
     .toBeLessThan(middle);
-  const frames = await page.evaluate(() => window.lineFrames);
-  expect(frames.filter((value) => value > 0.05 && value < 0.95).length).toBeGreaterThan(5);
-  expect(Math.max(...frames.slice(1).map((value, i) => Math.abs(value - frames[i])))).toBeLessThan(
-    0.3,
-  );
   // Reversing the scroll reverses the existing path instead of replaying a timer.
   await page.locator('.venue-heritage').evaluate((el) =>
     scrollTo({

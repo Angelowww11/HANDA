@@ -79,13 +79,19 @@ test('15-year counter, drawn thread, color changes, and idle motion work togethe
         .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
     )
     .toBeLessThan(0.98);
-  const offset = await page.locator('.heritage-pen').evaluate((el) => el.getAttribute('transform'));
+  const offset = await page
+    .locator('.thread-draw')
+    .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset));
   await section.evaluate((el) =>
     scrollTo({ top: scrollY + el.getBoundingClientRect().top + 450, behavior: 'instant' }),
   );
   await expect
-    .poll(() => page.locator('.heritage-pen').evaluate((el) => el.getAttribute('transform')))
-    .not.toBe(offset);
+    .poll(() =>
+      page
+        .locator('.thread-draw')
+        .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
+    )
+    .toBeLessThan(offset);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', '');
   await expect

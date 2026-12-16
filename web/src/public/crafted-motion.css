@@ -39,15 +39,9 @@
 .venue-site .venue-detail-columns h3 {
   margin-top: 22px;
 }
-.venue-site .thread-track {
-  opacity: 0;
-}
 .venue-site .thread-draw {
   stroke: #617451;
   stroke-width: 1.6;
-}
-.heritage-pen {
-  pointer-events: none;
 }
 .process-number-ink,
 .venue-heading-char,

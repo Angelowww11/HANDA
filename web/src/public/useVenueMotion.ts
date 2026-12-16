@@ -10,7 +10,6 @@ import { setupOccasionMotion } from './useOccasionMotion';
 import { setupEditorialMotion } from './useEditorialMotion';
 import './public-motion-v2.css';
 import './crafted-motion.css';
-import { slowScrub } from './slowScrub';
 import { drapePath, windowPath } from '../services/revealGeometry';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
@@ -319,41 +318,28 @@ export function useVenueMotion(
       const thread = host.querySelector<SVGSVGElement>('.celebration-thread');
       if (thread) {
         const path = thread.querySelector<SVGPathElement>('.thread-draw')!;
-        const pen = thread.querySelector<SVGGElement>('.heritage-pen');
-        pointerCleanup.push(() => {
-          pen?.removeAttribute('transform');
-          pen?.style.removeProperty('opacity');
-        });
-        const draw = { value: 0 };
         const timeline = gsap.timeline({
           scrollTrigger: {
             trigger: '.venue-heritage',
             start: 'top 90%',
-            end: 'bottom 18%',
-            scrub: 2.2,
-          },
-          onUpdate: () => {
-            path.style.strokeDashoffset = String(1 - draw.value);
-            if (pen) {
-              const point = path.getPointAtLength(path.getTotalLength() * draw.value);
-              pen.setAttribute('transform', `translate(${point.x} ${point.y})`);
-              pen.style.opacity = String(Math.min(1, draw.value * 12, (1 - draw.value) * 12));
-            }
+            end: 'bottom 75%',
+            scrub: true,
           },
         });
         gsap.set(path, { strokeDasharray: 1, strokeDashoffset: 1 });
-        timeline.to(draw, { value: 1, duration: 1, ease: 'none' }, 0).to(
-          thread.querySelectorAll(':scope > path'),
-          {
-            attr: {
-              d: 'M-40 205 C180 -20 1030 70 1070 285 C1135 520 405 475 430 260 C460 70 1100 390 875 640 C725 810 165 705 95 950',
+        timeline
+          .to(path, { strokeDashoffset: 0, autoRound: false, duration: 1, ease: 'none' }, 0)
+          .to(
+            thread.querySelectorAll(':scope > path'),
+            {
+              attr: {
+                d: 'M-40 205 C180 -20 1030 70 1070 285 C1135 520 405 475 430 260 C460 70 1100 390 875 640 C725 810 165 705 95 950',
+              },
+              duration: 1,
+              ease: 'none',
             },
-            duration: 1,
-            ease: 'none',
-          },
-          0,
-        );
-        slowScrub(timeline);
+            0,
+          );
       }
       gsap.utils.toArray<HTMLElement>('.venue-memory-card', host).forEach((card, i) => {
         // This tween alone owns the card's position and angle.

@@ -457,23 +457,10 @@ export function VenueWebsite({
             preserveAspectRatio="none"
           >
             <path
-              className="thread-track"
-              d="M-40 180 C180 20 1050 30 1080 260 C1110 490 440 520 440 285 C440 95 1070 340 900 620 C790 810 160 660 70 950"
-            />
-            <path
               className="thread-draw"
               pathLength="1"
               d="M-40 180 C180 20 1050 30 1080 260 C1110 490 440 520 440 285 C440 95 1070 340 900 620 C790 810 160 660 70 950"
             />
-            <g className="heritage-pen" opacity="0">
-              <g className="heritage-pen-flower" transform="scale(.5)">
-                <path
-                  d="M0 0C-18-22 15-30 0 0C25-18 31 12 0 0C17 23-13 29 0 0C-24 16-28-14 0 0Z"
-                  fill="#b8a17b"
-                />
-                <circle r="3" fill="#5c6e51" />
-              </g>
-            </g>
           </svg>
           <div className="venue-heritage-top">
             <span className="venue-kicker">THE YEARS BRING US TOGETHER</span>
