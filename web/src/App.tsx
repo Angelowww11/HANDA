@@ -41,6 +41,7 @@ import { Badge, Empty, EventSelect, Modal, PageHeading } from './components/ui';
 import { localRepository } from './services/repository';
 import { clearReferencePhotos } from './services/referencePhotos';
 import { slideChange } from './services/motion';
+import { navigationDirection, restorePagePosition } from './services/routeHistory';
 import { useWorkspaceMotion } from './components/useWorkspaceMotion';
 import { demoAuth, sessionSnapshot, type DemoSession } from './services/auth';
 import { dateLabel, statusLabel } from './domain/engine';
@@ -233,7 +234,7 @@ function Workspace() {
       },
       {
         kind: 'page',
-        direction,
+        direction: push ? direction : navigationDirection(),
         effect,
         ready:
           next === 'studio'
@@ -244,6 +245,7 @@ function Workspace() {
         afterUpdate: () => {
           window.scrollTo({ top: 0, behavior: 'instant' });
           mainRef.current?.focus({ preventScroll: true });
+          requestAnimationFrame(restorePagePosition);
         },
       },
     );

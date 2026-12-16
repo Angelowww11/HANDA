@@ -1,6 +1,8 @@
 import { flushSync } from 'react-dom';
 import { motionReduced } from './motionPreference';
 import { motionEase, motionDuration } from './motionTokens';
+import { fallbackCarry, incomingImage, takeCarriedImage } from '../transitions/carryFrame';
+import { restorePagePosition } from './routeHistory';
 
 export type MotionEffect = 'gallery' | 'invitation' | 'unfold' | 'folio' | 'dissolve' | 'swap';
 export type SlideOptions = {
@@ -38,6 +40,12 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   const duration = reduced ? motionDuration.reduced : kind === 'page' ? 500 : 300;
   const animations: Animation[] = [];
   const marked = new Set<HTMLElement>([before]);
+  const names = new Map<HTMLElement, string>();
+  const photograph = !reduced && (kind === 'page' || selector === '.hero')
+    ? takeCarriedImage() ?? (selector === '.hero' ? incomingImage(before) : undefined)
+    : undefined;
+  let snapshot: ViewTransition | undefined;
+  let carried: ReturnType<typeof fallbackCarry> | undefined;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   let finished = false;
   root.dataset.slideState = 'running';
@@ -50,27 +58,80 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     finished = true;
     preference.removeEventListener('change', reduce);
     animations.forEach(animation => animation.cancel());
+    carried?.stop();
+    names.forEach((name, element) => element.style.viewTransitionName = name);
     marked.forEach(element => delete element.dataset.motionPhase);
     if (root.dataset.slideSequence !== String(ticket)) return;
     for (const key of ['slideState', 'slideKind', 'slideEffect', 'slideDirection', 'slideSequence'])
       delete root.dataset[key];
     stopActive = undefined;
+    if (kind === 'page' && committed) {
+      const heading = document.querySelector<HTMLElement>(`${selector} h1, ${selector} h2`);
+      heading?.setAttribute('tabindex', '-1');
+      heading?.focus({preventScroll: true});
+      restorePagePosition();
+    }
     document.dispatchEvent(new CustomEvent('handa:motion-settled'));
   };
   function reduce() {
     if (!preference.matches) return;
+    snapshot?.skipTransition();
     commit();
     finish();
   }
-  stopActive = finish;
+  stopActive = () => { snapshot?.skipTransition(); finish(); };
   preference.addEventListener('change', reduce);
-  const animate = (element: Element, frames: Keyframe[], time: number) => {
-    const animation = element.animate(frames, {duration: time, easing: motionEase.out, fill: 'both'});
+  const animate = (element: Element, frames: Keyframe[], time: number, pseudoElement?: string) => {
+    const animation = element.animate(frames, {duration: time, easing: motionEase.out, fill: 'both', ...(pseudoElement ? {pseudoElement} : {})});
     animations.push(animation);
     return animation.finished.catch(() => undefined);
   };
   try {
     document.dispatchEvent(new CustomEvent('handa:motion-will-capture'));
+    const name = (element: HTMLElement, value: string) => {
+      if (!names.has(element)) names.set(element, element.style.viewTransitionName);
+      element.style.viewTransitionName = value;
+    };
+    const navigation = () => {
+      for (const [query, value] of [['.venue-header', 'public-header'], ['.sidebar', 'workspace-navigation'], ['.topbar', 'workspace-header']] as const) {
+        const element = document.querySelector<HTMLElement>(query);
+        if (element) name(element, value);
+      }
+    };
+    if (!reduced && document.startViewTransition && (kind === 'page' || selector === '.hero')) {
+      name(root, 'handa-scene');
+      navigation();
+      if (photograph) name(photograph, 'carried');
+      snapshot = document.startViewTransition(() => {
+        if (finished || ticket !== sequence) return;
+        if (photograph) photograph.style.viewTransitionName = names.get(photograph) ?? '';
+        commit();
+        const after = document.querySelector<HTMLElement>(selector);
+        if (!after) return;
+        marked.add(after);
+        after.dataset.motionPhase = 'in';
+        navigation();
+        const nextImage = photograph ? incomingImage(after) : undefined;
+        if (nextImage) name(nextImage, 'carried');
+        document.dispatchEvent(new CustomEvent('handa:motion-enter', {detail: {target: selector}}));
+      });
+      try {
+        await snapshot.ready;
+        if (finished || ticket !== sequence) return;
+        const sign = options.direction === 'back' ? -1 : 1;
+        const time = photograph ? motionDuration.travel : duration;
+        await Promise.all([
+          animate(root, [{opacity: 1, transform: 'translateY(0)'}, {opacity: 0, transform: `translateY(${-12 * sign}px)`}], time * 0.6, '::view-transition-old(handa-scene)'),
+          animate(root, [{opacity: 0, transform: `translateY(${24 * sign}px)`}, {opacity: 1, transform: 'translateY(0)'}], time, '::view-transition-new(handa-scene)'),
+        ]);
+        await snapshot.finished.catch(() => undefined);
+      } catch {
+        snapshot.skipTransition();
+        commit();
+      }
+      return;
+    }
+    if (photograph) carried = fallbackCarry(photograph);
     before.dataset.motionPhase = 'out';
     // Keep the previous surface visible throughout preparation and interruption.
     await animate(before, [{opacity: 1}, {opacity: 0.35}], duration * 0.375);
@@ -79,10 +140,14 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     const after = document.querySelector<HTMLElement>(selector);
     if (!after) return;
     marked.add(after);
+    const nextImage = carried ? incomingImage(after) : undefined;
+    if (nextImage) carried?.move(nextImage);
     after.dataset.motionPhase = 'in';
     document.dispatchEvent(new CustomEvent('handa:motion-enter', {detail: {target: selector}}));
     animations.forEach(animation => animation.cancel());
-    await animate(after, [{opacity: 0.35}, {opacity: 1}], duration * 0.625);
+    await animate(after, reduced || kind === 'panel'
+      ? [{opacity: 0.35}, {opacity: 1}]
+      : [{opacity: 0.35, transform: 'translateY(24px)'}, {opacity: 1, transform: 'translateY(0)'}], duration * 0.625);
   } finally {
     finish();
   }

@@ -1,0 +1,37 @@
+/* Only photographs travel. The live navigation stays in its existing place. */
+html[data-slide-state='running'] { view-transition-name: none; }
+::view-transition { pointer-events: none; }
+::view-transition-group(handa-scene),
+::view-transition-old(handa-scene),
+::view-transition-new(handa-scene) { animation: none; mix-blend-mode: normal; }
+::view-transition-group(carried) {
+  animation-duration: var(--motion-travel, 1000ms);
+  animation-timing-function: var(--motion-move);
+  z-index: 5;
+  overflow: clip;
+}
+::view-transition-old(carried), ::view-transition-new(carried) {
+  width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal;
+  animation-duration: var(--motion-travel, 1000ms);
+}
+::view-transition-group(public-header),
+::view-transition-group(workspace-navigation),
+::view-transition-group(workspace-header) { z-index: 10; animation: none; }
+::view-transition-old(public-header),
+::view-transition-new(public-header),
+::view-transition-old(workspace-navigation),
+::view-transition-new(workspace-navigation),
+::view-transition-old(workspace-header),
+::view-transition-new(workspace-header) { animation-duration: 150ms; }
+.venue-auth-image > .event-photo { width: 100%; height: 100%; }
+.venue-auth-image > .event-photo > img { width: 100%; height: 100%; object-fit: cover; }
+html[data-slide-state='running'] .venue-auth-panel h1 .venue-line > span,
+html[data-slide-state='running'] .venue-auth-caption,
+html[data-slide-state='running'] .venue-auth-image,
+html[data-slide-state='running'] .venue-auth-image img,
+html[data-slide-state='running'] [data-motion-phase='in'] .create-photo-strip img {
+  animation: none; transform: none; clip-path: none; opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+}

@@ -10,6 +10,9 @@ import {
 } from './services/auth';
 import { slideChange } from './services/motion';
 import { installMotionTokens } from './services/motionTokens';
+import { installCarryFrame } from './transitions/carryFrame';
+import { installRouteHistory, navigationDirection, restorePagePosition } from './services/routeHistory';
+import { EventPhoto } from './components/EventPhoto';
 import { useMotionPreference } from './services/motionPreference';
 import { IntroSequence } from './public/IntroSequence';
 import './public/public.css';
@@ -58,6 +61,10 @@ class SiteBoundary extends Component<{ children: ReactNode }, { failed: boolean 
 }
 
 function SignIn({ destination, signup = false }: { destination: string; signup?: boolean }) {
+  const [occasion] = useState(() => {
+    try { return sessionStorage.getItem('handa.occasion-intent') || 'Wedding'; }
+    catch { return 'Wedding'; }
+  });
   const [name, setName] = useState(() => {
     const saved = sessionSnapshot();
     return signup && saved ? (JSON.parse(saved) as { name: string }).name : '';
@@ -71,12 +78,7 @@ function SignIn({ destination, signup = false }: { destination: string; signup?:
   return (
     <main className="venue-auth">
       <div className="venue-auth-image">
-        <img
-          src="./images/wedding-1440.webp"
-          srcSet="./images/wedding-768.webp 768w, ./images/wedding-1440.webp 1440w"
-          sizes="(max-width: 767px) 100vw, 50vw"
-          alt="Illustrative wedding setting with ivory flowers"
-        />
+        <EventPhoto type={occasion} priority />
         <div className="venue-auth-caption">
           <span className="venue-kicker">YOUR OCCASION, YOUR WAY</span>
           <p>
@@ -223,9 +225,13 @@ function Site() {
         void slideChange(apply, {
           target: '#site-stage',
           kind: 'page',
+          direction: navigationDirection(),
           effect:
             nextMode === 'signin' ? 'unfold' : nextMode === 'workspace' ? 'invitation' : 'dissolve',
-          afterUpdate: () => window.scrollTo({ top: 0, behavior: 'instant' }),
+          afterUpdate: () => {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            requestAnimationFrame(restorePagePosition);
+          },
         });
     };
     window.addEventListener('hashchange', update);
@@ -275,6 +281,8 @@ function Site() {
 }
 export function SiteApp() {
   useEffect(installMotionTokens, []);
+  useEffect(installRouteHistory, []);
+  useEffect(installCarryFrame, []);
   return (
     <SiteBoundary>
       <Site />

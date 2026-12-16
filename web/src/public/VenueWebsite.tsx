@@ -15,6 +15,7 @@ import { useVenueMotion } from './useVenueMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
 import { useMotionPreference } from '../services/motionPreference';
 import { ExperienceScene } from './ExperienceScene';
+import { restoredPosition } from '../services/routeHistory';
 
 const occasions = [
   {
@@ -140,6 +141,12 @@ export function VenueWebsite({
     void document.fonts.ready.then(() => {
       frame = requestAnimationFrame(() => {
         if (!alive) return;
+        const position = restoredPosition();
+        if (firstSection.current && position) {
+          window.scrollTo({left: position.x, top: position.y, behavior: 'instant'});
+          firstSection.current = false;
+          return;
+        }
         scrollSection(
           ['venue', 'occasions', 'experience', 'gallery', 'contact'].includes(section)
             ? section

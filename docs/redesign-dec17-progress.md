@@ -23,7 +23,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] Read the request and instructions. Inspect the repository and existing architecture.
 - [x] Start the site. Record the three baseline widths before changing application code.
 - [x] 1. Define motion tokens. Remove the route cover, geometry, CSS, and timers.
-- [ ] 2. Add carried photographs, preload, fallback, history, and focus restoration.
+- [x] 2. Add carried photographs, preload, fallback, history, and focus restoration.
 - [ ] 3. Add scroll-linked process steps, six icons, direct links, and lining numerals.
 - [ ] 4. Refine the header, hero, occasions, gallery, closing section, footer, and loader.
 - [ ] 5. Add the room-to-plan entrance and repeat-visit behavior.
@@ -55,3 +55,8 @@ No completion claim applies to unchecked requirements.
 
 Stage 1 checks: 39 domain tests, two route interruption checks, and four hosting checks pass. The production build passes.
 The removed route cover has no remaining source imports, CSS, geometry, or timers.
+
+Stage 2 checks: five browser checks pass. They cover the selected photograph, occasion selection, route history, fallback, interruption, and reduced motion.
+The production build passes. The shared-frame capture shows the selected debut photograph during travel.
+Firebase project creation: Google Cloud project `handa-albertos-2026` exists. Adding Firebase returns PERMISSION_DENIED despite the required IAM permissions.
+The user received the account terms step. No paid plan has been enabled.
