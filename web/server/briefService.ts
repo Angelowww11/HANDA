@@ -46,6 +46,18 @@ export async function briefService(
   now = new Date().toISOString(),
 ): Promise<Data> {
   if (request.op === 'session') return { uid: actor.uid, staff: actor.staff };
+  if (request.op === 'drafts.list') {
+    const records = await store.list('briefs', request.cursor, actor.uid);
+    return {
+      briefs: records.map((record) => ({
+        brief: briefOf(record.data),
+        version: version(record.data),
+        status: record.data.status,
+        reference: record.data.reference ?? null,
+      })),
+      cursor: records.length === 25 ? records.at(-1)!.id : null,
+    };
+  }
   if (request.op === 'briefs.list') {
     if (!actor.staff) throw new ApiError(403, 'Staff sign-in is required.');
     const records = await store.list('submissions', request.cursor);

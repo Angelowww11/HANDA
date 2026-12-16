@@ -1,0 +1,161 @@
+import { z } from 'zod';
+import { toEventBrief, eventBriefSchema, type EventBrief } from '../domain/brief';
+import type { EventRecord } from '../domain/types';
+import { BriefApiError } from './briefApi';
+type Entry = {
+  version: number;
+  wanted?: EventBrief;
+  hash: string;
+  ack: string;
+  timer?: ReturnType<typeof setTimeout>;
+  chain: Promise<unknown>;
+  submitted: boolean;
+};
+type Options = {
+  send: (body: unknown) => Promise<unknown>;
+  acknowledged: (id: string, version: number, hash: string) => void;
+  status: (id: string, message: string) => void;
+  online?: () => boolean;
+};
+const acknowledgement = z.object({ version: z.number().int().positive() });
+/** Serialize writes per brief. Changes made during a request remain queued. */
+export class DraftSync {
+  private entries = new Map<string, Entry>();
+  private disposed = false;
+  constructor(private options: Options) {}
+  private entry(event: EventRecord) {
+    let entry = this.entries.get(event.id);
+    if (!entry) {
+      entry = {
+        version: event.remoteVersion ?? 0,
+        hash: '',
+        ack: '',
+        chain: Promise.resolve(),
+        submitted: !!event.submissionReference,
+      };
+      this.entries.set(event.id, entry);
+    }
+    return entry;
+  }
+  private status(id: string, message: string) {
+    if (!this.disposed) this.options.status(id, message);
+  }
+  seed(event: EventRecord) {
+    const entry = this.entry(event);
+    if (!entry.wanted && event.remoteVersion) {
+      entry.version = event.remoteVersion;
+      try {entry.ack = JSON.stringify(toEventBrief(event));}catch{this.status(event.id,'Saved on this device');}
+    }
+  }
+  queue(event: EventRecord, delay = 1000) {
+    const entry = this.entry(event);
+    if (this.disposed || entry.submitted || event.submissionReference) return;
+    clearTimeout(entry.timer);
+    try {
+      entry.hash = JSON.stringify(toEventBrief(event));
+      entry.wanted = JSON.parse(entry.hash) as EventBrief;
+    } catch {
+      this.status(event.id, 'Saved on this device');
+      return;
+    }
+    if (entry.hash === entry.ack) {
+      this.status(event.id, 'Saved');
+      return;
+    }
+    if (!(this.options.online?.() ?? navigator.onLine)) {
+      this.status(event.id, 'Offline, kept on this device');
+      return;
+    }
+    this.status(event.id, 'Saving');
+    if (delay >= 0)
+      entry.timer = setTimeout(() => {
+        void this.flush(event.id).catch(() => undefined);
+      }, delay);
+  }
+  private async pump(id: string, entry: Entry) {
+    while (entry.wanted && entry.hash !== entry.ack && !entry.submitted) {
+      if (!(this.options.online?.() ?? navigator.onLine)) {
+        this.status(id, 'Offline, kept on this device');
+        throw new BriefApiError(0, 'Connect to the internet to synchronize this draft.');
+      }
+      const sent = entry.wanted,
+        hash = entry.hash;
+      try {
+        const response = await this.options.send({
+          op: 'draft.save',
+          brief: sent,
+          expectedVersion: entry.version,
+        });
+        entry.version = acknowledgement.parse(response).version;
+      } catch (error) {
+        if (error instanceof BriefApiError && error.status === 409) {
+          const remote = z
+            .object({ brief: eventBriefSchema, version: z.number().int().positive() })
+            .parse(await this.options.send({ op: 'draft.get', id }));
+          if (JSON.stringify(remote.brief) !== hash) {
+            this.status(id, 'This brief changed in another tab. Your device keeps these answers.');
+            throw error;
+          }
+          entry.version = remote.version;
+        } else {
+          this.status(
+            id,
+            error instanceof BriefApiError
+              ? `${error.message} Your device keeps these answers.`
+              : 'The connection stopped. Your device keeps these answers.',
+          );
+          throw error;
+        }
+      }
+      entry.ack = hash;
+      if (!this.disposed) this.options.acknowledged(id, entry.version, hash);
+    }
+    this.status(id, 'Saved');
+    return entry.version;
+  }
+  flush(id: string): Promise<number> {
+    const entry = this.entries.get(id);
+    if (!entry) return Promise.resolve(0);
+    clearTimeout(entry.timer);
+    const work = entry.chain.catch(() => undefined).then(() => this.pump(id, entry));
+    entry.chain = work;
+    return work;
+  }
+  save(event: EventRecord) {
+    toEventBrief(event);
+    this.queue(event, -1);
+    return this.flush(event.id);
+  }
+  async submit(event: EventRecord, website: string) {
+    await this.save(event);
+    const entry = this.entry(event);
+    const work = entry.chain
+      .catch(() => undefined)
+      .then(async () => {
+        await this.pump(event.id, entry);
+        const result = z
+          .object({ reference: z.string().min(1), status: z.string() })
+          .parse(
+            await this.options.send({
+              op: 'brief.submit',
+              id: event.id,
+              expectedVersion: entry.version,
+              website,
+            }),
+          );
+        entry.submitted = true;
+        clearTimeout(entry.timer);
+        this.status(event.id, 'Submitted');
+        return { ...result, version: entry.version };
+      });
+    entry.chain = work;
+    return work;
+  }
+  retry() {
+    return Promise.allSettled([...this.entries.keys()].map((id) => this.flush(id)));
+  }
+  dispose() {
+    this.disposed = true;
+    this.entries.forEach((entry) => clearTimeout(entry.timer));
+  }
+}

@@ -4,6 +4,7 @@ import type { EventRecord } from '../domain/types';
 import { occasionStyle } from '../domain/occasion';
 import { EventForm } from './EventForm';
 import { EventPhoto } from './EventPhoto';
+import { readFormDraft } from '../services/formDraft';
 
 export function CreateEventPage({
   onSave,
@@ -15,10 +16,11 @@ export function CreateEventPage({
   const [occasion, setOccasion] = useState(() => {
     try {
       const selected = sessionStorage.getItem('handa.occasion-intent');
+      sessionStorage.removeItem('handa.occasion-intent');
       return selected &&
         ['Wedding', 'Debut', 'Birthday', 'Corporate', 'Family gathering'].includes(selected)
         ? selected
-        : 'Wedding';
+        : (readFormDraft()?.draft.type ?? 'Wedding');
     } catch {
       return 'Wedding';
     }

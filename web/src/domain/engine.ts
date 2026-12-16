@@ -24,9 +24,11 @@ export const money = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 export const dateLabel = (date: string) =>
-  new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }).format(
-    new Date(date + 'T12:00:00'),
-  );
+  !date
+    ? 'Choose a date'
+    : new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }).format(
+        new Date(date + 'T12:00:00'),
+      );
 export const totalLines = (lines: QuoteLine[]) =>
   lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
 export function quoteLines(placements: Placement[]): QuoteLine[] {

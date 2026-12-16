@@ -3,6 +3,7 @@ import type { AppState } from '../domain/types';
 import { workspaceSchema } from '../domain/storage-schema';
 import { clearPlanDrafts } from './planDraft';
 import { currentSession } from './auth';
+import { clearFormDrafts } from './formDraft';
 const KEY = 'handa.prototype.v1';
 const storageKey = () => {
   const session = currentSession();
@@ -55,8 +56,10 @@ export const localRepository: WorkspaceRepository = {
   },
   reset() {
     try {
+      const ids = this.load().events.map((event) => event.id);
       localStorage.removeItem(storageKey());
-      clearPlanDrafts();
+      clearPlanDrafts(ids);
+      clearFormDrafts();
     } catch {
       /* Reset still restores the in-memory workspace if browser storage is unavailable. */
     }

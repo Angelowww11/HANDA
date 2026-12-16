@@ -47,11 +47,12 @@ function memory() {
       );
       return result;
     },
-    async list(collection, cursor) {
+    async list(collection, cursor, ownerId) {
       return [...records]
         .filter(([path]) => path.startsWith(collection + '/') && path.split('/').length === 2)
         .map(([path, data]) => ({ id: path.split('/')[1], data }))
         .filter((doc) => doc.id !== cursor)
+        .filter((doc) => !ownerId || doc.data.ownerId === ownerId)
         .slice(0, 25);
     },
   };
@@ -223,6 +224,23 @@ test('staff access requires a signed staff claim or a verified allowlisted email
   assert.equal(staffAccess({ staff: 'true' }, ''), false);
   assert.equal(staffAccess({ staff: true }, ''), true);
 });
+test('a visitor lists only briefs owned by the verified account', async () => {
+  const { store } = memory(),
+    first = valid(),
+    second = valid();
+  await call(store, owner, { op: 'draft.save', brief: first, expectedVersion: 0 });
+  await call(store, other, { op: 'draft.save', brief: second, expectedVersion: 0 });
+  const response = await call(store, owner, { op: 'drafts.list' });
+  const briefs = response.briefs as { brief: { id: string } }[];
+  assert.deepEqual(
+    briefs.map((record) => record.brief.id),
+    [first.id],
+  );
+  assert.equal(
+    briefRequestSchema.safeParse({ op: 'drafts.list', ownerId: other.uid }).success,
+    false,
+  );
+});
 test('chunked uploads verify actual image bytes and ownership; completed images attach to a submitted brief', async () => {
   const { store } = memory(),
     brief = valid();
@@ -288,7 +306,11 @@ test('uploads reject oversized files, MIME forgery, incomplete parts, and more t
     }).success,
     false,
   );
-  assert.equal(photoMetadataSchema.safeParse({name:'limit.png',type:'image/png',size:MAX_PHOTO_BYTES}).success,true);
+  assert.equal(
+    photoMetadataSchema.safeParse({ name: 'limit.png', type: 'image/png', size: MAX_PHOTO_BYTES })
+      .success,
+    true,
+  );
   const bytes = Buffer.from('This is not a PNG image.');
   const upload = await call(store, owner, {
     op: 'upload.start',

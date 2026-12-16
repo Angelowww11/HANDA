@@ -63,6 +63,17 @@ try {
     rejected = true;
   }
   if (!rejected) throw Error('Another visitor can read the private draft.');
+  const ownList = await briefService(store, actor, { op: 'drafts.list' });
+  const otherList = await briefService(
+    store,
+    { uid: second.localId, staff: false },
+    { op: 'drafts.list' },
+  );
+  if (
+    !(ownList.briefs as { brief: { id: string } }[]).some((record) => record.brief.id === id) ||
+    (otherList.briefs as unknown[]).length !== 0
+  )
+    throw Error('The cloud list does not enforce draft ownership.');
   const direct = await fetch(
     `https://firestore.googleapis.com/v1/projects/handa-bd618/databases/(default)/documents/briefs/${id}`,
     { headers: { Authorization: 'Bearer ' + first.idToken } },
@@ -97,7 +108,10 @@ try {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idToken: token }),
     });
-    if (!removed.ok) { console.error('The cloud test account needs cleanup.'); process.exitCode = 1; }
+    if (!removed.ok) {
+      console.error('The cloud test account needs cleanup.');
+      process.exitCode = 1;
+    }
   }
   if (db && written) {
     for (const path of [`briefs/${id}`, `layouts/${id}`, `submissions/${id}`, `uploads/${id}`]) {

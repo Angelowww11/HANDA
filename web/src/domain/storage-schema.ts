@@ -236,6 +236,14 @@ const event = z.object({
   ),
   activity: z.array(z.object({ text: z.string(), at: z.string() })),
 });
+export const eventDraftRecordSchema = event.extend({
+  name: z.string().max(80),
+  date: z.union([z.literal(''), z.iso.date()]),
+  guests: z.number().finite(),
+  budget: z.number().finite(),
+  width: z.number().finite(),
+  height: z.number().finite(),
+});
 const guidanceSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -253,7 +261,9 @@ const guidanceSchema = z.object({
 export const workspaceSchema = z.object({
   schema: z.literal(1),
   measuredCatalog: z.boolean().optional(),
-  events: z.array(event).min(1),
+  events: z
+    .array(z.union([event, eventDraftRecordSchema.refine((value) => !value.briefConfirmed)]))
+    .min(1),
   guidance: z.array(guidanceSchema).optional(),
   guidanceHistory: z.array(guidanceSchema).optional(),
   selectedId: z.string(),

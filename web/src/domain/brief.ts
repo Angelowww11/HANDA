@@ -147,6 +147,7 @@ export const submittedBriefSchema = eventBriefSchema.superRefine((brief, ctx) =>
 });
 export const briefRequestSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('session') }).strict(),
+  z.object({ op: z.literal('drafts.list'), cursor: z.uuid().optional() }).strict(),
   z.object({ op: z.literal('draft.get'), id: z.uuid() }).strict(),
   z
     .object({
@@ -250,5 +251,47 @@ export function storedLayout(brief: EventBrief) {
       height: itemById(item.itemId).height,
       locked: !!item.locked,
     })),
+  };
+}
+export function fromEventBrief(
+  brief: EventBrief,
+  metadata: { version: number; status: string; reference?: string | null },
+): EventRecord {
+  return {
+    id: brief.id,
+    name: brief.name,
+    type: brief.occasion,
+    date: brief.date,
+    guests: brief.guestCount,
+    budget: brief.budget,
+    packageName: brief.package,
+    motif: brief.theme,
+    palette: brief.colours,
+    venue: brief.venue,
+    externalVenue: brief.externalVenue,
+    branch: brief.branch,
+    venueUse: brief.venueUse,
+    designRequest: brief.designRequest,
+    notes: brief.notes,
+    inspirationLinks: brief.inspiration.links,
+    referenceNotes: brief.inspiration.notes,
+    referenceTags: brief.inspiration.tags,
+    remotePhotoIds: brief.inspiration.photos,
+    contactName: brief.contact.name,
+    contactEmail: brief.contact.email,
+    contactPhone: brief.contact.phone,
+    preferredContact: brief.contact.preferred,
+    contactConsent: brief.contact.consent,
+    width: brief.layout.width,
+    height: brief.layout.height,
+    zones: brief.layout.zones,
+    placements: brief.layout.items,
+    designVersion: brief.layout.version,
+    briefConfirmed: metadata.status !== 'Draft',
+    remoteVersion: metadata.version,
+    submissionReference: metadata.reference ?? undefined,
+    amendments: [],
+    payments: [],
+    activity: [],
   };
 }

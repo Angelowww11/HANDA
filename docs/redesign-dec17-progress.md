@@ -165,3 +165,15 @@ The account screen fits 390px. Route checks retain the selected occasion, photog
 Three older navigation checks now obey the once-per-session loader and the removal of route covers. Their navigation checks remain active.
 The public page loads the Firebase SDK only when account access needs it or a saved Firebase session needs restoration.
 Private draft synchronization, the complete brief, and the staff page remain open work. The `#staff` screen is not implemented yet.
+
+Stage 7c checks: 59 domain and server checks pass. Eleven relevant browser checks, four hosting checks, and the production build pass.
+Brief answers, the current step, the furthest valid step, and picture permission survive refresh. Checks cover 1440px and reduced motion at 390px.
+Incomplete answers remain recoverable. Confirmed event records retain their stricter validation. Empty dates have a readable placeholder.
+Restoring changed brief answers keeps newer floor plans and business documents. Finishing a brief clears its active form draft.
+Form drafts and layout drafts use the current account's storage scope. Existing layout drafts migrate without removing their earlier copy.
+Resetting the sample workspace removes only its associated layout drafts and form drafts.
+A tested draft coordinator serializes writes, keeps edits made during requests, waits offline, and detects version conflicts.
+It recovers an identical saved draft after a lost acknowledgement. It does not overwrite a different remote answer.
+The private API now lists only the signed-in visitor's drafts and submitted briefs. The deployed Firestore index supports that owner query.
+The real Node 24 cloud check verifies the owner list as well as creation, token checks, private reads, submission, and closed browser rules.
+The coordinator and private API adapter still need connection to the workspace and six-step form. Inspiration uploads still need refresh recovery and server integration.

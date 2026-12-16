@@ -19,6 +19,12 @@ import { packageTemplate, packageTemplates, type PackageTemplate } from '../doma
 import { EventPhoto } from './EventPhoto';
 import { ColorPaletteEditor } from './ColorPaletteEditor';
 import { createEvent } from '../domain/seed';
+import {
+  readFormDraft,
+  saveFormDraft,
+  removeFormDraft,
+  restoreCachedForm,
+} from '../services/formDraft';
 import type { EventRecord } from '../domain/types';
 import {
   addReferencePhotos,
@@ -57,32 +63,54 @@ export function EventForm({
   selectedOccasion,
   onOccasionChange,
 }: Props) {
-  const [draft, setDraft] = useState<EventRecord>(() =>
-    event
-      ? structuredClone(event)
-      : createEvent({
-          name: '',
-          date: '',
-          motif: '',
-          notes: '',
-          designRequest: '',
-          referenceNotes: '',
-          contactConsent: false,
-        }),
+  const [cached] = useState(() => readFormDraft(event?.id));
+  const [draftStorageError, setDraftStorageError] = useState('');
+  const [draft, setDraft] = useState<EventRecord>(
+    () =>
+      restoreCachedForm(event, cached) ??
+      (event
+        ? structuredClone(event)
+        : createEvent({
+            name: '',
+            date: '',
+            motif: '',
+            notes: '',
+            designRequest: '',
+            referenceNotes: '',
+            contactConsent: false,
+          })),
   );
+  const [base] = useState(() => structuredClone(cached?.base ?? event ?? draft));
   const [savedPictures, setSavedPictures] = useState<SavedPicture[]>([]);
   const [queuedPictures, setQueuedPictures] = useState<QueuedPicture[]>([]);
-  const [picturePermission, setPicturePermission] = useState(false);
+  const [picturePermission, setPicturePermission] = useState(cached?.picturePermission ?? false);
   const [loadingPictures, setLoadingPictures] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [invalidField, setInvalidField] = useState('');
   const [step, setStep] = useState(() => {
-    if (!isNew || variant !== 'page') return 0;
-    try {return Math.max(0,Math.min(5,Number(sessionStorage.getItem('handa.brief-step-intent')) || 0));}
-    catch {return 0;}
+    if (variant !== 'page') return 0;
+    try {
+      const intent = sessionStorage.getItem('handa.brief-step-intent');
+      sessionStorage.removeItem('handa.brief-step-intent');
+      return intent !== null ? Math.max(0, Math.min(5, Number(intent) || 0)) : (cached?.step ?? 0);
+    } catch {
+      return cached?.step ?? 0;
+    }
   });
-  const [furthestStep, setFurthestStep] = useState(step);
+  const [furthestStep, setFurthestStep] = useState(Math.max(step, cached?.furthestStep ?? 0));
+  const completed = useRef(false);
+  useEffect(() => {
+    if (completed.current) return;
+    try {
+      saveFormDraft({ draft, step, furthestStep, picturePermission, base }, event?.id);
+      setDraftStorageError('');
+    } catch {
+      setDraftStorageError(
+        'This browser cannot keep the draft. Free some device storage before you leave this page.',
+      );
+    }
+  }, [draft, step, furthestStep, picturePermission, event?.id]);
   const formRef = useRef<HTMLFormElement>(null);
   const requestedStep = useRef(step);
   const wizard = variant === 'page';
@@ -203,7 +231,7 @@ export function EventForm({
     }
     return slideChange(apply, {
       target: '.wizard-fields',
-      spatial:true,
+      spatial: true,
       effect: (['invitation', 'gallery', 'unfold', 'folio', 'dissolve', 'gallery'] as const)[next],
       direction: next < step ? 'back' : 'forward',
       afterUpdate: () => {
@@ -340,6 +368,8 @@ export function EventForm({
         contactPhone: draft.contactPhone?.trim(),
         briefConfirmed: true,
       });
+      completed.current = true;
+      removeFormDraft(event?.id);
     } catch {
       setError('The browser could not save your pictures. Remove them or try again.');
       setBusy(false);
@@ -373,6 +403,11 @@ export function EventForm({
       }}
       noValidate
     >
+      {draftStorageError && (
+        <p className="notice" role="alert">
+          {draftStorageError}
+        </p>
+      )}
       {wizard && (
         <nav className="wizard-progress" aria-label="Event creation steps">
           <div className="wizard-progress-caption">
@@ -619,6 +654,8 @@ export function EventForm({
               <label className="span-2">
                 What would you like in the setup?
                 <textarea
+                  {...field('designRequest','What would you like in the setup?')}
+                  maxLength={4000}
                   rows={3}
                   value={draft.designRequest ?? ''}
                   onChange={(input) => set('designRequest', input.target.value)}
@@ -628,6 +665,8 @@ export function EventForm({
               <label className="span-2">
                 Other event details
                 <textarea
+                  {...field('notes','Other event details')}
+                  maxLength={4000}
                   rows={2}
                   value={draft.notes}
                   onChange={(input) => set('notes', input.target.value)}
