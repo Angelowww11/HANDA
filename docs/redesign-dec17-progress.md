@@ -274,3 +274,7 @@ Nine production-browser scroll checks pass across Chrome, Firefox, and WebKit. T
 
 Focus repair: Preview room explicitly focuses its opening control before showing the dialog.
 The dialog returns focus to Preview room in WebKit, Chrome, and Firefox. All nine room-preview checks and the production build pass.
+
+WebKit route repair: native shared-image transitions remain active for carried photographs. Other routes fade the existing surface.
+A WebKit crash occurred when a tall page snapshot changed to a canvas workspace. The existing fade avoids that snapshot.
+All 39 route, brief, picture, and process checks pass across Chrome, Firefox, and WebKit.

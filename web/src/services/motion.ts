@@ -116,7 +116,9 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
         if (element) name(element, value);
       }
     };
-    if (!reduced && document.startViewTransition && (kind === 'page' || selector === '.hero')) {
+    // Native snapshots carry photographs. Other routes fade their measured live surface.
+    // WebKit can crash when a tall full-page snapshot is replaced by a canvas workspace.
+    if (!reduced && photograph && document.startViewTransition) {
       name(root, 'handa-scene');
       navigation();
       if (photograph) name(photograph, 'carried');
