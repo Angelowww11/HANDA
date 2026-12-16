@@ -8,6 +8,7 @@ import 'lenis/dist/lenis.css';
 import { useVenueScrollState } from './useVenueScrollState';
 import { setupOccasionMotion } from './useOccasionMotion';
 import { setupEditorialMotion } from './useEditorialMotion';
+import './public-motion-v2.css';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -86,6 +87,36 @@ export function useVenueMotion(
       const splitHeadings: SplitText[] = [];
       const pointerCleanup: (() => void)[] = [];
       const ambientMotion: { section: Element; animation: gsap.core.Animation }[] = [];
+      const manifestoTitle = host.querySelector<HTMLElement>('.venue-manifesto-title');
+      if (manifestoTitle) {
+        const band = document.createElement('div');
+        band.className = 'venue-type-band';
+        band.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < 2; i++) {
+          const row = document.createElement('span');
+          row.className = 'venue-type-echo';
+          row.textContent = (
+            i ? 'YOUR PEOPLE. YOUR PLACE. YOUR MOMENT. ' : 'YOUR MOMENT. YOUR PEOPLE. YOUR PLACE. '
+          ).repeat(3);
+          band.append(row);
+          gsap.fromTo(
+            row,
+            { xPercent: i ? -30 : -3 },
+            {
+              xPercent: i ? -3 : -30,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: manifestoTitle,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 1,
+              },
+            },
+          );
+        }
+        manifestoTitle.after(band);
+        pointerCleanup.push(() => band.remove());
+      }
       // Use one zoom clock for the two aligned photographs during the loader crossfade.
       const heroPhotographs: Element[] = [
         ...host.querySelectorAll('.venue-hero-image'),
@@ -117,7 +148,8 @@ export function useVenueMotion(
         scrollTrigger: { trigger: '.venue-hero', start: 'top top', end: 'bottom top', scrub: 0.7 },
       });
 
-      // Each heading line has its own mask. Adjacent lines cannot cross.
+      // The letters settle like the printed type on an opening invitation.
+      // A line mask keeps each word inside its own line throughout the turn.
       host
         .querySelectorAll<HTMLElement>(
           'h2[data-venue-reveal], #venue-journal-title, #venue-contact-title',
@@ -125,20 +157,23 @@ export function useVenueMotion(
         .forEach((heading) => {
           splitHeadings.push(
             SplitText.create(heading, {
-              type: 'lines',
+              type: 'lines,words,chars',
               mask: 'lines',
               linesClass: 'venue-heading-line',
+              charsClass: 'venue-heading-char',
               autoSplit: true,
               onSplit(self) {
                 return gsap.fromTo(
-                  self.lines,
-                  { yPercent: 105, rotate: 1 },
+                  self.chars,
+                  { yPercent: 125, rotationX: -78, rotationZ: 7, opacity: 0 },
                   {
                     yPercent: 0,
-                    rotate: 0,
-                    duration: 1.15,
-                    stagger: { amount: 0.16, ease: 'power2.out' },
-                    ease: 'expo.out',
+                    rotationX: 0,
+                    rotationZ: 0,
+                    opacity: 1,
+                    duration: 1.2,
+                    stagger: { amount: 0.48, ease: 'power2.out' },
+                    ease: 'power4.out',
                     scrollTrigger: {
                       trigger: heading,
                       start: 'top 92%',
@@ -150,29 +185,45 @@ export function useVenueMotion(
             }),
           );
         });
-      host.querySelectorAll<HTMLElement>('.venue-title-window > *').forEach((row) => {
+      host.querySelectorAll<HTMLElement>('.venue-title-window > *').forEach((row, rowIndex) => {
         splitHeadings.push(
           SplitText.create(row, {
-            type: 'chars',
-            mask: 'chars',
+            type: 'words,chars',
+            charsClass: 'venue-heading-char',
             autoSplit: true,
             onSplit(self) {
-              return gsap.fromTo(
-                self.chars,
-                { yPercent: 106 },
-                {
-                  yPercent: 0,
-                  duration: 1.05,
-                  stagger: { amount: 0.35, ease: 'power1.out' },
-                  ease: 'expo.out',
+              return gsap
+                .timeline({
                   scrollTrigger: {
                     trigger: '.venue-manifesto-title',
                     start: 'top 88%',
                     end: 'bottom top',
                     toggleActions: 'play reverse play reverse',
                   },
-                },
-              );
+                })
+                .fromTo(
+                  self.chars,
+                  {
+                    yPercent: rowIndex ? -155 : 155,
+                    x: rowIndex ? 42 : -42,
+                    rotationX: rowIndex ? 90 : -90,
+                    rotationZ: rowIndex ? -13 : 13,
+                    scale: 0.72,
+                    opacity: 0,
+                  },
+                  {
+                    yPercent: 0,
+                    x: 0,
+                    rotationX: 0,
+                    rotationZ: 0,
+                    scale: 1,
+                    opacity: 1,
+                    duration: 1.5,
+                    stagger: { amount: 0.62, from: rowIndex ? 'end' : 'start', ease: 'power2.out' },
+                    ease: 'power4.out',
+                  },
+                  rowIndex * 0.12,
+                );
             },
           }),
         );
@@ -180,6 +231,56 @@ export function useVenueMotion(
       gsap.utils.toArray<HTMLElement>('[data-venue-reveal]:not(h2)', host).forEach((element) => {
         if (element.closest('.venue-journal-grid')) return;
         const photo = element.matches('figure, button');
+        if (photo && element.querySelector('.event-photo')) {
+          const frame = element.querySelector<HTMLElement>('.event-photo')!;
+          // Three solid paper leaves share one image surface. They reveal the
+          // existing photograph rather than loading duplicate image layers.
+          const shutters = Array.from({ length: 3 }, (_, index) => {
+            const leaf = document.createElement('span');
+            leaf.className = `venue-photo-shutter venue-photo-shutter--${index}`;
+            leaf.setAttribute('aria-hidden', 'true');
+            frame.append(leaf);
+            return leaf;
+          });
+          pointerCleanup.push(() => shutters.forEach((leaf) => leaf.remove()));
+          frame.classList.add('venue-photo-aperture');
+          pointerCleanup.push(() => frame.classList.remove('venue-photo-aperture'));
+          gsap
+            .timeline({
+              defaults: { ease: 'power3.out' },
+              scrollTrigger: {
+                trigger: frame,
+                start: 'top 89%',
+                end: 'bottom top',
+                toggleActions: 'play reverse play reverse',
+              },
+            })
+            .fromTo(
+              shutters,
+              { scaleY: 1 },
+              {
+                scaleY: 0,
+                duration: 1.15,
+                stagger: {
+                  amount: 0.22,
+                  from: element.matches('.venue-detail') ? 'end' : 'start',
+                  ease: 'power2.out',
+                },
+              },
+              0,
+            )
+            .fromTo(
+              frame.querySelector('img'),
+              {
+                scale: 1.24,
+                yPercent: element.matches('.venue-detail') ? -9 : 9,
+              },
+              { scale: 1, yPercent: 0, duration: 2.1, ease: 'power3.out' },
+              0,
+            );
+          return;
+        }
+        if (element.matches('.venue-manifesto-followup > p:first-child')) return;
         gsap.fromTo(element, photo ? { clipPath: 'inset(8% 0% 92% 0%)' } : { opacity: 0 }, {
           ...(photo ? { clipPath: 'inset(0%)' } : { opacity: 1 }),
           duration: photo ? 1.3 : 0.65,
@@ -207,24 +308,72 @@ export function useVenueMotion(
           );
       });
       gsap.utils.toArray<HTMLElement>('[data-venue-words]', host).forEach((element) => {
-        gsap.fromTo(
-          element.querySelectorAll('span'),
-          { opacity: 0.24 },
-          {
-            opacity: 1,
-            ease: 'none',
-            stagger: 0.06,
-            scrollTrigger: { trigger: element, start: 'top 85%', end: 'bottom 58%', scrub: 0.35 },
-          },
+        splitHeadings.push(
+          SplitText.create(element, {
+            type: 'lines,words,chars',
+            mask: 'lines',
+            charsClass: 'venue-story-char',
+            autoSplit: true,
+            onSplit(self) {
+              return gsap.fromTo(
+                self.chars,
+                { yPercent: 105, rotationX: -65, opacity: 0.12 },
+                {
+                  yPercent: 0,
+                  rotationX: 0,
+                  opacity: 1,
+                  duration: 1.1,
+                  ease: 'power3.out',
+                  stagger: { amount: 0.9, ease: 'power2.out' },
+                  scrollTrigger: {
+                    trigger: element,
+                    start: 'top 88%',
+                    end: 'bottom top',
+                    toggleActions: 'play reverse play reverse',
+                  },
+                },
+              );
+            },
+          }),
         );
       });
+      const welcome = host.querySelector<HTMLElement>('.venue-manifesto-followup > p:first-child');
+      if (welcome)
+        splitHeadings.push(
+          SplitText.create(welcome, {
+            type: 'lines,words,chars',
+            mask: 'lines',
+            charsClass: 'venue-story-char',
+            autoSplit: true,
+            onSplit(self) {
+              return gsap.fromTo(
+                self.chars,
+                { yPercent: 112, opacity: 0, rotationX: -65 },
+                {
+                  yPercent: 0,
+                  opacity: 1,
+                  rotationX: 0,
+                  duration: 1.1,
+                  ease: 'power3.out',
+                  stagger: { amount: 0.85, ease: 'power1.out' },
+                  scrollTrigger: {
+                    trigger: welcome,
+                    start: 'top 88%',
+                    end: 'bottom top',
+                    toggleActions: 'play reverse play reverse',
+                  },
+                },
+              );
+            },
+          }),
+        );
       mm.add('(min-width: 901px)', () => {
         ['.row-one', '.row-two'].forEach((selector, i) =>
           gsap.fromTo(
             `.venue-manifesto-title ${selector}`,
-            { xPercent: i ? 3 : -3 },
+            { xPercent: i ? 9 : -9 },
             {
-              xPercent: i ? -3 : 3,
+              xPercent: i ? -5 : 5,
               ease: 'none',
               scrollTrigger: {
                 trigger: '.venue-manifesto-title',
@@ -367,7 +516,7 @@ export function useVenueMotion(
           },
         ),
       );
-      setupEditorialMotion(host);
+      pointerCleanup.push(setupEditorialMotion(host));
       const occasion = setupOccasionMotion(host);
       galleryTrigger.current = occasion.trigger;
 

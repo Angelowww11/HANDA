@@ -69,12 +69,22 @@ export function IntroSequence({
     });
     const text = host.querySelector<HTMLElement>('.venue-intro-center p')!;
     text.style.opacity = '1';
-    text.querySelectorAll('span > span, span > em').forEach((line, index) => {
-      animate(line, [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
-        duration: 1250,
-        delay: 90 + index * 130,
-        easing: motionEase.out,
-      });
+    text.querySelectorAll('.intro-letter').forEach((letter, index) => {
+      animate(
+        letter,
+        [
+          {
+            transform: `translateY(${index % 3 === 0 ? -115 : 115}%) rotate(${index % 2 ? 9 : -9}deg)`,
+            opacity: 0,
+          },
+          { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+        ],
+        {
+          duration: 1300,
+          delay: 80 + Math.sqrt(index) * 68,
+          easing: motionEase.out,
+        },
+      );
     });
     const progress = animate(
       rail.current,
@@ -225,10 +235,22 @@ export function IntroSequence({
         <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall" />
         <p>
           <span>
-            <span>Fifteen years.</span>
+            <span aria-label="Fifteen years.">
+              {Array.from('Fifteen years.').map((letter, index) => (
+                <span className="intro-letter" aria-hidden="true" key={index}>
+                  {letter === ' ' ? '\u00a0' : letter}
+                </span>
+              ))}
+            </span>
           </span>
           <span>
-            <em>Countless memories.</em>
+            <em aria-label="Countless memories.">
+              {Array.from('Countless memories.').map((letter, index) => (
+                <span className="intro-letter" aria-hidden="true" key={index}>
+                  {letter === ' ' ? '\u00a0' : letter}
+                </span>
+              ))}
+            </em>
           </span>
         </p>
         <span>MAKE ROOM FOR YOUR MOMENT</span>

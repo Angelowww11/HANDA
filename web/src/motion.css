@@ -1,4 +1,67 @@
 /* Curtains cover route changes; the canvas keeps its measured dimensions. */
+/* Independent photographic exposures stay inside their captured frame. */
+::view-transition-group(handa-photograph),
+::view-transition-image-pair(handa-photograph),
+::view-transition-old(handa-photograph),
+::view-transition-new(handa-photograph) {
+  animation: none;
+  pointer-events: none;
+}
+::view-transition-group(handa-photograph) {
+  z-index: 2;
+  overflow: clip;
+}
+::view-transition-image-pair(handa-photograph) {
+  isolation: isolate;
+  overflow: clip;
+}
+::view-transition-old(handa-photograph),
+::view-transition-new(handa-photograph) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+::view-transition-new(handa-photograph) {
+  z-index: 1;
+}
+::view-transition-group(handa-invitation-copy),
+::view-transition-group(handa-date),
+::view-transition-group(handa-controls),
+::view-transition-image-pair(handa-invitation-copy),
+::view-transition-image-pair(handa-date),
+::view-transition-image-pair(handa-controls),
+::view-transition-old(handa-invitation-copy),
+::view-transition-old(handa-date),
+::view-transition-old(handa-controls),
+::view-transition-new(handa-invitation-copy),
+::view-transition-new(handa-date),
+::view-transition-new(handa-controls) {
+  animation: none;
+  pointer-events: none;
+  mix-blend-mode: normal;
+}
+::view-transition-group(handa-invitation-copy) {
+  z-index: 3;
+}
+::view-transition-group(handa-date),
+::view-transition-group(handa-controls) {
+  z-index: 4;
+}
+.workspace-word-window {
+  overflow: clip;
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+  vertical-align: bottom;
+}
+.workspace-letter {
+  backface-visibility: hidden;
+  transform-origin: 50% 100%;
+}
+/* The photograph snapshot owns the camera move during a route change. */
+html[data-slide-kind='page'] .app-shell [data-motion-phase='in'] .hero-photo img {
+  animation: none;
+}
 .sidebar nav {
   position: relative;
   isolation: isolate;

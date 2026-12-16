@@ -122,3 +122,20 @@ Reference inspection uses [Awwwards transitions](https://www.awwwards.com/websit
 The performance review uses [web.dev animation guidance](https://web.dev/articles/animations-guide). Photo movement uses transforms and opacity. Scoped GSAP cleanup, visibility pauses, and operating-system reduced motion remain active.
 
 Validation includes 58 browser checks, 38 logic checks, and 4 Sites checks. Added pixel sampling verifies the continuous heritage line. Captured intermediate frames verify masked word rolls. Rapid navigation checks verify interruption and state retention.
+
+## Visible motion and live business clock
+
+The December revision uses the user's [Moa Staycation Plan](https://angelowww11.github.io/Moa_Staycation_Plan/) as a type-motion reference. Live inspection shows an assembling letter introduction, three large repeated masthead rows, outlined letter echoes, opposing horizontal movement, and a photograph aperture. Alberto’s keeps its own serif typography, venue photographs, muted palette, and flat surfaces.
+
+| Element | Role | Starts | Duration | Motion | Relationship |
+| --- | --- | --- | --- | --- | --- |
+| Opening text letters | Lead | 80ms | 1300ms per letter, compressed stagger | Alternating vertical arrivals and rotation | Assembles while the ink draws |
+| Public headline letters | Lead | Section enters | 900–1400ms | Perspective wave and opposing travel | Leads the photograph sequence |
+| Photograph paper shutters | Lead | Photograph enters | 1100–1500ms | Three alternating leaves | Opens with the photograph camera settle |
+| Business registers | Lead | Counter enters | 1400ms | Large rolling years, months, days | Shares the live clock typography |
+| Live second register | Support | Each second | 620ms | Previous digit rolls to the current digit | Uses actual Manila time |
+| Planning profile | Lead | Public planning action | Route capture | Photographic multi-column aperture | Preserves the selected occasion |
+
+Form controls and the live floor canvas keep their layout positions. Captured page views carry spatial page effects. Public section links remain direct. Returning from the workspace or profile screen restarts the invitation. The operating system motion preference removes spatial movement.
+
+Inspect the opening letters before the leaves open. Inspect the photograph shutters at the middle of their reveal. Inspect the seconds register over a minute boundary. Inspect rapid event changes and returning to the homepage while a page transition runs.

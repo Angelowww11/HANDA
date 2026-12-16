@@ -68,7 +68,9 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
         >
           {['CELEBRATION', 'SETTING', 'STORY'].map((word, i) => (
             <a
-              href={i === 0 ? '#occasions' : i === 1 ? '#studio' : '#create'}
+              href={
+                i === 0 ? '#occasions' : i === 1 ? '#signup?next=studio' : '#signup?next=create'
+              }
               key={word}
               className={active === i ? 'is-current' : ''}
               aria-label={word}
@@ -89,7 +91,10 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
           ))}
         </div>
         <MovingWord word="WAY" side="two" />
-        <a className="venue-pill venue-pill--light venue-experience-action" href="#create">
+        <a
+          className="venue-pill venue-pill--light venue-experience-action"
+          href="#signup?next=create"
+        >
           Begin your event
           <ArrowUpRight size={16} />
         </a>

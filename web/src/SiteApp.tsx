@@ -45,14 +45,17 @@ class SiteBoundary extends Component<{ children: ReactNode }, { failed: boolean 
   }
 }
 
-function SignIn({ destination }: { destination: string }) {
-  const [name, setName] = useState('');
+function SignIn({ destination, signup = false }: { destination: string; signup?: boolean }) {
+  const [name, setName] = useState(() => {
+    const saved = sessionSnapshot();
+    return signup && saved ? (JSON.parse(saved) as { name: string }).name : '';
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
-    document.title = 'Sign in · Alberto’s Banquet Hall';
+    document.title = `${signup ? 'Create your planning profile' : 'Sign in'} · Alberto’s Banquet Hall`;
     window.scrollTo(0, 0);
-  }, []);
+  }, [signup]);
   return (
     <main className="venue-auth">
       <div className="venue-auth-image">
@@ -81,7 +84,9 @@ function SignIn({ destination }: { destination: string }) {
           src="./images/albertos-logo.png"
           alt="Alberto’s Banquet Hall"
         />
-        <span className="venue-kicker">WELCOME TO HANDA</span>
+        <span className="venue-kicker">
+          {signup ? 'YOUR PLANNING PROFILE' : 'WELCOME TO HANDA'}
+        </span>
         <h1>
           <span className="venue-line">
             <span>Make room</span>
@@ -92,7 +97,11 @@ function SignIn({ destination }: { destination: string }) {
             </span>
           </span>
         </h1>
-        <p>Sign in to create your event brief, explore layouts, and keep your ideas together.</p>
+        <p>
+          {signup
+            ? 'Create your demo planning profile before you begin. Your selected occasion will be ready in your event brief.'
+            : 'Sign in to create your event brief, explore layouts, and keep your ideas together.'}
+        </p>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -140,7 +149,7 @@ function SignIn({ destination }: { destination: string }) {
           {error && <p role="alert">{error}</p>}
         </form>
         <div className="venue-auth-note">
-          <strong>Prototype sign-in</strong>
+          <strong>{signup ? 'Prototype sign-up' : 'Prototype sign-in'}</strong>
           <p>
             No password or real account is required. Plans stay in this browser. This session ends
             when you close this tab.
@@ -156,13 +165,13 @@ function Site() {
   const reduced = useMotionPreference();
   const [introRevealing, setIntroRevealing] = useState(false);
   const revealIntro = useCallback(() => setIntroRevealing(true), []);
-  // A fresh homepage document gets an entrance. Internal navigation does not replay it.
+  // Replay the invitation when returning from planning, while public section links remain direct.
   const [introDone, setIntroDone] = useState(() => !!location.hash && location.hash !== '#home');
   const finishIntro = useCallback(() => setIntroDone(true), []);
   const [rawSession, setRawSession] = useState(sessionSnapshot);
   const route = routeOf(hash);
   const workspace = workspaceRoutes.has(route);
-  const signin = route === 'signin' || (workspace && !rawSession);
+  const signin = route === 'signin' || route === 'signup' || (workspace && !rawSession);
   const mode = signin ? 'signin' : workspace ? 'workspace' : 'public';
   const introActive = !introDone && !reduced && mode === 'public';
   useEffect(() => {
@@ -182,12 +191,18 @@ function Site() {
       const nextSession = sessionSnapshot();
       const nextRoute = routeOf(next);
       const nextMode =
-        nextRoute === 'signin' || (workspaceRoutes.has(nextRoute) && !nextSession)
+        nextRoute === 'signin' ||
+        nextRoute === 'signup' ||
+        (workspaceRoutes.has(nextRoute) && !nextSession)
           ? 'signin'
           : workspaceRoutes.has(nextRoute)
             ? 'workspace'
             : 'public';
       const apply = () => {
+        if (nextMode === 'public' && mode !== 'public') {
+          setIntroRevealing(false);
+          setIntroDone(false);
+        }
         setHash(next);
         setRawSession(nextSession);
       };
@@ -196,7 +211,8 @@ function Site() {
         void slideChange(apply, {
           target: '#site-stage',
           kind: 'page',
-          effect: nextMode === 'signin' ? 'unfold' : 'dissolve',
+          effect:
+            nextMode === 'signin' ? 'unfold' : nextMode === 'workspace' ? 'invitation' : 'dissolve',
           afterUpdate: () => window.scrollTo({ top: 0, behavior: 'instant' }),
         });
     };
@@ -226,7 +242,11 @@ function Site() {
           }
         >
           {signin ? (
-            <SignIn destination={workspaceDestination(hash)} />
+            <SignIn
+              key={route === 'signup' ? 'signup' : 'signin'}
+              signup={route === 'signup'}
+              destination={workspaceDestination(hash)}
+            />
           ) : workspace ? (
             <WorkspaceApp />
           ) : (

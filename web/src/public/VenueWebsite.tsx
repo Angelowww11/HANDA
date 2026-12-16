@@ -81,7 +81,7 @@ function goPlan(type?: string) {
       /* The planner still opens without a preset. */
     }
   }
-  location.hash = 'create';
+  location.hash = 'signup?next=create';
 }
 
 export function VenueWebsite({
@@ -477,7 +477,7 @@ export function VenueWebsite({
                 For 15 years, Alberto’s has made room for people to come together. Your next
                 celebration is part of the story.
               </p>
-              <a href="#create" className="venue-pill" data-venue-reveal>
+              <a href="#signup?next=create" className="venue-pill" data-venue-reveal>
                 Make your next memory <ArrowUpRight size={16} />
               </a>
             </div>
@@ -732,7 +732,7 @@ export function VenueWebsite({
                 Let’s <em>celebrate.</em>
               </h2>
             </div>
-            <a className="venue-pill venue-pill--light" href="#create">
+            <a className="venue-pill venue-pill--light" href="#signup?next=create">
               Start planning
               <ArrowUpRight size={16} />
             </a>

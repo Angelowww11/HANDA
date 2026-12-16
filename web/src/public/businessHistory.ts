@@ -72,4 +72,17 @@ export function nextBusinessMidnight(now = new Date()) {
   return Math.max(1, midnight - now.getTime() + 50);
 }
 
+// The date is provisional, so the temporary opening time is midnight in Manila.
+// Keep the calendar units separate from the clock units to retain leap-day behavior.
+export function operatingClock(
+  foundedOn: string,
+  now = new Date(),
+): [number, number, number, number, number, number] | null {
+  if (!Number.isFinite(now.getTime())) return null;
+  const calendar = operatingDuration(foundedOn, businessDate(now));
+  if (!calendar) return null;
+  const manila = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  return [...calendar, manila.getUTCHours(), manila.getUTCMinutes(), manila.getUTCSeconds()];
+}
+
 export const formatDurationPart = (n: number) => pad(n);

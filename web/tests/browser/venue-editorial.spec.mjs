@@ -12,10 +12,12 @@ test('the business counter measures elapsed operation and ignores old customer d
   await expect(counter.getByRole('status')).toHaveText(
     '15 years, 0 months, 0 days of business operation.',
   );
-  await expect(counter).toHaveAttribute('data-precision', 'day');
-  await expect(counter.getByText('Provisional opening date.')).toBeVisible();
+  await expect(counter).toHaveAttribute('data-precision', 'second');
+  await expect(
+    counter.getByText('Provisional opening date · midnight, Manila time.'),
+  ).toBeVisible();
   await expect(counter.locator('.venue-countdown-values > div')).toHaveCount(3);
-  await expect(counter.locator('.register-stack i:last-child')).toHaveText([
+  await expect(counter.locator('.venue-countdown-values .register-stack i:last-child')).toHaveText([
     '1',
     '5',
     '0',
@@ -41,15 +43,29 @@ test('the business counter measures elapsed operation and ignores old customer d
 
 test('business digits replay on return and isolate each rolling row', async ({ page }) => {
   await page.goto('./#venue');
+  await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-section="venue"]')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(5);
   const counter = page.locator('.venue-business-history');
   await counter.scrollIntoViewIfNeeded();
   await expect(counter).toHaveAttribute('data-visible', '');
   await expect
     .poll(() => counter.evaluate((el) => el.getAnimations({ subtree: true }).length))
     .toBeGreaterThan(0);
-  await counter.evaluate(async (el) => {
-    await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished));
-  });
+  await expect
+    .poll(() =>
+      counter
+        .locator('.venue-countdown-values .register-stack')
+        .evaluateAll((nodes) =>
+          nodes.every((el) => !el.getAnimations().some((a) => a.playState === 'running')),
+        ),
+    )
+    .toBe(true);
   const clipping = await counter.locator('.register-stack i').evaluateAll((rows) =>
     rows.map((row) => {
       const style = getComputedStyle(row);

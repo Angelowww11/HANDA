@@ -53,3 +53,103 @@ test('a system motion change finishes an in-flight route fade without losing nav
   ).toEqual({ running: false, mainTransform: 'none' });
   expect(errors).toEqual([]);
 });
+
+test('featured occasions keep a visible photographic exposure during the camera handoff', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options);
+      if (options.pseudoElement?.includes('handa-photograph')) {
+        animation.pause();
+        animation.currentTime = Number(options.duration) * 0.16;
+      }
+      return animation;
+    };
+  });
+  await page.goto('./#overview');
+  await page.getByRole('button', { name: 'Next celebration' }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((animation) => animation.effect?.pseudoElement?.includes('handa-photograph'))
+            .length,
+      ),
+    )
+    .toBe(2);
+  const frame = await page.evaluate(() => {
+    const outgoing = getComputedStyle(
+      document.documentElement,
+      '::view-transition-old(handa-photograph)',
+    );
+    const incoming = getComputedStyle(
+      document.documentElement,
+      '::view-transition-new(handa-photograph)',
+    );
+    return {
+      opacity: Number(outgoing.opacity),
+      mask: incoming.clipPath,
+      photograph: incoming.transform,
+      copy: getComputedStyle(document.querySelector('.hero-content')).transform,
+      canvas: getComputedStyle(document.querySelector('main')).transform,
+    };
+  });
+  expect(frame.opacity).toBe(1);
+  expect(frame.mask).toMatch(/^inset\(/);
+  expect(frame.mask).not.toBe('inset(0%)');
+  expect(frame.photograph).not.toBe('none');
+  expect(frame.copy).toBe('none');
+  expect(frame.canvas).toBe('none');
+  await page.screenshot({ path: '../qa/workspace-contact-print-handoff.png' });
+  await page.evaluate(() =>
+    document.getAnimations().forEach((animation) => {
+      if (animation.effect?.pseudoElement?.includes('handa-photograph')) animation.finish();
+    }),
+  );
+  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+  await expect(page.locator('.hero-photo')).not.toHaveAttribute('style', /view-transition-name/);
+  await expect(page.locator('.hero h2')).toContainText('Gabrielle');
+});
+
+test('event creation opens through three coordinated print columns with stationary form text', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options);
+      if (
+        options.pseudoElement === '::view-transition-new(handa-scene)' &&
+        document.documentElement.dataset.slideEffect === 'invitation'
+      ) {
+        animation.pause();
+        animation.currentTime = Number(options.duration) * 0.3;
+      }
+      return animation;
+    };
+  });
+  await page.goto('./#overview');
+  await page.getByRole('button', { name: 'Create an event', exact: true }).click();
+  await expect(page.locator('.create-event-page')).toBeVisible();
+  const frame = await page.evaluate(() => ({
+    mask: getComputedStyle(document.documentElement, '::view-transition-new(handa-scene)').clipPath,
+    form: getComputedStyle(document.querySelector('.wizard-fields')).transform,
+    main: getComputedStyle(document.querySelector('main')).transform,
+  }));
+  expect(frame.mask).toMatch(/^polygon\(/);
+  expect(frame.form).toBe('none');
+  expect(frame.main).toBe('none');
+  await page.screenshot({ path: '../qa/workspace-three-column-handoff.png' });
+  await page.evaluate(() =>
+    document.getAnimations().forEach((animation) => {
+      if (animation.effect?.pseudoElement?.includes('handa-scene')) animation.finish();
+    }),
+  );
+  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+  await page.getByLabel('Event name').fill('An editable invitation');
+  await expect(page.getByLabel('Event name')).toHaveValue('An editable invitation');
+});

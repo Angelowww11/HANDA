@@ -1,8 +1,10 @@
 import { gsap } from 'gsap';
+import { SplitText } from 'gsap/SplitText';
 import './editorial-scenes.css';
 
 /** Called inside the website's GSAP context. Every reveal reverses outside its scene. */
 export function setupEditorialMotion(host: HTMLElement) {
+  const splits: SplitText[] = [];
   const query = <T extends Element = HTMLElement>(selector: string) => [
     ...host.querySelectorAll<T>(selector),
   ];
@@ -23,10 +25,13 @@ export function setupEditorialMotion(host: HTMLElement) {
       .fromTo(card, { '--line-progress': 0 }, { '--line-progress': 1, duration: 1.2 }, 0)
       .fromTo(
         card.querySelector('.process-number-ink'),
-        { yPercent: 108 },
+        { yPercent: 125, rotationX: -65, rotationZ: -12, scale: 0.7 },
         {
           yPercent: 0,
-          duration: 1.25,
+          rotationX: 0,
+          rotationZ: 0,
+          scale: 1,
+          duration: 1.5,
           ease: 'expo.out',
         },
         offset,
@@ -53,17 +58,30 @@ export function setupEditorialMotion(host: HTMLElement) {
 
   const statement = host.querySelector('.venue-statement');
   if (statement) {
-    gsap.fromTo(
-      statement.querySelectorAll('.invitation-line > span'),
-      { yPercent: 108 },
-      {
-        yPercent: 0,
-        duration: 1.25,
-        ease: 'expo.out',
-        stagger: { amount: 0.24, ease: 'power2.out' },
-        scrollTrigger: replay(statement.querySelector('.invitation-lines')!),
-      },
-    );
+    query('.invitation-line > span').forEach((line, i) => {
+      splits.push(
+        SplitText.create(line, {
+          type: 'words,chars',
+          charsClass: 'venue-heading-char',
+          onSplit(self) {
+            return gsap.fromTo(
+              self.chars,
+              { yPercent: 135, x: i % 2 ? 24 : -24, rotationX: -85, opacity: 0 },
+              {
+                yPercent: 0,
+                x: 0,
+                rotationX: 0,
+                opacity: 1,
+                duration: 1.5,
+                ease: 'power4.out',
+                stagger: { amount: 0.48, from: i % 2 ? 'end' : 'start', ease: 'power2.out' },
+                scrollTrigger: replay(statement.querySelector('.invitation-lines')!),
+              },
+            );
+          },
+        }),
+      );
+    });
   }
 
   query('.venue-faq details').forEach((row, i) => {
@@ -123,13 +141,15 @@ export function setupEditorialMotion(host: HTMLElement) {
   const footer = host.querySelector('.venue-footer');
   if (footer) {
     gsap.fromTo(
-      footer.querySelectorAll('.signature-slot'),
-      { yPercent: 110 },
+      footer.querySelectorAll('.signature-slot > i, .signature-slot > b'),
+      { yPercent: 125, rotationX: -90, opacity: 0 },
       {
         yPercent: 0,
-        duration: 1.35,
-        ease: 'expo.out',
-        stagger: { amount: 0.24, ease: 'power2.out' },
+        rotationX: 0,
+        opacity: 1,
+        duration: 1.6,
+        ease: 'power4.out',
+        stagger: (index) => (1 - (1 - Math.floor(index / 2) / 8) ** 2) * 0.56,
         scrollTrigger: replay(footer.querySelector('.venue-signature')!, 'top 96%'),
       },
     );
@@ -144,4 +164,5 @@ export function setupEditorialMotion(host: HTMLElement) {
       },
     );
   }
+  return () => splits.forEach((split) => split.revert());
 }

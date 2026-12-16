@@ -4,6 +4,7 @@ import {
   businessDate,
   nextBusinessMidnight,
   operatingDuration,
+  operatingClock,
 } from '../src/public/businessHistory';
 
 test('business duration uses full calendar years and months with a leap-day anniversary', () => {
@@ -35,4 +36,25 @@ test('business time changes at midnight in Manila regardless of the visitor time
   assert.equal(businessDate(after), '2026-12-17');
   assert.equal(nextBusinessMidnight(before), 1050);
   assert.equal(nextBusinessMidnight(after), 86_400_050);
+});
+
+test('the operating clock keeps calendar units and ticks seconds in Manila', () => {
+  assert.deepEqual(
+    operatingClock('2011-12-16', new Date('2026-12-16T04:23:58Z')),
+    [15, 0, 0, 12, 23, 58],
+  );
+  assert.deepEqual(
+    operatingClock('2011-12-16', new Date('2026-12-16T04:23:59Z')),
+    [15, 0, 0, 12, 23, 59],
+  );
+  assert.deepEqual(
+    operatingClock('2011-12-16', new Date('2026-12-16T16:00:00Z')),
+    [15, 0, 1, 0, 0, 0],
+  );
+  assert.deepEqual(
+    operatingClock('2012-02-29', new Date('2027-02-28T16:01:00Z')),
+    [15, 0, 1, 0, 1, 0],
+  );
+  assert.equal(operatingClock('2027-01-01', new Date('2026-12-16T04:23:59Z')), null);
+  assert.equal(operatingClock('2011-12-16', new Date('invalid')), null);
 });

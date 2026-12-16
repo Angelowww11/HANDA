@@ -1,6 +1,10 @@
 import { useLayoutEffect, type RefObject } from 'react';
 import { useMotionPreference } from '../services/motionPreference';
 import { motionEase } from '../services/motionTokens';
+import { gsap } from 'gsap';
+import { SplitText } from 'gsap/SplitText';
+
+gsap.registerPlugin(SplitText);
 
 /** A photograph opens inside its frame; its caption stays in the document flow. */
 export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: string) {
@@ -11,13 +15,75 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
     const seen = new WeakSet<Element>();
     const animations = new Set<Animation>();
     const prepared = new Map<HTMLElement, string>();
+    const splits: SplitText[] = [];
     let frame = 0;
+    const play = (element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
+      const animation = element.animate(keyframes, { fill: 'both', ...options });
+      animations.add(animation);
+      void animation.finished.then(
+        () => {
+          animations.delete(animation);
+          animation.cancel();
+        },
+        () => animations.delete(animation),
+      );
+      return animation;
+    };
+    // A direct workspace visit receives one composed entrance. Route snapshots
+    // already carry their own entrance, so they never queue this second one.
+    if (document.documentElement.dataset.slideState !== 'running') {
+      const heading = host.querySelector<HTMLElement>('.page-heading h1');
+      if (heading) {
+        const split = SplitText.create(heading, {
+          type: 'words,chars',
+          wordsClass: 'workspace-word-window',
+          charsClass: 'workspace-letter',
+        });
+        splits.push(split);
+        split.chars.forEach((letter, index, all) => {
+          const progress = index / Math.max(1, all.length - 1);
+          play(
+            letter,
+            [
+              { transform: 'translateY(115%) rotateX(-75deg)', opacity: 0 },
+              { transform: 'translateY(0) rotateX(0deg)', opacity: 1 },
+            ],
+            {
+              duration: 870,
+              delay: Math.sin((progress * Math.PI) / 2) * 230,
+              easing: motionEase.out,
+            },
+          );
+        });
+      }
+      const stamp = host.querySelector<HTMLElement>('.hero-date-stamp');
+      if (stamp)
+        play(
+          stamp,
+          [
+            { transform: 'rotate(-28deg) scale(.66)', opacity: 0 },
+            { transform: 'rotate(0deg) scale(1)', opacity: 1 },
+          ],
+          { duration: 960, easing: motionEase.out },
+        );
+    }
     const restore = (element: HTMLElement) => {
       const opacity = prepared.get(element);
       if (opacity === undefined) return;
       element.style.opacity = opacity;
       prepared.delete(element);
     };
+    const finishEntrance = () => {
+      animations.forEach((animation) => {
+        try {
+          animation.finish();
+        } catch {
+          animation.cancel();
+        }
+      });
+      [...prepared.keys()].forEach(restore);
+    };
+    document.addEventListener('handa:motion-will-capture', finishEntrance);
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -29,17 +95,31 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
             restore(element);
             return;
           }
-          const animation = element.animate(
+          const lead = element.classList.contains('hero-photo');
+          const animation = play(
+            element,
             [
-              { opacity: 0.5, clipPath: 'inset(0 100% 0 0)' },
+              // A large photograph opens like a contact print, while small
+              // thumbnails keep the lighter directional reveal.
+              { opacity: 1, clipPath: lead ? 'inset(42% 0% 42% 0%)' : 'inset(0 100% 0 0)' },
               { opacity: 1, clipPath: 'inset(0)' },
             ],
             {
-              duration: 680,
+              duration: lead ? 1080 : 560,
               easing: motionEase.out,
               fill: 'both',
             },
           );
+          const image = element.querySelector('img');
+          if (image && lead)
+            play(
+              image,
+              [
+                { transform: 'translateX(7%) scale(1.22)' },
+                { transform: 'translateX(0%) scale(1)' },
+              ],
+              { duration: 1400, easing: motionEase.out },
+            );
           animations.add(animation);
           const finish = () => {
             restore(element);
@@ -78,10 +158,12 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
     mutations.observe(host, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
+      document.removeEventListener('handa:motion-will-capture', finishEntrance);
       mutations.disconnect();
       cancelAnimationFrame(frame);
       animations.forEach((animation) => animation.cancel());
       [...prepared.keys()].forEach(restore);
+      splits.forEach((split) => split.revert());
     };
   }, [root, route, reduced]);
 }
