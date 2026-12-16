@@ -24,6 +24,14 @@ for (const width of [390, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('./#venue');
+    await page.evaluate(() => document.fonts.ready);
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-section="venue"]')
+          .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+      )
+      .toBeLessThan(5);
     const thread = page.locator('.thread-draw');
     await scroll(page, '.venue-heritage', 0.8);
     const pathA = await thread.getAttribute('d');
