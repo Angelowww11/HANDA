@@ -12,7 +12,7 @@ const scroll = async (page, selector, fraction) => {
         }),
       fraction,
     );
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(2600);
 };
 const pose = (el) => {
   const m = new DOMMatrix(getComputedStyle(el).transform);
@@ -44,7 +44,7 @@ for (const width of [390, 1440]) {
         behavior: 'instant',
       }),
     );
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(2600);
     const pathB = await thread.getAttribute('d');
     const offsetB = await thread.evaluate((el) =>
       parseFloat(getComputedStyle(el).strokeDashoffset),
@@ -61,24 +61,24 @@ for (const width of [390, 1440]) {
     await scroll(page, '.venue-detail-columns > div', 0.8);
     const first = await card.locator('.process-number-ink').evaluate(pose);
     const ruleA = await card.evaluate((el) =>
-      Number(getComputedStyle(el).getPropertyValue('--line-progress')),
+      Number(getComputedStyle(el).getPropertyValue('--process-print')),
     );
-    expect(first.y).toBeGreaterThan(0);
+    expect(first.y).toBe(0);
     expect(first.x).toBe(0);
     expect(first.b + first.c).toBe(0);
-    await scroll(page, '.venue-detail-columns > div', 0.25);
+    await scroll(page, '.venue-detail-columns > div', 0.1);
     const last = await card.locator('.process-number-ink').evaluate(pose);
     expect(last.y).toBeCloseTo(0, 0);
     expect(last.a).toBe(1);
     const ruleB = await card.evaluate((el) =>
-      Number(getComputedStyle(el).getPropertyValue('--line-progress')),
+      Number(getComputedStyle(el).getPropertyValue('--process-print')),
     );
     expect(ruleB).toBeGreaterThan(ruleA);
     expect(
       await card
         .locator('.venue-large-number')
         .evaluate((el) => getComputedStyle(el, '::after').transform),
-    ).toBe('matrix(1, 0, 0, 1, 0, 0)');
+    ).toBe('none');
     await page.screenshot({ path: `../qa/v4-process-${width}.png` });
     await scroll(page, '.venue-statement', 0.55);
     const lines = await page.locator('.invitation-line > span').evaluateAll((nodes) =>
@@ -87,21 +87,19 @@ for (const width of [390, 1440]) {
         return { x: m.m41, y: m.m42, b: m.m12, c: m.m21 };
       }),
     );
-    expect(lines[0].x).toBeLessThan(0);
-    expect(lines[1].x).toBeGreaterThan(0);
+    expect(lines[0].x).toBe(0);
+    expect(lines[1].x).toBe(0);
     expect(lines.every((p) => p.y === 0 && p.b === 0 && p.c === 0)).toBe(true);
     await page.screenshot({ path: `../qa/v4-invitation-middle-${width}.png` });
     const frame = page.locator('.venue-journal-frame').first();
     await scroll(page, '.venue-journal-grid > button', 0.8);
     const clipA = await frame.evaluate((el) => getComputedStyle(el).clipPath);
     const imageA = await frame.locator('img').evaluate(pose);
-    expect(clipA).toMatch(/^inset\(0(?:px|%)? /);
+    expect(clipA).toMatch(/^path\(/);
     expect(imageA.x).toBeLessThan(0);
     expect(imageA.y).toBe(0);
-    await scroll(page, '.venue-journal-grid > button', 0.28);
-    expect(await frame.evaluate((el) => getComputedStyle(el).clipPath)).toMatch(
-      /^inset\(0(?:px|%)?\)/,
-    );
+    await scroll(page, '.venue-journal-grid > button', 0.1);
+    expect(await frame.evaluate((el) => getComputedStyle(el).clipPath)).toMatch(/^path\(/);
     await page.screenshot({ path: `../qa/v4-moodboard-${width}.png` });
     await scroll(page, '.venue-journal-grid > button', 0.8);
     expect(await frame.evaluate((el) => getComputedStyle(el).clipPath)).toBe(clipA);
@@ -141,8 +139,8 @@ test('workspace waves originate at the pressed point, vary, and survive interrup
   const first = await page.evaluate(() =>
     window.waveFrames.find((f) => f.pseudo === '::view-transition-new(handa-scene)'),
   );
-  const point = first.frames[0].clipPath.match(/at ([\d.]+)px ([\d.]+)px/);
-  expect(Number(point[1])).toBeCloseTo(box.x + 15, 0);
+  const point = first.frames[0].clipPath.match(/M([\d.]+),([\d.]+)/);
+  expect(Number(point[1])).toBeCloseTo(box.x + 15.5, 0);
   expect(Number(point[2])).toBeCloseTo(box.y + 12, 0);
   await page.screenshot({ path: '../qa/v4-bloom-middle.png' });
   const nav = page.getByRole('navigation', { name: 'Main navigation' });

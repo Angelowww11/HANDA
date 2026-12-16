@@ -79,16 +79,12 @@ test('15-year counter, drawn thread, color changes, and idle motion work togethe
         .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
     )
     .toBeLessThan(0.98);
-  const offset = await page
-    .locator('.thread-traveller')
-    .evaluate((el) => getComputedStyle(el).strokeDashoffset);
+  const offset = await page.locator('.heritage-pen').evaluate((el) => el.getAttribute('transform'));
   await section.evaluate((el) =>
     scrollTo({ top: scrollY + el.getBoundingClientRect().top + 450, behavior: 'instant' }),
   );
   await expect
-    .poll(() =>
-      page.locator('.thread-traveller').evaluate((el) => getComputedStyle(el).strokeDashoffset),
-    )
+    .poll(() => page.locator('.heritage-pen').evaluate((el) => el.getAttribute('transform')))
     .not.toBe(offset);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', '');
@@ -304,7 +300,7 @@ test('sign-in opens from the pressed navigation control with a stationary circul
     old: getComputedStyle(document.documentElement, '::view-transition-old(handa-scene)').opacity,
     text: getComputedStyle(document.querySelector('.venue-auth-panel')).transform,
   }));
-  expect(frame.mask).toMatch(/^ellipse\(/);
+  expect(frame.mask).toMatch(/^path\(/);
   expect(frame.ring).toMatch(/^path\(/);
   expect(frame.old).toBe('1');
   expect(frame.text).toBe('none');

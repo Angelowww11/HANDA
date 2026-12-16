@@ -1,0 +1,119 @@
+/* One shared rule replaces the twelve rules around the planning chapters. */
+.venue-site .venue-detail-columns {
+  position: relative;
+  gap: clamp(32px, 4vw, 70px) 48px;
+  padding-top: 44px;
+}
+.venue-site .venue-detail-columns::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: #7a866b;
+  opacity: 0.65;
+  transform: scaleX(var(--chapter-rule, 1));
+  transform-origin: left;
+}
+.venue-site .venue-detail-columns > div {
+  display: block;
+  padding-top: 0;
+  border: 0;
+}
+.venue-site .venue-detail-columns > div::before,
+.venue-site .venue-detail-columns .venue-large-number::after {
+  content: none;
+}
+.process-artwork {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  min-height: clamp(110px, 11vw, 170px);
+}
+.venue-site .venue-detail-columns .venue-large-number {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: visible;
+  font-size: clamp(88px, 9vw, 160px);
+  margin: 0;
+  padding: 0;
+}
+.venue-detail-columns .venue-large-number::before {
+  content: attr(data-number);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  -webkit-text-stroke: 0.65px #6b785d;
+  opacity: calc(1 - var(--process-print, 1));
+}
+.process-sketch {
+  width: clamp(64px, 6.4vw, 100px);
+  flex: 0 0 auto;
+  color: #65765a;
+  margin-inline-end: 8px;
+  overflow: visible;
+}
+.process-sketch-wash {
+  fill: #c8d0bd;
+  opacity: 0.34;
+}
+.process-sketch-leaf {
+  fill: #9c8b6b;
+}
+.venue-site .venue-detail-columns h3 {
+  margin-top: 22px;
+}
+.venue-site .thread-track {
+  stroke: #8b977d;
+  stroke-width: 1.8;
+  opacity: 0.7;
+}
+.venue-site .thread-draw {
+  stroke: #617451;
+  stroke-width: 2.1;
+}
+.heritage-pen {
+  pointer-events: none;
+}
+.process-number-ink,
+.venue-heading-char,
+.copy-print-word {
+  backface-visibility: hidden;
+}
+@media (max-width: 767px) {
+  .venue-site .venue-detail-columns {
+    gap: 38px;
+    padding-top: 30px;
+  }
+  .venue-site .venue-detail-columns > div {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    column-gap: 20px;
+  }
+  .process-artwork {
+    grid-row: 1 / span 2;
+    position: relative;
+    display: block;
+    min-height: 140px;
+  }
+  .venue-site .venue-detail-columns .venue-large-number {
+    font-size: 74px;
+  }
+  .process-sketch {
+    width: 54px;
+    margin: 4px 0 0 4px;
+  }
+  .venue-site .venue-detail-columns h3 {
+    grid-column: 2;
+    margin: 10px 0 12px;
+  }
+  .venue-site .venue-detail-columns p {
+    grid-column: 2;
+    align-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .venue-site .venue-detail-columns::before {
+    transform: none;
+  }
+}

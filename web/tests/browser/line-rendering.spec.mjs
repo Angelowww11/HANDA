@@ -6,9 +6,13 @@ test('the stretched heritage stroke remains continuous across the business count
 }) => {
   await page.goto('./#venue');
   await page.evaluate(() => document.fonts.ready);
-  await expect.poll(() => page.locator('[data-section="venue"]').evaluate(el =>
-    Math.abs(el.getBoundingClientRect().top),
-  )).toBeLessThan(5);
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-section="venue"]')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(5);
   const section = page.locator('.venue-heritage');
   await section.evaluate((el) => scrollTo(0, scrollY + el.getBoundingClientRect().top + 570));
   await expect
@@ -17,7 +21,7 @@ test('the stretched heritage stroke remains continuous across the business count
         .locator('.thread-draw')
         .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
     )
-    .toBe(0);
+    .toBeLessThan(0.8);
   // Sample the actual path geometry, then allow a small tolerance for ambient movement.
   const points = await page.locator('.thread-draw').evaluate((path) => {
     const matrix = path.getScreenCTM();

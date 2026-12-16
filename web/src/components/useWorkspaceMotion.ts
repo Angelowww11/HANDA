@@ -1,5 +1,6 @@
 import { useLayoutEffect, type RefObject } from 'react';
 import { useMotionPreference } from '../services/motionPreference';
+import { windowPath } from '../services/revealGeometry';
 import { motionEase } from '../services/motionTokens';
 import { gsap } from 'gsap';
 import { SplitText } from 'gsap/SplitText';
@@ -45,11 +46,26 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
           play(
             letter,
             [
-              { transform: 'translateY(115%) rotateX(-75deg)', opacity: 0 },
-              { transform: 'translateY(0) rotateX(0deg)', opacity: 1 },
+              {
+                color: 'transparent',
+                webkitTextStrokeWidth: '.6px',
+                webkitTextStrokeColor: getComputedStyle(heading).color,
+                clipPath: 'ellipse(0% 0% at 50% 70%)',
+              },
+              {
+                color: 'transparent',
+                webkitTextStrokeWidth: '.6px',
+                clipPath: 'ellipse(110% 110% at 50% 50%)',
+                offset: 0.45,
+              },
+              {
+                color: getComputedStyle(heading).color,
+                webkitTextStrokeWidth: '0px',
+                clipPath: 'ellipse(110% 110% at 50% 50%)',
+              },
             ],
             {
-              duration: 870,
+              duration: 1400,
               delay: Math.sin((progress * Math.PI) / 2) * 230,
               easing: motionEase.out,
             },
@@ -96,22 +112,16 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
             return;
           }
           const lead = element.classList.contains('hero-photo');
+          const box = element.getBoundingClientRect();
+          const mask = (p: number) => `path('${windowPath(box.width, box.height, p)}')`;
           const animation = play(
             element,
             [
-              // A large photograph opens like a contact print, while small
-              // thumbnails keep the lighter directional reveal.
-              {
-                opacity: 1,
-                clipPath: lead ? 'inset(0% 100% 0% 0% round 0 12% 12% 0)' : 'inset(0 100% 0 0)',
-              },
-              { opacity: 1, clipPath: 'inset(0)' },
+              { opacity: 1, clipPath: mask(0) },
+              { opacity: 1, clipPath: mask(0.55), offset: 0.56 },
+              { opacity: 1, clipPath: mask(1) },
             ],
-            {
-              duration: lead ? 1080 : 560,
-              easing: motionEase.out,
-              fill: 'both',
-            },
+            { duration: lead ? 1450 : 850, easing: motionEase.drawer, fill: 'both' },
           );
           const image = element.querySelector('img');
           if (image && lead)

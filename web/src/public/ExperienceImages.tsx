@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { EventPhoto } from '../components/EventPhoto';
+import { drapePath } from '../services/revealGeometry';
 import { motionEase } from '../services/motionTokens';
 
 /** Fixed photograph layers keep the current blend intact when the customer changes direction. */
@@ -53,12 +54,25 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
         if (frame && index === active) {
           // Start from the interrupted aperture when this image is already in
           // the composite. A newly exposed image opens from left to right.
-          const from = opacity > 0.08 ? getComputedStyle(frame).clipPath : 'inset(0% 100% 0% 0%)';
-          const reveal = frame.animate([{ clipPath: from }, { clipPath: 'inset(0% 0% 0% 0%)' }], {
-            duration: 1350,
-            easing: motionEase.drawer,
-            fill: 'forwards',
-          });
+          const box = frame.getBoundingClientRect();
+          const mask = (p: number) => `path('${drapePath(box.width, box.height, p)}')`;
+          const current = getComputedStyle(frame).clipPath;
+          const from =
+            opacity > 0.08 && current.startsWith('path(')
+              ? current
+              : opacity > 0.08
+                ? mask(1)
+                : mask(0);
+          const reveal = frame.animate(
+            opacity > 0.08
+              ? [{ clipPath: from }, { clipPath: mask(1) }]
+              : [{ clipPath: from }, { clipPath: mask(0.54), offset: 0.58 }, { clipPath: mask(1) }],
+            {
+              duration: 1550,
+              easing: motionEase.drawer,
+              fill: 'forwards',
+            },
+          );
           animations.push({ layer: frame, animation: reveal, property: 'clipPath' });
           void reveal.finished.then(
             () => {

@@ -114,18 +114,20 @@ test('six process chapters and contact rules replay without moving the form', as
     '05',
     '06',
   ]);
-  await first.scrollIntoViewIfNeeded();
-  await expect
-    .poll(() => first.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42))
-    .toBe(0);
+  const chapter = page.locator('.venue-detail-columns > div').first();
+  const print = () =>
+    chapter.evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--process-print')));
+  await chapter.evaluate((el) =>
+    scrollTo({ top: scrollY + el.getBoundingClientRect().top - 80, behavior: 'instant' }),
+  );
+  await expect.poll(print).toBeGreaterThan(0.99);
+  expect(await first.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)).toBe(0);
   await page.locator('.venue-manifesto').scrollIntoViewIfNeeded();
-  await expect
-    .poll(() => first.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42))
-    .toBeGreaterThan(50);
-  await first.scrollIntoViewIfNeeded();
-  await expect
-    .poll(() => first.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42))
-    .toBe(0);
+  await expect.poll(print).toBeLessThan(0.01);
+  await chapter.evaluate((el) =>
+    scrollTo({ top: scrollY + el.getBoundingClientRect().top - 80, behavior: 'instant' }),
+  );
+  await expect.poll(print).toBeGreaterThan(0.99);
   await page.screenshot({ path: '../qa/scene-six-chapters.png' });
   const name = page.locator('.venue-enquiry input[name="name"]');
   await name.scrollIntoViewIfNeeded();

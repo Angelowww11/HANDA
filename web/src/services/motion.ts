@@ -162,6 +162,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     animations.forEach((animation) => animation.cancel());
     shockwave?.ink.remove();
     shockwave?.scene.remove();
+    shockwave?.art.remove();
     delete before.dataset.motionPhase;
     if (after) delete after.dataset.motionPhase;
     originals.forEach((value, element) => {
@@ -200,7 +201,11 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   ) => {
     const animation = element.animate(frames, {
       duration,
-      easing: pseudoElement ? 'cubic-bezier(.4,0,.2,1)' : motionEase.out,
+      easing: root.dataset.waveVariant
+        ? 'linear'
+        : pseudoElement
+          ? 'cubic-bezier(.4,0,.2,1)'
+          : motionEase.out,
       fill: 'both',
       ...(pseudoElement ? { pseudoElement } : {}),
     });
@@ -248,7 +253,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
           shockwave = createShockwave(bounds, pressedPoint, effect, kind !== 'page');
           root.dataset.waveVariant = shockwave.variant;
           root.style.viewTransitionName = originals.get(root)?.name ?? '';
-          document.body.append(shockwave.scene, shockwave.ink);
+          document.body.append(shockwave.scene, shockwave.ink, shockwave.art);
         }
         // Capture the new exposure after its primary photograph decodes. The
         // previous scene remains visible during this bounded preparation.
@@ -274,6 +279,12 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
         animate(root, shockwave.cover, shockwave.duration, '::view-transition-old(handa-scene)');
         animate(root, shockwave.frames, shockwave.duration, '::view-transition-new(handa-scene)');
         animate(root, shockwave.rings, shockwave.duration, '::view-transition-new(handa-wave)');
+        animate(
+          root,
+          shockwave.artFrames,
+          shockwave.duration,
+          '::view-transition-new(handa-wave-art)',
+        );
         void snapshot.finished.then(finish, finish);
         return;
       }

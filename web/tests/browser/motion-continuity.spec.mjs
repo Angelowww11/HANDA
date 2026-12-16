@@ -124,7 +124,7 @@ test('the introduction keeps text beside the photograph and draws its line gradu
   const middle = await line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset));
   await page.locator('.venue-heritage').evaluate((el) =>
     scrollTo({
-      top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.4,
+      top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.1,
       behavior: 'instant',
     }),
   );
@@ -137,25 +137,21 @@ test('the introduction keeps text beside the photograph and draws its line gradu
     0.3,
   );
   // Reversing the scroll reverses the existing path instead of replaying a timer.
-  await page
-    .locator('.venue-heritage')
-    .evaluate((el) =>
-      scrollTo({
-        top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.9,
-        behavior: 'instant',
-      }),
-    );
+  await page.locator('.venue-heritage').evaluate((el) =>
+    scrollTo({
+      top: scrollY + el.getBoundingClientRect().top - innerHeight * 0.9,
+      behavior: 'instant',
+    }),
+  );
   await expect
     .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
     .toBeGreaterThan(0.98);
-  await page
-    .locator('.venue-heritage')
-    .evaluate((el) =>
-      scrollTo({
-        top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.4,
-        behavior: 'instant',
-      }),
-    );
+  await page.locator('.venue-heritage').evaluate((el) =>
+    scrollTo({
+      top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.1,
+      behavior: 'instant',
+    }),
+  );
   await expect
     .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
     .toBeLessThan(0.01);

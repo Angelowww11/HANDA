@@ -98,7 +98,7 @@ test('featured occasions keep a visible photographic exposure during the camera 
     };
   });
   expect(frame.opacity).toBe(1);
-  expect(frame.mask).toMatch(/^circle\(/);
+  expect(frame.mask).toMatch(/^path\(/);
   expect(frame.mask).not.toBe('inset(0%)');
   expect(frame.photograph).toBe('none');
   expect(frame.copy).toBe('none');
@@ -141,7 +141,7 @@ test('event creation opens through a circular exposure with stationary form text
     form: getComputedStyle(document.querySelector('.wizard-fields')).transform,
     main: getComputedStyle(document.querySelector('main')).transform,
   }));
-  expect(frame.mask).toMatch(/^circle\(/);
+  expect(frame.mask).toMatch(/^path\(/);
   await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'bloom');
   expect(frame.form).toBe('none');
   expect(frame.main).toBe('none');

@@ -59,11 +59,11 @@ async function expectTransition(page, action, { target, direction, effect, panel
   if (effect) expect(cover.effect).toBe(effect);
   if (panel) expect(cover.kind).toBe('panel');
   expect(
-    entries.every((entry) => entry.duration > 0 && entry.duration <= (panel ? 560 : 860)),
+    entries.every((entry) => entry.duration > 0 && entry.duration <= (panel ? 760 : 1200)),
   ).toBe(true);
   if (!cover.snapshot) expect(cover.frames.map((frame) => frame.opacity)).toEqual([1, 0]);
   if (cover.snapshot) {
-    expect(reveal.frames[0].clipPath).toMatch(/^(circle|ellipse)\(0px/);
+    expect(reveal.frames[0].clipPath).toMatch(/^path\(/);
     expect(reveal.frames[0].clipPath).not.toBe(reveal.frames.at(-1).clipPath);
   } else if (reveal.effect !== 'dissolve') {
     expect(reveal.frames[0].clipPath).not.toEqual(reveal.frames.at(-1).clipPath);

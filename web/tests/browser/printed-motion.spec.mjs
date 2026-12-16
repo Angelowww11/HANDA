@@ -1,16 +1,14 @@
 import { test, expect } from '@playwright/test';
 const position = async (page, selector, fraction) => {
-  await page
-    .locator(selector)
-    .evaluate(
-      (el, f) =>
-        scrollTo({
-          top: scrollY + el.getBoundingClientRect().top - innerHeight * f,
-          behavior: 'instant',
-        }),
-      fraction,
-    );
-  await page.waitForTimeout(900);
+  await page.locator(selector).evaluate(
+    (el, f) =>
+      scrollTo({
+        top: scrollY + el.getBoundingClientRect().top - innerHeight * f,
+        behavior: 'instant',
+      }),
+    fraction,
+  );
+  await page.waitForTimeout(1550);
 };
 const pose = (node) => {
   const style = getComputedStyle(node),
@@ -62,10 +60,10 @@ for (const width of [390, 1440]) {
       expect(mid.x * sign).toBeLessThan(start.x * sign);
       expect(mid.y).toBe(0);
       expect(mid.skew).toBe(0);
-      expect(mid.clip).toMatch(/^inset\(0/);
+      expect(mid.clip).toMatch(/^path\(/);
       await page.waitForTimeout(450);
       expect((await frame.evaluate(pose)).x).toBeCloseTo(mid.x, 0);
-      await position(page, selector, 0.25);
+      await position(page, selector, 0.12);
       expect((await frame.evaluate(pose)).x).toBeCloseTo(0, 0);
       await position(page, selector, 0.64);
       expect((await frame.evaluate(pose)).x).toBeCloseTo(mid.x, 0);
@@ -81,7 +79,7 @@ for (const width of [390, 1440]) {
       const copy = await page.locator(selector).evaluate(pose);
       expect(copy.x * sign).toBeGreaterThan(1);
       expect(copy.y).toBe(0);
-      await position(page, selector, 0.4);
+      await position(page, selector, 0.2);
       expect((await page.locator(selector).evaluate(pose)).x).toBeCloseTo(0, 0);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

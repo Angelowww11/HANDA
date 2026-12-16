@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { SplitText } from 'gsap/SplitText';
 import './editorial-scenes.css';
+import { slowScrub } from './slowScrub';
 
 /** Called inside the website's GSAP context. Every reveal reverses outside its scene. */
 export function setupEditorialMotion(host: HTMLElement) {
@@ -17,74 +18,120 @@ export function setupEditorialMotion(host: HTMLElement) {
 
   const history = host.querySelector('.venue-business-history');
   if (history)
-    gsap.fromTo(
-      history,
-      { '--history-rule': 0 },
-      {
-        '--history-rule': 1,
-        ease: 'none',
-        scrollTrigger: { trigger: history, start: 'top 96%', end: 'top 38%', scrub: 0.55 },
-      },
+    slowScrub(
+      gsap.fromTo(
+        history,
+        { '--history-rule': 0 },
+        {
+          '--history-rule': 1,
+          ease: 'none',
+          scrollTrigger: { trigger: history, start: 'top 96%', end: 'top 14%', scrub: 1.6 },
+        },
+      ),
     );
 
-  query('.venue-detail-columns > div').forEach((card, i) => {
-    const timeline = gsap.timeline({
-      defaults: { ease: 'power3.out' },
-      scrollTrigger: { trigger: card, start: 'top 91%', end: 'top 34%', scrub: 0.55 },
-    });
-    const offset = [0, 0.09, 0.145][i % 3];
-    timeline
+  const chapters = host.querySelector('.venue-detail-columns');
+  if (chapters)
+    slowScrub(
+      gsap.fromTo(
+        chapters,
+        { '--chapter-rule': 0 },
+        {
+          '--chapter-rule': 1,
+          ease: 'none',
+          scrollTrigger: { trigger: chapters, start: 'top 94%', end: 'center 28%', scrub: 1.8 },
+        },
+      ),
+    );
+  query('.venue-detail-columns > div').forEach((card) => {
+    const drawing = gsap
+      .timeline({ scrollTrigger: { trigger: card, start: 'top 91%', end: 'top 15%', scrub: 1.5 } })
       .fromTo(
         card,
-        { '--line-progress': 0, '--number-rule': 0 },
-        { '--line-progress': 1, '--number-rule': 1, duration: 0.7 },
+        { '--process-print': 0 },
+        { '--process-print': 1, duration: 2.6, ease: 'sine.inOut' },
         0,
       )
       .fromTo(
         card.querySelector('.process-number-ink'),
-        { yPercent: 112 },
+        { yPercent: 0, clipPath: 'ellipse(0% 0% at 50% 75%)' },
         {
           yPercent: 0,
-          duration: 1.5,
-          ease: 'expo.out',
+          clipPath: 'ellipse(110% 100% at 50% 50%)',
+          duration: 2.3,
+          ease: 'sine.inOut',
         },
-        0.18 + offset,
+        0.2,
       )
       .fromTo(
-        card.querySelector('.process-title-ink'),
-        { yPercent: 108 },
+        card.querySelectorAll('.process-sketch path:not(.process-sketch-leaf)'),
+        { strokeDasharray: 1, strokeDashoffset: 1 },
         {
-          yPercent: 0,
-          duration: 0.85,
+          strokeDashoffset: 0,
+          autoRound: false,
+          duration: 2.2,
+          ease: 'sine.inOut',
+          stagger: { amount: 0.32, ease: 'sine.out' },
         },
-        0.12 + offset,
+        0.1,
       )
       .fromTo(
-        card.querySelector('p'),
-        { opacity: 0.35 },
-        {
-          opacity: 1,
-          duration: 0.9,
-        },
-        offset,
+        card.querySelector('.process-sketch-wash'),
+        { scale: 0.35, opacity: 0, svgOrigin: '40 40' },
+        { scale: 1, opacity: 0.34, duration: 2.4, ease: 'sine.inOut' },
+        0,
+      )
+      .fromTo(
+        card.querySelector('.process-sketch-leaf'),
+        { scale: 0, svgOrigin: '56 18' },
+        { scale: 1, duration: 1.2, ease: 'power2.out' },
+        1.2,
       );
+    slowScrub(drawing);
   });
 
   const statement = host.querySelector('.venue-statement');
   if (statement) {
     query('.invitation-line > span').forEach((line, i) => {
-      gsap.fromTo(
-        line,
-        {
-          xPercent: i === 1 ? 7 : -7,
-          clipPath: i === 1 ? 'inset(-12% 0% -12% 100%)' : 'inset(-12% 100% -12% 0%)',
-        },
-        {
-          xPercent: 0,
-          clipPath: 'inset(-12% 0% -12% 0%)',
-          ease: 'none',
-          scrollTrigger: { trigger: statement, start: 'top 82%', end: 'top 12%', scrub: 0.65 },
-        },
+      splits.push(
+        SplitText.create(line, {
+          type: 'words,chars',
+          charsClass: 'invitation-print-char',
+          aria: 'none',
+          onSplit(self) {
+            return gsap
+              .timeline({
+                scrollTrigger: { trigger: statement, start: 'top 82%', end: 'top 4%', scrub: 1.25 },
+              })
+              .fromTo(
+                self.chars,
+                {
+                  color: 'transparent',
+                  webkitTextStrokeWidth: '.65px',
+                  webkitTextStrokeColor: '#f4f0e8',
+                  clipPath: 'ellipse(0% 0% at 50% 70%)',
+                },
+                {
+                  clipPath: 'ellipse(115% 115% at 50% 50%)',
+                  duration: 1.4,
+                  ease: 'sine.inOut',
+                  stagger: { amount: 0.3, from: i === 1 ? 'end' : 'start' },
+                },
+                0,
+              )
+              .to(
+                self.chars,
+                {
+                  color: '#f4f0e8',
+                  webkitTextStrokeWidth: '0px',
+                  duration: 1.4,
+                  ease: 'sine.inOut',
+                  stagger: { amount: 0.3, from: i === 1 ? 'end' : 'start' },
+                },
+                0.55,
+              );
+          },
+        }),
       );
     });
   }
@@ -92,13 +139,18 @@ export function setupEditorialMotion(host: HTMLElement) {
   query('.venue-faq details').forEach((row, i) => {
     gsap
       .timeline({ defaults: { ease: 'power3.out' }, scrollTrigger: replay(row, 'top 94%') })
-      .fromTo(row, { '--question-rule': 0 }, { '--question-rule': 1, duration: 1 }, 0)
+      .fromTo(
+        row,
+        { '--question-rule': 0 },
+        { '--question-rule': 1, duration: 2.4, ease: 'sine.inOut' },
+        0,
+      )
       .fromTo(
         row.querySelector('summary'),
-        { clipPath: 'inset(0 100% 0 0)' },
+        { clipPath: 'ellipse(0% 0% at 0% 50%)' },
         {
-          clipPath: 'inset(0 0% 0 0)',
-          duration: 0.85,
+          clipPath: 'ellipse(150% 110% at 0% 50%)',
+          duration: 1.8,
         },
         [0, 0.06, 0.1, 0.13][i] ?? 0,
       );
@@ -112,16 +164,16 @@ export function setupEditorialMotion(host: HTMLElement) {
       {
         '--contact-rule': 1,
         ease: 'none',
-        scrollTrigger: { trigger: contactHead, start: 'top 95%', end: 'top 35%', scrub: 0.65 },
+        scrollTrigger: { trigger: contactHead, start: 'top 95%', end: 'top 10%', scrub: 1.7 },
       },
     );
 
   query('.venue-contact-intro, .venue-contact dl > div').forEach((part) => {
     gsap.fromTo(
       part,
-      { clipPath: 'inset(0 0 100% 0)' },
+      { clipPath: 'ellipse(0% 0% at 8% 50%)' },
       {
-        clipPath: 'inset(0 0 0% 0)',
+        clipPath: 'ellipse(160% 120% at 8% 50%)',
         duration: 1.85,
         ease: 'power3.out',
         scrollTrigger: replay(part),
@@ -135,8 +187,8 @@ export function setupEditorialMotion(host: HTMLElement) {
       { '--field-rule': 0 },
       {
         '--field-rule': 1,
-        duration: 1.8,
-        ease: 'power2.inOut',
+        duration: 2.6,
+        ease: 'sine.inOut',
         scrollTrigger: replay(label, 'top 96%'),
       },
     );
@@ -146,11 +198,12 @@ export function setupEditorialMotion(host: HTMLElement) {
   if (footer) {
     gsap.fromTo(
       footer.querySelectorAll('.signature-slot > i, .signature-slot > b'),
-      { yPercent: 115, opacity: 0 },
+      { yPercent: 0, clipPath: 'ellipse(0% 0% at 50% 70%)', opacity: 1 },
       {
         yPercent: 0,
+        clipPath: 'ellipse(110% 110% at 50% 50%)',
         opacity: 1,
-        duration: 2.4,
+        duration: 2.8,
         ease: 'power4.out',
         stagger: (index) => (1 - (1 - Math.floor(index / 2) / 8) ** 2) * 0.7,
         scrollTrigger: replay(footer.querySelector('.venue-signature')!, 'top 96%'),
@@ -161,8 +214,8 @@ export function setupEditorialMotion(host: HTMLElement) {
       { '--footer-rule': 0 },
       {
         '--footer-rule': 1,
-        duration: 1.5,
-        ease: 'power3.inOut',
+        duration: 2.8,
+        ease: 'sine.inOut',
         scrollTrigger: replay(footer, 'top 95%'),
       },
     );

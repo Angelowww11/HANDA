@@ -62,13 +62,13 @@ test('the celebration thread follows scroll and stops outside the scene and unde
     window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 80, behavior: 'instant' }),
   );
   await expect(heritage).toHaveAttribute('data-in-view', '');
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(2500);
   const first = await path.getAttribute('d');
   await page.evaluate(() => scrollBy({ top: 180, behavior: 'instant' }));
   await expect.poll(() => path.getAttribute('d')).not.toBe(first);
   expect(
     await page
-      .locator('.celebration-thread path')
+      .locator('.celebration-thread > path')
       .evaluateAll((paths) => new Set(paths.map((el) => el.getAttribute('d'))).size),
   ).toBe(1);
   await page.evaluate(() => {
@@ -77,7 +77,7 @@ test('the celebration thread follows scroll and stops outside the scene and unde
   await expect(heritage).not.toHaveAttribute('data-in-view', '');
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   // The scroll scrub settles after the section leaves, then remains idle.
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(2500);
   const outside = await path.getAttribute('d');
   await page.waitForTimeout(350);
   expect(await path.getAttribute('d')).toBe(outside);

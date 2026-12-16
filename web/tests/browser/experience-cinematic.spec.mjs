@@ -54,7 +54,7 @@ for (const width of [390, 1440]) {
       return values;
     });
     expect(new Set(masks).size).toBe(3);
-    expect(masks.every((mask) => mask.startsWith('inset(0% '))).toBe(true);
+    expect(masks.every((mask) => mask.startsWith('path('))).toBe(true);
     await page.screenshot({ path: `../qa/experience-v3-middle-${width}.png` });
     await page
       .locator('.venue-experience')
