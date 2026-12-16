@@ -80,6 +80,27 @@ test('the full heritage drawing takes a visible catch-up and retains a continuou
 }) => {
   await ready(page);
   const line = page.locator('.thread-draw');
+  const heritage = page.locator('.venue-heritage');
+  // Complete one visit and return before measuring replay. Startup geometry
+  // refreshes can finish an immediate test jump while the document settles.
+  await heritage.evaluate((el) =>
+    scrollTo({
+      top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.1,
+      behavior: 'instant',
+    }),
+  );
+  await expect
+    .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
+    .toBeLessThan(0.01);
+  await heritage.evaluate((el) =>
+    scrollTo({
+      top: scrollY + el.getBoundingClientRect().top - innerHeight * 1.15,
+      behavior: 'instant',
+    }),
+  );
+  await expect
+    .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
+    .toBeGreaterThan(0.99);
   await page
     .locator('.venue-heritage')
     .evaluate((el) =>
