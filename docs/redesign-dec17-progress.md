@@ -268,3 +268,6 @@ Three cold normal-motion runs have a median LCP of 2.428 seconds, against 2.736 
 The new range is 2.284–2.560 seconds. The reduced-motion run is 2.476 seconds. All four new runs report zero layout shift.
 Measured resource bodies fall from 793,441 to 522,668 bytes. These are browser emulation measurements, not measurements from a physical phone.
 The final published deployment still requires the same measurement and functional checks.
+
+Firefox repair: Ctrl-wheel inside the item editor no longer zooms the browser. Ordinary menu scrolling remains available.
+Nine production-browser scroll checks pass across Chrome, Firefox, and WebKit. The production build passes.

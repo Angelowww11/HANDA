@@ -6,7 +6,9 @@ export function lockEditorScroll(panel: HTMLElement) {
   root.style.overflow = 'hidden';
   body.style.overflow = 'hidden';
   const stop = (event: Event) => {
-    if (panel.contains(event.target as Node)) return;
+    const zoom = event instanceof WheelEvent && (event.ctrlKey || event.metaKey);
+    const pinch = event.type === 'touchmove' && (event as TouchEvent).touches.length > 1;
+    if (panel.contains(event.target as Node) && !zoom && !pinch) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   };
