@@ -257,7 +257,7 @@ body[data-site-mode='signin'] {
   font-size: 16px;
 }
 .venue-site .venue-hero-veil {
-  background: #151b1559;
+  background: linear-gradient(180deg, #151b1529 8%, #151b15b8 30%, #151b15c2 100%);
   pointer-events: none;
 }
 .venue-hero-light {

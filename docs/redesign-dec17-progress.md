@@ -304,3 +304,8 @@ Accessibility repair: the public skip link now has a real focusable target and m
 Decorative words no longer use prohibited generic-element labels. The animated YOUR and WAY words retain complete screen reader text.
 Sixteen public and route browser checks pass after this repair. The production build passes.
 The public axe check reports zero violations and 49 passes. Photo and animated-text contrast still requires manual review.
+
+Contrast repair: the hero keeps a brighter arch above a stronger ink veil behind its text.
+The earlier 390px capture includes a 2.94:1 background sample beside the small hero caption. The repaired sample measures 7.64:1.
+Six samples beside the hero copy now measure 7.64:1 to 11.24:1. These samples supplement the manual photo review.
+Seven public browser checks and the production build pass after this repair.
