@@ -1,0 +1,358 @@
+Handa Alberto's redesign prompt
+Dec 17, 2026 · @Angeo
+1. Role, project and current site
+Copy this whole doc into your AI coding tool, with access to your project code and screenshots.
+You are a senior creative developer and product designer. Evolve the website of Alberto's Banquet Hall (https://handa-albertos.vercel.app/), a venue for weddings, debuts and celebrations with an event planner called HANDA. It must feel like one calm, warm, premium experience, from first load to submitted event brief.
+Before writing code
+1.  Read the whole repository. Report the framework, routes, state, backend, and the files that drive the loader, curtain transition and venue maker.
+2.  Run the site and record the current behaviour at 1440 px, 768 px and 390 px.
+3.  Keep the existing framework, content, data and working features. Do not rewrite from scratch.
+4.  Show a short plan, then build in the order in section 11.
+What is wrong now
+• The curtain page transition looks bad and does not run smoothly. Remove it completely.
+• The transition into the venue maker is weak. Replace it.
+• The six-step section has no animation.
+• The large numerals use old-style figures, so 03 and 05 drop into the labels below. Use font-variant-numeric: lining-nums and keep at least 24 px of clear space.
+Keep: the loading animation (refine it only), the sage and ink palette, the serif and sans pairing, the generous space, and the existing character graphic.
+2. Design system and motion language
+The single idea is "Setting the table": the site prepares a celebration in front of the visitor. Lines are drawn, things are placed, light warms up. Nothing sweeps, spins or bounces for show.
+Visual tokens (match the real values in the code first)
+Token
+Value
+Use
+Sage
+#DCE2D9
+Main background
+Ink
+#232520
+Text, dark sections
+Ivory
+#F4F1E8
+Cards, editor panels
+Olive line
+#9AA57E
+Hairlines, drawings
+Candle
+#C9A46A
+Selection and focus, used sparingly
+Type: keep the current fonts. Headings are large serif. Labels are small sans capitals with wide tracking. Body text is at least 16 px with contrast of 4.5:1 or better.
+Motion tokens (define once, use everywhere)
+Name
+Duration
+Easing
+Use
+Touch
+180 ms
+power2.out
+Hover, press, toggles
+Place
+500 ms
+power3.out
+Cards, tables, chairs arriving
+Reveal
+900 ms
+expo.out
+Headings, images, lines
+Travel
+1000 ms
+cubic-bezier(0.76, 0, 0.24, 1)
+Page and mode changes
+Four verbs only
+1.  Draw: hairlines and floor-plan outlines trace themselves.
+2.  Rise: text lines lift out of a mask, 80 ms apart.
+3.  Settle: objects arrive from 16 px above, scale 1.03 to 1, with a soft shadow.
+4.  Carry: an element the visitor chose travels into the next view.
+Rules: animate only transform, opacity, clip-path and SVG stroke. One main movement at a time. Exits take 60% of the entrance time. Scroll reveals play once. Never block clicks for longer than 1 second.
+3. Loader and page transitions that replace the curtain
+Loader (refine the existing one)
+1.  Keep its artwork and character. Add one thin olive circle, a plate seen from above, that draws as real assets load.
+2.  Eight small chair marks settle around it, one for each eighth of progress.
+3.  At 100%, the circle expands and becomes the arched frame of the hero photo. The logo glides to its header position with GSAP Flip.
+4.  Minimum 800 ms, maximum 2.5 s. Show it once per session; later visits go straight to the hero.
+5.  If assets fail, reveal the page anyway after 4 s.
+Page transition: "Carry the frame"
+Delete the curtain component, its CSS and its timers.
+Time
+What happens
+0–200 ms
+The clicked image or card lifts slightly. Other content fades to 0 and moves up 12 px.
+150–850 ms
+The clicked image travels and grows into the next page's hero (shared element).
+500–1000 ms
+The new heading rises line by line. Hairlines draw. Body content settles.
+• Text link with no image: crossfade with a 24 px upward move, 500 ms total. No full-screen cover.
+• Back button: play the carry in reverse and restore the scroll position.
+• Use the View Transitions API where supported, with GSAP Flip or a plain crossfade as fallback.
+• Preload the next route and hero image on hover or touch start. Never show a blank frame.
+• The header stays fixed and does not re-animate.
+4. Main website, section by section
+Apply each pattern to the matching section. If a section does not exist, ask before adding it. Use real photos and copy only; never invent reviews, prices or capacities.
+Header
+• Transparent over the hero. After 80 px of scroll, it becomes solid sage with a drawn hairline.
+• Hides on scroll down, returns on scroll up. Link underlines draw from left on hover.
+• Mobile menu: panel slides down 100% in 500 ms; links rise 60 ms apart.
+Hero
+• Full-height hall photo in an arched frame. On load it eases from scale 1.08 to 1.
+• Headline rises by line. Buttons settle last.
+• On scroll, the arch widens to full bleed and the photo moves at 90% of scroll speed.
+• A slow warm light drifts across the photo (CSS gradient, 12 s), pausing off screen.
+Occasions (weddings, debuts, celebrations)
+• Three tall image cards. Desktop hover: image scales to 1.04, the other two dim to 70%, a short line of detail rises.
+• Scroll entrance: cards unmask from the bottom, 120 ms apart.
+• Clicking a card carries its photo to the next page and preselects that occasion in HANDA.
+Six steps ("A little more possibility")
+• The top divider draws left to right as the section enters.
+• Desktop: pin the section for about 150% of the screen height. A thin olive path links 01 to 06 and draws with scroll.
+• As the path reaches a step, its numeral fills from 20% to 100% ink, the label's tracking tightens slightly, and the text rises.
+• Beside each numeral, draw a small line icon: calendar, colour swatches, floor plan, photo, envelope, check mark.
+• Hover or keyboard focus warms the step to ivory and shows a "Start here" link that opens that planner step.
+• Mobile: no pinning. Use one column with a vertical path on the left.
+Gallery or venue spaces
+• Horizontal drag strip with inertia and a "01 / 06" counter. Images open by carrying into a lightbox. Arrow keys and swipe work.
+Closing call to action
+• Dark ink section. A top-view table sets itself (plate, cutlery, glass) as it enters. Button: "Plan your celebration".
+Footer
+• Simple rise. A hairline draws. No marquee.
+5. Venue maker transition and editor
+Entry transition: "From the room to the plan"
+Time
+What happens
+0–250 ms
+Page text fades. The hall photo stays.
+200–700 ms
+The photo tilts gently (rotateX up to 35°) and fades into ivory, as if the camera rises above the room.
+500–1100 ms
+Walls, doors and stage draw as SVG lines in top view.
+900–1400 ms
+Saved tables settle in from the centre outward, 30 ms apart, capped at 500 ms total.
+1100–1500 ms
+Toolbar slides from the left, inspector from the right.
+On repeat visits, or if the visitor clicks during it, jump to the finished editor in 300 ms. Exit reverses it in 700 ms.
+Between planner steps: a six-part progress line draws forward. The old panel moves 24 px left and fades; the new one enters from the right. The floor plan stays mounted. Theme colours cross-fade onto linens and chairs in 400 ms.
+Layout
+Top bar: step progress, undo, redo, save status, Review. Left: add tables (round, rectangle, head table), stage, dance floor, buffet, entrance. Centre: canvas. Right: properties of the selection. Mobile: toolbar and properties become bottom sheets.
+Required editor behaviour
+Right-click and scrolling
+• Right-click opens a custom menu: Edit, Duplicate, Change chairs, Set table number, Rotate, Lock, Delete.
+• While the menu is open, neither the page nor the canvas scrolls or zooms. Close it with Escape or an outside click, then restore scrolling.
+• Over the canvas, the wheel pans and Ctrl or Cmd + wheel zooms; the page behind never moves. Set overscroll-behavior: contain.
+• Side panels scroll on their own. Long-press opens the same menu on touch.
+Editable chairs
+• Each table has a chair stepper and a number field. Defaults: round 8, rectangle 6. Range 0 to a limit per table size, kept in one config file.
+• Chairs reposition evenly with a 300 ms settle. Removed chairs fade out.
+• Show total seats against guest count, with a gentle warning when short.
+Table numbers
+• New tables get the lowest unused number. The number sits at the table centre and stays upright when rotated.
+• Editable by double-click or the panel. Reject duplicates with a short message and offer to swap.
+• Offer "Renumber left to right". Numbers appear in the review and the export.
+Core tools
+• Drag with grid snap (toggle), alignment guides, rotate handle, multi-select, duplicate, delete, undo and redo (50 steps).
+• Keyboard: arrows nudge 1 px, Shift + arrows 10 px, Ctrl or Cmd + Z undoes.
+• Warn when items overlap or block the entrance.
+• Autosave 1 s after the last change: "Saving", "Saved" or "Offline, kept on this device".
+• Review step: the plan shrinks into a summary card (carry) with seats, tables by number, theme and contact. Submit draws a check mark, then shows a reference number.
+6. Full-stack architecture
+Keep what the project already uses. Use these only where something is missing.
+Layer
+Choice
+Job
+Language
+TypeScript (strict)
+All front-end and server code
+Front end
+Existing framework, or React + Vite
+Pages and planner
+Styling
+Existing CSS, or Tailwind with the tokens above
+Design system
+Animation
+GSAP with ScrollTrigger, SplitText, Flip, DrawSVG
+One animation library
+Smooth scroll
+Lenis, main site only
+Off inside the editor and on touch
+Editor
+SVG + a Zustand store
+Floor plan and undo history
+Server
+Vercel Functions (Node.js)
+Submit, validate, notify
+Data and login
+Firebase Firestore and Auth
+Briefs, layouts, staff access
+Validation
+Zod
+Same schema on client and server
+Tests
+Vitest and Playwright
+Logic and user flows
+Do not add Three.js, Barba.js, Lottie or a second animation library.
+Data model
+• EventBrief: id, occasion, date, guestCount, package?, theme, colours, venueUse, inspiration links, contact, status, createdAt.
+• Layout: briefId, version, items.
+• Item: id, type, x, y, rotation, width, height, tableNumber?, chairCount?, locked.
+Server rules
+• Validate every field on the server. Rate-limit submissions and add a spam honeypot.
+• Visitors can create and edit only their own draft. Only signed-in staff can list briefs.
+• Keep secrets in environment variables. Store only the contact details needed, and say why on the form.
+• Staff page: list briefs, open a read-only floor plan, set status to New, Contacted or Confirmed.
+Code structure: motion/ (tokens and reusable reveals), transitions/, sections/, planner/ (canvas, tools, store), api/. Clean up every GSAP context and listener when a route unmounts.
+7. Five signature moments
+These are what make the site memorable. Build each one fully. Everything else stays quiet so they stand out.
+A. The hall dresses itself (home page)
+A pinned scene, 300% of the screen height, driven by scroll.
+Scroll
+Scene
+Words on screen
+0–20%
+Empty hall, soft daylight
+"An empty room"
+20–40%
+Tables settle in, centre outward
+"becomes a table"
+40–60%
+Linens, flowers and plates appear
+"becomes your style"
+60–80%
+Light turns to warm evening, candles glow
+"becomes the night"
+80–100%
+Camera eases in to the head table; button appears
+"Plan your celebration"
+Use layered photos shot from one fixed camera position, as transparent WebP layers. If those photos do not exist, build the same scene as a layered SVG illustration and tell me which photos to take. Scrolling back reverses it. A "Skip" link is always visible.
+B. Theme that repaints the world (planner step 02)
+Choosing a theme or colour spreads it from the clicked swatch in a soft circle (600 ms). Linens, chair ties, florals and accent lines change together. Text contrast stays readable for every theme.
+C. Daylight to candlelight (venue maker)
+A Day / Evening switch. Evening dims the room to deep ink over 900 ms. Each table gets a warm radial glow, lit 40 ms apart, and the dance floor gets a slow soft light.
+D. Walk into your plan (venue maker)
+A "Preview room" button tilts the floor plan into a 2.5D view with CSS 3D transforms. Tables gain height and shadow. The camera glides from the entrance to the head table in 6 s. Any click or key stops it and returns to editing.
+E. The invitation (after submit)
+The event brief folds into an invitation card with the occasion, date, theme colours and a miniature floor plan. An envelope closes, a wax seal presses in (500 ms), and the reference number appears. Offer "Download as image" and "Back to home".
+8. Art direction and micro-interactions
+Layout
+• 12-column grid, 80 px side margins on desktop, 20 px on mobile. Section padding 160 px desktop, 88 px mobile.
+• Display headings clamp(3rem, 8vw, 8rem), line height 0.95. Body 18 px desktop, 16 px mobile, at most 65 characters per line.
+• Break the repetition: alternate full-bleed photo, quiet text, offset image pair and dark section. Never two card grids in a row.
+• One italic serif word per headline for emphasis, such as "A place to come together".
+• A very faint paper grain (3% opacity) on sage and ivory. One shadow style only, soft and warm.
+Photography
+Use one warm colour grade. Frames are either arched or square-cornered, never mixed within a section. Shoot: empty hall, dressed hall, table close-up, candlelight, people celebrating (with their permission).
+Hover, press and cursor
+Element
+Behaviour
+Primary button
+Ink fill rises from the bottom in 280 ms; arrow moves 4 px; press scales to 0.97
+Text link
+Line draws from left, leaves to the right
+Image card
+Photo scales to 1.04 inside a still frame
+Cursor over images (desktop)
+A small ivory circle reading "View" or "Drag" follows with slight lag. The system cursor stays on forms and in the editor
+Form field
+Underline draws in candle colour; label floats up
+Theme swatch
+Lifts 4 px; a ring draws around the chosen one
+Chair stepper
+Number rolls up or down; the chair settles on the table
+States that are usually forgotten
+• Loading: shapes in the final layout with a slow warm shimmer. No spinners.
+• Empty floor plan: a dotted table with "Add your first table" and three starter layouts: Wedding, Debut, Dinner.
+• Error: say what happened and how to fix it, next to the field. Never shake the whole form.
+• Offline: a small banner; keep the draft on the device and sync later.
+• 404: an empty chair at a set table with "This seat is not here" and a link home.
+9. Planner screens, step by step
+Desktop layout: the question on the left (40%), a live preview of the hall on the right (60%). Every answer changes the preview at once. A running summary sits under the progress line.
+Step
+Controls
+What the preview does
+01 Occasion
+Three photo cards, date picker, guest slider with number field, optional package
+Photo changes with the occasion; chair dots fill to match the guest count
+02 Style
+Theme cards, colour swatches
+Signature moment B
+03 Venue
+How the venue will be used, then "Design my layout"
+Room-to-plan transition, then suggests a starting layout from the guest count
+04 Inspiration
+Drag-and-drop images, links, notes
+Pictures land as tilted prints on a mood board; drag to reorder
+05 Contact
+Name, email, phone, preferred contact method
+The invitation card fills in as they type
+06 Review
+Editable summary with "Change" beside each part
+All pieces gather into one card, then signature moment E
+Rules for every step
+• "Back" never loses answers. Refreshing restores the draft.
+• Validate when the visitor leaves a field, not on every key.
+• Enter moves forward. Focus lands on the new step's heading.
+• Uploads: images only, 5 MB each, up to 8, checked again on the server.
+10. Code recipes
+Starting points to adapt to the real component names.
+Page transition (React Router)
+import { flushSync } from "react-dom";
+
+function carryTo(path: string, image?: HTMLElement) {
+  const go = () => flushSync(() => navigate(path));
+  if (!document.startViewTransition) return go();
+  if (image) image.style.viewTransitionName = "carried";
+  document.startViewTransition(() => {
+    if (image) image.style.viewTransitionName = "";
+    go();
+  });
+}
+.page-hero { view-transition-name: carried; }
+::view-transition-group(carried) {
+  animation-duration: 850ms;
+  animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+}
+Six-step path
+gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin);
+const mm = gsap.matchMedia();
+mm.add("(min-width: 1024px) and (min-height: 800px) and (prefers-reduced-motion: no-preference)", () => {
+  gsap.timeline({
+    scrollTrigger: { trigger: ".steps", start: "top top", end: "+=150%", pin: true, scrub: 1 },
+  })
+    .fromTo(".steps-path", { drawSVG: "0%" }, { drawSVG: "100%", ease: "none", duration: 6 })
+    .from(".step", { opacity: 0.2, y: 24, stagger: 1, duration: 1 }, 0);
+});
+No scrolling while the right-click menu is open
+function lockScroll(menu: HTMLElement) {
+  const stop = (e: Event) => {
+    if (!menu.contains(e.target as Node)) e.preventDefault();
+  };
+  window.addEventListener("wheel", stop, { passive: false });
+  window.addEventListener("touchmove", stop, { passive: false });
+  lenis?.stop();
+  return () => {
+    window.removeEventListener("wheel", stop);
+    window.removeEventListener("touchmove", stop);
+    lenis?.start();
+  };
+}
+Also block arrow, space and page keys from scrolling while the menu has focus.
+11. Performance, accessibility, build order and acceptance checks
+Targets
+• Smooth 60 fps on a mid-range phone. Largest content paint under 2.5 s; layout shift under 0.1.
+• AVIF or WebP images with set dimensions; lazy-load below the fold.
+• With prefers-reduced-motion: no pinning, travel, tilt or smooth scroll; use 150 ms fades.
+• Everything works by keyboard. Focus moves to the new page heading after a transition. The menu and editor have screen reader labels.
+Build order (show me the result after each)
+1.  Motion tokens and removal of the curtain.
+2.  New page transition.
+3.  Six-step section and numeral fix.
+4.  Hero and other sections, then loader refinement.
+5.  Venue maker entry transition.
+6.  Editor features: scrolling, right-click, chairs, table numbers.
+7.  Backend, staff page, tests. Then signature moments A to E, one at a time.
+Done means
+[ ] No curtain code remains, and back and forward navigation work.
+[ ] No flash, jump or double animation on any route change.
+[ ] 03 and 05 no longer touch their labels at any width.
+[ ] Opening the right-click menu and scrolling moves nothing behind it.
+[ ] Chair changes update the seat total and survive a refresh.
+[ ] Two tables can never share a number.
+[ ] Reduced motion and 390 px width work from start to submit.
+[ ] You tested in Chrome, Safari and Firefox, and listed anything you could not test.
+Inspiration, for quality and pacing only, never to copy: BBF, Capezzone Architecture, Simply Works, Walton Family Foundation, Primes, Awwwards transitions.

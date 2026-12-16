@@ -9,7 +9,7 @@ import {
   workspaceRoutes,
 } from './services/auth';
 import { slideChange } from './services/motion';
-import { installMotionOrigins } from './services/shockwave';
+import { installMotionTokens } from './services/motionTokens';
 import { useMotionPreference } from './services/motionPreference';
 import { IntroSequence } from './public/IntroSequence';
 import './public/public.css';
@@ -274,7 +274,7 @@ function Site() {
   );
 }
 export function SiteApp() {
-  useEffect(installMotionOrigins, []);
+  useEffect(installMotionTokens, []);
   return (
     <SiteBoundary>
       <Site />

@@ -1,0 +1,57 @@
+# December 17 redesign record
+
+The complete request is in [redesign-dec17-request.txt](redesign-dec17-request.txt).
+The starting commit is `55a6d44`. The working tree was clean. Local main matched origin/main after fetching.
+
+## Starting architecture and measurements
+
+React, strict TypeScript, and Vite serve hash routes. GSAP controls public scenes. Lenis runs on desktop public pages only.
+The application uses Konva for the existing editor. Browser storage holds the workspace. IndexedDB holds inspiration pictures.
+The existing backend adapters are prototypes. Vercel has no Firebase environment variables at the start of this update.
+
+`SiteApp.tsx` selects public, sign-in, and workspace modes. `App.tsx` selects overview, events, create, studio, quotes, agreements, payments, and analytics.
+`IntroSequence.tsx` controls loading. `motion.ts` and the removed `shockwave.ts` control route movement.
+`Studio.tsx`, `FloorPlanner.tsx`, `RoomCanvas.tsx`, and `furniture-art.ts` control the venue maker.
+`EventForm.tsx` controls the six-part brief. Catalog, geometry, inventory, storage validation, and exports share domain records.
+
+Baseline Chromium captures cover 1440×1000, 768×1000, and 390×844. They are in `design/dec17/before`.
+The baseline has no page errors. All process numerals use normal figures. The desktop gap is 22px.
+Mobile places the number beside the label. The redesign needs explicit clearance and lining figures.
+
+## Build order and evidence
+
+- [x] Read the request and instructions. Inspect the repository and existing architecture.
+- [x] Start the site. Record the three baseline widths before changing application code.
+- [x] 1. Define motion tokens. Remove the route cover, geometry, CSS, and timers.
+- [ ] 2. Add carried photographs, preload, fallback, history, and focus restoration.
+- [ ] 3. Add scroll-linked process steps, six icons, direct links, and lining numerals.
+- [ ] 4. Refine the header, hero, occasions, gallery, closing section, footer, and loader.
+- [ ] 5. Add the room-to-plan entrance and repeat-visit behavior.
+- [ ] 6. Complete editor scrolling, context menu, chairs, numbers, keyboard tools, history, and autosave.
+- [ ] 7. Add server validation, private storage, login, staff review, and server tests.
+- [ ] A. Add the layered hall scene and capture instructions.
+- [ ] B. Add the circular theme change.
+- [ ] C. Add the evening lighting.
+- [ ] D. Add the room preview and interruption handling.
+- [ ] E. Add the submitted invitation and image download.
+
+## Completion audit
+
+- [ ] No route cover code remains. Back and forward navigation retain the correct view and position.
+- [ ] Route changes have no blank frame, jump, or competing entrance.
+- [ ] All six numerals use lining figures. Labels have at least 24px clearance at all three widths.
+- [ ] The context menu blocks page and canvas movement. Its own contents remain scrollable.
+- [ ] Chair changes update seats, inventory, review, exports, and saved records.
+- [ ] Table numbers remain unique through edits, duplication, renumbering, undo, save, and reload.
+- [ ] The complete flow works at 390px and with reduced motion.
+- [ ] Chromium, Firefox, and WebKit checks cover the complete flow. Actual Safari limitations are stated.
+- [ ] Server checks prove validation, authorization, rate limiting, upload rules, and staff-only access.
+- [ ] The production build and relevant tests pass.
+- [ ] Each completed stage has a separate pushed commit.
+- [ ] The existing Vercel project serves the newest commit through the requested public alias.
+- [ ] Published-site checks pass.
+
+No completion claim applies to unchecked requirements.
+
+Stage 1 checks: 39 domain tests, two route interruption checks, and four hosting checks pass. The production build passes.
+The removed route cover has no remaining source imports, CSS, geometry, or timers.

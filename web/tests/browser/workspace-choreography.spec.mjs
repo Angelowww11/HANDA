@@ -45,6 +45,8 @@ test('a system motion change finishes an in-flight route fade without losing nav
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
   await navigation.getByRole('button', { name: 'Design studio', exact: true }).click();
   await expect(page.locator('.room-canvas .konvajs-content')).toBeVisible();
+  // Reduced motion permits the requested 150ms opacity change, with no travel.
+  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
   expect(
     await page.evaluate(() => ({
       running: document.getAnimations().some((animation) => animation.playState === 'running'),

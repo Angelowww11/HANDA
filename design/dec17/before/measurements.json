@@ -1,0 +1,110 @@
+[
+  {
+    "width": 1440,
+    "steps": [
+      {
+        "number": "01",
+        "gap": 22,
+        "figures": "normal"
+      },
+      {
+        "number": "02",
+        "gap": 22,
+        "figures": "normal"
+      },
+      {
+        "number": "03",
+        "gap": 22,
+        "figures": "normal"
+      },
+      {
+        "number": "04",
+        "gap": 22,
+        "figures": "normal"
+      },
+      {
+        "number": "05",
+        "gap": 22,
+        "figures": "normal"
+      },
+      {
+        "number": "06",
+        "gap": 22,
+        "figures": "normal"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "width": 768,
+    "steps": [
+      {
+        "number": "01",
+        "gap": 28,
+        "figures": "normal"
+      },
+      {
+        "number": "02",
+        "gap": 28,
+        "figures": "normal"
+      },
+      {
+        "number": "03",
+        "gap": 28,
+        "figures": "normal"
+      },
+      {
+        "number": "04",
+        "gap": 28,
+        "figures": "normal"
+      },
+      {
+        "number": "05",
+        "gap": 28,
+        "figures": "normal"
+      },
+      {
+        "number": "06",
+        "gap": 28,
+        "figures": "normal"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "width": 390,
+    "steps": [
+      {
+        "number": "01",
+        "gap": -64,
+        "figures": "normal"
+      },
+      {
+        "number": "02",
+        "gap": -64,
+        "figures": "normal"
+      },
+      {
+        "number": "03",
+        "gap": -64,
+        "figures": "normal"
+      },
+      {
+        "number": "04",
+        "gap": -64,
+        "figures": "normal"
+      },
+      {
+        "number": "05",
+        "gap": -64,
+        "figures": "normal"
+      },
+      {
+        "number": "06",
+        "gap": -64,
+        "figures": "normal"
+      }
+    ],
+    "errors": []
+  }
+]
