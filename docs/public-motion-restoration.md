@@ -125,3 +125,22 @@ Validation:
 Real cloud writes remain outside this visual audit. The functionality chat records its own real Firebase verification in `docs/functionality-dec17-progress.md`.
 
 The account UI checks require the existing public Firebase build variables. The isolated verification build uses those variables. No credentials enter Git. The existing GitHub workflow does not provide these build variables; its account checks need the functionality chat’s CI configuration.
+
+## Publication
+
+Published the production build from `4917fd0` to https://handa-albertos.vercel.app/.
+The deployment is https://handa-f09qr53dj-angelowww11s-projects.vercel.app/.
+The Vercel project remains `handa`, with Root Directory `web` and the existing production environment.
+
+All seven live browser checks pass. The live console sweep finds no page errors, console errors, or horizontal overflow. The existing `/api/handa` endpoint returns HTTP 401 without authentication. No Firebase or Vercel environment setting changes.
+
+The completed stages are saved on GitHub main:
+
+| Commit | Completed stage |
+| --- | --- |
+| `9bb55ad` | Restore the intro and public photographic motion |
+| `4cf79cf` | Rebuild the direct-scroll planning line |
+| `c9fead9` | Replace curtains and remove unrelated decoration |
+| `4917fd0` | Optimize geometry and complete the visual acceptance checks |
+
+Continue functionality work from the latest GitHub main. Preserve uncommitted changes before merging that branch. Keep the current public motion and Design Studio presentation. Use the functional worktree and its recorded checks for future domain changes.
