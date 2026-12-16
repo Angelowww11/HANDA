@@ -5,6 +5,18 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('./#venue');
     await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page
+        .locator('.venue-hero-copy > .venue-kicker, .venue-section-top .venue-kicker')
+        .evaluateAll((nodes) =>
+          nodes.every((el) => parseFloat(getComputedStyle(el).fontSize) >= 12),
+        ),
+    ).toBe(true);
+    expect(
+      await page
+        .locator('.venue-hero-foot small')
+        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+    ).toBeGreaterThanOrEqual(12);
     const letters = page.locator('.row-one .venue-heading-char');
     await expect(letters).toHaveCount(15);
     await expect

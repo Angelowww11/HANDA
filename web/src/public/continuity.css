@@ -114,6 +114,7 @@
   left: 20px;
   right: 20px;
   opacity: 1;
+  font-size: 12px;
 }
 .venue-intro-bottom {
   z-index: 3;

@@ -91,6 +91,15 @@
 .venue-site .venue-hero-foot > a {
   font-size: max(12px, 0.75rem);
 }
+.venue-site .venue-hero-foot > span,
+.venue-site .venue-hero-foot small {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.venue-site .venue-hero-copy > .venue-kicker,
+.venue-site .venue-section-top .venue-kicker {
+  font-size: 12px;
+}
 .venue-site .venue-detail-columns h3 {
   font-size: 13px;
 }
