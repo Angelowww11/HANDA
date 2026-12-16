@@ -95,7 +95,7 @@ test('the first workspace arrival uses a staged reveal with readable stationary 
           getComputedStyle(document.documentElement, '::view-transition-new(handa-scene)').clipPath,
       ),
     )
-    .toMatch(/^polygon\(/);
+    .toMatch(/^inset\(/);
   expect(
     await page.locator('.page-heading h1').evaluate((el) => getComputedStyle(el).transform),
   ).toBe('none');

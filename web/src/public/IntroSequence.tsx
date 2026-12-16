@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { motionEase } from '../services/motionTokens';
+import './intro-type.css';
 
 export function IntroSequence({
   onComplete,
@@ -29,7 +30,7 @@ export function IntroSequence({
       keyframes: Keyframe[],
       options: KeyframeAnimationOptions,
     ) => {
-      const animation = element.animate(keyframes, { fill: 'forwards', ...options });
+      const animation = element.animate(keyframes, { fill: 'both', ...options });
       animations.push(animation);
       return animation;
     };
@@ -85,6 +86,20 @@ export function IntroSequence({
           easing: motionEase.out,
         },
       );
+    });
+    const caption = host.querySelector('.venue-intro-center > span')!;
+    animate(
+      caption,
+      [
+        { opacity: 0, transform: 'translateY(14px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 800, delay: 620, easing: motionEase.out },
+    );
+    animate(host.querySelector('.venue-intro-bottom > span')!, [{ opacity: 0 }, { opacity: 1 }], {
+      duration: 760,
+      delay: 380,
+      easing: motionEase.out,
     });
     const progress = animate(
       rail.current,

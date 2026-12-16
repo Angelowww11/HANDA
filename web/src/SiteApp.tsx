@@ -14,15 +14,26 @@ import { IntroSequence } from './public/IntroSequence';
 import './public/public.css';
 
 let workspacePromise: Promise<typeof import('./App')> | undefined;
+let workspaceModule: typeof import('./App') | undefined;
 export const preloadWorkspace = () =>
-  (workspacePromise ??= import('./App').catch((error) => {
-    workspacePromise = undefined;
-    throw error;
-  }));
+  (workspacePromise ??= import('./App')
+    .then((module) => {
+      workspaceModule = module;
+      return module;
+    })
+    .catch((error) => {
+      workspacePromise = undefined;
+      throw error;
+    }));
 const warmWorkspace = () => {
   void preloadWorkspace().catch(() => undefined);
 };
 const WorkspaceApp = lazy(() => preloadWorkspace().then((module) => ({ default: module.App })));
+function WorkspaceScreen() {
+  // Sign-in preloads the module. Capture its real first page, not a Suspense fallback.
+  const [Workspace] = useState(() => workspaceModule?.App ?? WorkspaceApp);
+  return <Workspace />;
+}
 const routeOf = (hash: string) => hash.replace(/^#/, '').split('?')[0];
 
 class SiteBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -248,7 +259,7 @@ function Site() {
               destination={workspaceDestination(hash)}
             />
           ) : workspace ? (
-            <WorkspaceApp />
+            <WorkspaceScreen />
           ) : (
             <VenueWebsite
               section={route || 'home'}

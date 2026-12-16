@@ -7,7 +7,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 32px;
-  margin-bottom: clamp(32px, 4.5vw, 72px);
+  margin-bottom: clamp(40px, 5vw, 88px);
 }
 .venue-history-caption h3 {
   max-width: 18ch;
@@ -32,78 +32,35 @@
   line-height: 1.6;
   color: #50594d;
 }
+/* One register: all six units share a baseline, scale, and uninterrupted rail. */
 .venue-business-history .venue-countdown-values {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0;
   width: 100%;
   align-items: start;
 }
 .venue-business-history .venue-countdown-values > div {
+  position: relative;
+  display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 16px;
   min-width: 0;
+  padding-inline: 8px;
 }
 .venue-business-history .venue-countdown-values > div + div {
   border-left: 1px solid #6b756143;
 }
 .venue-business-history .venue-countdown-values .venue-register {
-  font-size: clamp(5rem, 16vw, 17rem);
+  font-size: clamp(4rem, 9vw, 10.5rem);
   letter-spacing: -0.04em;
 }
-.venue-business-history .venue-countdown-values small,
-.venue-clock-time small {
+.venue-business-history .venue-countdown-values small {
   font:
     400 0.8rem/1.5 'DM Sans',
     sans-serif;
   text-transform: uppercase;
-  letter-spacing: 0.16em;
-}
-.venue-clock-live {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 28px;
-  margin-top: clamp(36px, 5vw, 80px);
-  border-top: 1px solid #6b756143;
-  padding-top: clamp(26px, 3vw, 44px);
-}
-.venue-clock-note .venue-kicker {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.venue-clock-note .venue-kicker i {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #58654d;
-}
-.venue-business-history .venue-clock-note p {
-  margin: 16px 0 0;
-  font: 300 clamp(1.6rem, 2.5vw, 2.8rem)/1.15 var(--serif);
-}
-.venue-clock-time {
-  display: flex;
-  gap: clamp(20px, 3vw, 56px);
-}
-.venue-clock-time > div {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-}
-.venue-clock-time > div + div::before {
-  content: ':';
-  position: absolute;
-  left: calc(clamp(20px, 3vw, 56px) / -2 - 0.04em);
-  top: 0.18em;
-  font: 300 clamp(2.25rem, 5.5vw, 6rem)/1 var(--serif);
-  color: #6b7561;
-}
-.venue-clock-time .venue-register {
-  font-size: clamp(2.75rem, 6vw, 6.5rem);
+  letter-spacing: 0.12em;
 }
 .venue-business-history .register-cell {
   width: 0.52em;
@@ -121,9 +78,6 @@
   .venue-business-history[data-visible] .register-cell:nth-child(2) .register-stack {
     animation-delay: 35ms;
   }
-  .venue-business-history[data-visible] .venue-clock-note i {
-    animation: venue-clock-heartbeat 2s ease-in-out infinite;
-  }
 }
 @keyframes venue-clock-tick {
   from {
@@ -133,13 +87,16 @@
     transform: translateY(-2.4em);
   }
 }
-@keyframes venue-clock-heartbeat {
-  0%,
-  100% {
-    opacity: 0.45;
+@media (max-width: 800px) {
+  .venue-business-history .venue-countdown-values .venue-register {
+    font-size: 8.6vw;
   }
-  45% {
-    opacity: 1;
+  .venue-business-history .venue-countdown-values small {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .venue-business-history .venue-countdown-values > div {
+    padding-inline: 4px;
   }
 }
 @media (max-width: 650px) {
@@ -150,26 +107,18 @@
   .venue-business-history .venue-history-origin {
     max-width: 36ch;
   }
+  .venue-business-history .venue-countdown-values {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 32px;
+  }
+  .venue-business-history .venue-countdown-values > div:nth-child(4) {
+    border-left: 0;
+  }
   .venue-business-history .venue-countdown-values .venue-register {
     font-size: clamp(4rem, 19vw, 7.5rem);
   }
-  .venue-business-history .venue-countdown-values small,
-  .venue-clock-time small {
-    font-size: 0.7rem;
-    letter-spacing: 0.12em;
-  }
-  .venue-clock-live {
-    display: grid;
-    gap: 24px;
-  }
-  .venue-clock-time {
-    justify-content: space-between;
-    gap: 20px;
-  }
-  .venue-clock-time .venue-register {
-    font-size: clamp(3.2rem, 15vw, 6.5rem);
-  }
-  .venue-clock-time > div + div::before {
-    content: none;
+  .venue-business-history .venue-countdown-values small {
+    font-size: 12px;
+    letter-spacing: 0.08em;
   }
 }

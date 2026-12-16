@@ -16,8 +16,8 @@ test('the business counter measures elapsed operation and ignores old customer d
   await expect(
     counter.getByText('Provisional opening date · midnight, Manila time.'),
   ).toBeVisible();
-  await expect(counter.locator('.venue-countdown-values > div')).toHaveCount(3);
-  await expect(counter.locator('.venue-countdown-values .register-stack i:last-child')).toHaveText([
+  await expect(counter.locator('.venue-countdown-values > div')).toHaveCount(6);
+  await expect(counter.locator('[data-calendar-unit] .register-stack i:last-child')).toHaveText([
     '1',
     '5',
     '0',
@@ -60,7 +60,7 @@ test('business digits replay on return and isolate each rolling row', async ({ p
   await expect
     .poll(() =>
       counter
-        .locator('.venue-countdown-values .register-stack')
+        .locator('[data-calendar-unit] .register-stack')
         .evaluateAll((nodes) =>
           nodes.every((el) => !el.getAnimations().some((a) => a.playState === 'running')),
         ),

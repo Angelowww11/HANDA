@@ -275,17 +275,22 @@ test('missing fields show specific guidance, focus, and scroll into view on a ph
   await expect(page).toHaveURL(/#home$/);
 });
 
-test('sign-in opens from the center over the outgoing photograph without a slash overlay', async ({ page }) => {
+test('sign-in opens with separate photograph and paper exposures over the complete outgoing scene', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     window.curtainFrames = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const animation = animate.call(this, frames, options);
-      if (options.pseudoElement?.includes('handa-scene')) {
-        window.curtainFrames.push({ color: getComputedStyle(document.body).backgroundColor, frames, pseudo: options.pseudoElement });
-        // Hold a real intermediate browser frame for visual and geometry checks.
+      if (options.pseudoElement?.includes('handa-')) {
+        window.curtainFrames.push({
+          color: getComputedStyle(document.body).backgroundColor,
+          frames,
+          pseudo: options.pseudoElement,
+        });
         animation.pause();
-        animation.currentTime = Number(options.duration) * 0.25;
+        animation.currentTime = Number(options.duration) * 0.35;
       }
       return animation;
     };
@@ -294,25 +299,44 @@ test('sign-in opens from the center over the outgoing photograph without a slash
   await page.getByRole('button', { name: 'Show website navigation' }).hover();
   await page.locator('.venue-desktop-nav').getByRole('link', { name: 'Sign in' }).click();
   await expect(page.locator('.venue-auth')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.curtainFrames.length)).toBe(2);
+  await expect.poll(() => page.evaluate(() => window.curtainFrames.length)).toBe(5);
   const frames = await page.evaluate(() => window.curtainFrames);
   expect(frames.every((frame) => frame.color === 'rgb(233, 229, 220)')).toBe(true);
   expect(frames[0].frames.every((frame) => frame.opacity === 1)).toBe(true);
-  expect(frames[1].frames[0].clipPath).toBe('inset(0% 50% 0% 50%)');
-  expect(frames[1].frames.at(-1).clipPath).toBe('inset(0% 0% 0% 0%)');
   const rendered = await page.evaluate(() => {
     const old = getComputedStyle(document.documentElement, '::view-transition-old(handa-scene)');
-    const incoming = getComputedStyle(document.documentElement, '::view-transition-new(handa-scene)');
-    return { oldOpacity: old.opacity, mask: incoming.clipPath, transform: incoming.transform };
+    const photo = getComputedStyle(
+      document.documentElement,
+      '::view-transition-new(handa-auth-photograph)',
+    );
+    const paper = getComputedStyle(
+      document.documentElement,
+      '::view-transition-new(handa-auth-paper)',
+    );
+    return {
+      oldOpacity: old.opacity,
+      photoMask: photo.clipPath,
+      photoTransform: photo.transform,
+      paperMask: paper.clipPath,
+      liveText: getComputedStyle(document.querySelector('.venue-auth-panel')).transform,
+    };
   });
   expect(rendered.oldOpacity).toBe('1');
-  expect(rendered.mask).toMatch(/^inset\(/);
-  expect(rendered.mask).not.toBe('inset(0%)');
-  expect(rendered.transform).toBe('none');
-  await page.screenshot({ path: '../qa/workspace-signin-aperture.png' });
-  await page.evaluate(() => document.getAnimations().forEach((animation) => {
-    if (animation.effect?.pseudoElement?.includes('handa-scene')) animation.finish();
-  }));
+  expect(rendered.photoMask).toMatch(/^inset\(/);
+  expect(rendered.photoMask).not.toBe('inset(0%)');
+  expect(rendered.photoTransform).not.toBe('none');
+  expect(rendered.paperMask).toContain('round');
+  expect(rendered.liveText).toBe('none');
+  await page.screenshot({ path: '../qa/workspace-signin-exposure.png' });
+  await page.evaluate(() =>
+    document.getAnimations().forEach((animation) => {
+      if (animation.effect?.pseudoElement?.includes('handa-')) animation.finish();
+    }),
+  );
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
-  await expect(page.locator('.motion-curtain')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Continue with demo account' })).toBeVisible();
+  await expect(page.locator('.venue-auth-image')).not.toHaveAttribute(
+    'style',
+    /view-transition-name/,
+  );
 });

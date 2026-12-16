@@ -101,7 +101,10 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
             [
               // A large photograph opens like a contact print, while small
               // thumbnails keep the lighter directional reveal.
-              { opacity: 1, clipPath: lead ? 'inset(42% 0% 42% 0%)' : 'inset(0 100% 0 0)' },
+              {
+                opacity: 1,
+                clipPath: lead ? 'inset(0% 100% 0% 0% round 0 12% 12% 0)' : 'inset(0 100% 0 0)',
+              },
               { opacity: 1, clipPath: 'inset(0)' },
             ],
             {
@@ -115,7 +118,7 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
             play(
               image,
               [
-                { transform: 'translateX(7%) scale(1.22)' },
+                { transform: 'translateX(-9%) scale(1.2)' },
                 { transform: 'translateX(0%) scale(1)' },
               ],
               { duration: 1400, easing: motionEase.out },

@@ -15,7 +15,7 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
     const animations: {
       layer: HTMLElement;
       animation: Animation;
-      property: 'opacity' | 'transform';
+      property: 'opacity' | 'transform' | 'clipPath';
     }[] = [];
     let alive = true;
     const incoming = layers[active]?.querySelector<HTMLImageElement>('img');
@@ -26,6 +26,8 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
         const opacity = Number(getComputedStyle(layer).opacity);
         if (!shouldAnimate || typeof layer.animate !== 'function') {
           layer.style.opacity = String(target);
+          const frame = layer.querySelector<HTMLElement>('.experience-photo-aperture');
+          if (frame) frame.style.clipPath = 'inset(0%)';
           if (reduced) {
             const image = layer.querySelector<HTMLElement>('img');
             if (image) image.style.transform = 'scale(1.025)';
@@ -47,14 +49,32 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
           () => undefined,
         );
         const photograph = layer.querySelector<HTMLElement>('.event-photo img');
+        const frame = layer.querySelector<HTMLElement>('.experience-photo-aperture');
+        if (frame && index === active) {
+          // Start from the interrupted aperture when this image is already in
+          // the composite. A newly exposed image opens from left to right.
+          const from = opacity > 0.08 ? getComputedStyle(frame).clipPath : 'inset(0% 100% 0% 0%)';
+          const reveal = frame.animate([{ clipPath: from }, { clipPath: 'inset(0% 0% 0% 0%)' }], {
+            duration: 1350,
+            easing: motionEase.drawer,
+            fill: 'forwards',
+          });
+          animations.push({ layer: frame, animation: reveal, property: 'clipPath' });
+          void reveal.finished.then(
+            () => {
+              if (!alive) return;
+              frame.style.clipPath = 'inset(0%)';
+              reveal.cancel();
+            },
+            () => undefined,
+          );
+        }
         if (photograph && index === active) {
           const from =
-            opacity > 0.08
-              ? getComputedStyle(photograph).transform
-              : `translateX(${index % 2 ? 2 : -2}%) scale(1.12)`;
+            opacity > 0.08 ? getComputedStyle(photograph).transform : 'translateX(-8%) scale(1.18)';
           const camera = photograph.animate(
             [{ transform: from }, { transform: 'translateX(0) scale(1.025)' }],
-            { duration: 1650, easing: motionEase.out, fill: 'forwards' },
+            { duration: 1800, easing: motionEase.out, fill: 'forwards' },
           );
           animations.push({ layer: photograph, animation: camera, property: 'transform' });
           void camera.finished.then(
@@ -95,7 +115,9 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
           className={active === index ? 'is-active' : ''}
           style={{ opacity: 0, zIndex: index + 1 }}
         >
-          <EventPhoto type={type} />
+          <div className="experience-photo-aperture">
+            <EventPhoto type={type} />
+          </div>
         </div>
       ))}
     </div>

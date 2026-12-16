@@ -87,36 +87,6 @@ export function useVenueMotion(
       const splitHeadings: SplitText[] = [];
       const pointerCleanup: (() => void)[] = [];
       const ambientMotion: { section: Element; animation: gsap.core.Animation }[] = [];
-      const manifestoTitle = host.querySelector<HTMLElement>('.venue-manifesto-title');
-      if (manifestoTitle) {
-        const band = document.createElement('div');
-        band.className = 'venue-type-band';
-        band.setAttribute('aria-hidden', 'true');
-        for (let i = 0; i < 2; i++) {
-          const row = document.createElement('span');
-          row.className = 'venue-type-echo';
-          row.textContent = (
-            i ? 'YOUR PEOPLE. YOUR PLACE. YOUR MOMENT. ' : 'YOUR MOMENT. YOUR PEOPLE. YOUR PLACE. '
-          ).repeat(3);
-          band.append(row);
-          gsap.fromTo(
-            row,
-            { xPercent: i ? -30 : -3 },
-            {
-              xPercent: i ? -3 : -30,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: manifestoTitle,
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: 1,
-              },
-            },
-          );
-        }
-        manifestoTitle.after(band);
-        pointerCleanup.push(() => band.remove());
-      }
       // Use one zoom clock for the two aligned photographs during the loader crossfade.
       const heroPhotographs: Element[] = [
         ...host.querySelectorAll('.venue-hero-image'),
@@ -185,45 +155,60 @@ export function useVenueMotion(
             }),
           );
         });
-      host.querySelectorAll<HTMLElement>('.venue-title-window > *').forEach((row, rowIndex) => {
+      // The outlined copies share the ink's baseline, as in the Manila reference.
+      // Each entire row travels; the letters only own their entrance.
+      host.querySelectorAll<HTMLElement>('.venue-kinetic-row').forEach((row, rowIndex) => {
+        const track = row.querySelector('.manifesto-type-track');
+        gsap.fromTo(
+          track,
+          { x: () => innerWidth * (rowIndex === 1 ? 0.075 : -0.075) },
+          {
+            x: () => innerWidth * (rowIndex === 1 ? -0.11 : 0.11),
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.venue-kinetic-title',
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.6,
+              invalidateOnRefresh: true,
+            },
+          },
+        );
+        const ink = row.querySelector<HTMLElement>('.manifesto-solid');
+        if (!ink) return;
         splitHeadings.push(
-          SplitText.create(row, {
+          SplitText.create(ink, {
             type: 'words,chars',
             charsClass: 'venue-heading-char',
             autoSplit: true,
+            aria: 'none',
             onSplit(self) {
-              return gsap
-                .timeline({
+              return gsap.fromTo(
+                self.chars,
+                {
+                  yPercent: rowIndex === 1 ? -115 : 115,
+                  rotationZ: rowIndex === 1 ? -9 : 9,
+                  opacity: 0,
+                },
+                {
+                  yPercent: 0,
+                  rotationZ: 0,
+                  opacity: 1,
+                  duration: 1.15,
+                  stagger: {
+                    amount: 0.42,
+                    from: rowIndex === 1 ? 'end' : 'start',
+                    ease: 'power2.out',
+                  },
+                  ease: 'expo.out',
                   scrollTrigger: {
-                    trigger: '.venue-manifesto-title',
-                    start: 'top 88%',
+                    trigger: row,
+                    start: 'top 94%',
                     end: 'bottom top',
                     toggleActions: 'play reverse play reverse',
                   },
-                })
-                .fromTo(
-                  self.chars,
-                  {
-                    yPercent: rowIndex ? -155 : 155,
-                    x: rowIndex ? 42 : -42,
-                    rotationX: rowIndex ? 90 : -90,
-                    rotationZ: rowIndex ? -13 : 13,
-                    scale: 0.72,
-                    opacity: 0,
-                  },
-                  {
-                    yPercent: 0,
-                    x: 0,
-                    rotationX: 0,
-                    rotationZ: 0,
-                    scale: 1,
-                    opacity: 1,
-                    duration: 1.5,
-                    stagger: { amount: 0.62, from: rowIndex ? 'end' : 'start', ease: 'power2.out' },
-                    ease: 'power4.out',
-                  },
-                  rowIndex * 0.12,
-                );
+                },
+              );
             },
           }),
         );
@@ -233,49 +218,37 @@ export function useVenueMotion(
         const photo = element.matches('figure, button');
         if (photo && element.querySelector('.event-photo')) {
           const frame = element.querySelector<HTMLElement>('.event-photo')!;
-          // Three solid paper leaves share one image surface. They reveal the
-          // existing photograph rather than loading duplicate image layers.
-          const shutters = Array.from({ length: 3 }, (_, index) => {
-            const leaf = document.createElement('span');
-            leaf.className = `venue-photo-shutter venue-photo-shutter--${index}`;
-            leaf.setAttribute('aria-hidden', 'true');
-            frame.append(leaf);
-            return leaf;
-          });
-          pointerCleanup.push(() => shutters.forEach((leaf) => leaf.remove()));
-          frame.classList.add('venue-photo-aperture');
-          pointerCleanup.push(() => frame.classList.remove('venue-photo-aperture'));
+          frame.classList.add('venue-photo-horizontal');
+          pointerCleanup.push(() => frame.classList.remove('venue-photo-horizontal'));
           gsap
             .timeline({
-              defaults: { ease: 'power3.out' },
+              defaults: { ease: 'expo.out' },
               scrollTrigger: {
-                trigger: frame,
-                start: 'top 89%',
+                trigger: element,
+                start: 'top 91%',
                 end: 'bottom top',
                 toggleActions: 'play reverse play reverse',
               },
             })
             .fromTo(
-              shutters,
-              { scaleY: 1 },
+              frame,
+              { xPercent: -24, clipPath: 'inset(0% 100% 0% 0%)' },
               {
-                scaleY: 0,
-                duration: 1.15,
-                stagger: {
-                  amount: 0.22,
-                  from: element.matches('.venue-detail') ? 'end' : 'start',
-                  ease: 'power2.out',
-                },
+                xPercent: 0,
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 1.45,
               },
               0,
             )
             .fromTo(
               frame.querySelector('img'),
+              { xPercent: -22, scale: 1.12 },
               {
-                scale: 1.24,
-                yPercent: element.matches('.venue-detail') ? -9 : 9,
+                xPercent: 0,
+                scale: 1,
+                duration: 1.8,
+                ease: 'power3.out',
               },
-              { scale: 1, yPercent: 0, duration: 2.1, ease: 'power3.out' },
               0,
             );
           return;
@@ -367,25 +340,6 @@ export function useVenueMotion(
             },
           }),
         );
-      mm.add('(min-width: 901px)', () => {
-        ['.row-one', '.row-two'].forEach((selector, i) =>
-          gsap.fromTo(
-            `.venue-manifesto-title ${selector}`,
-            { xPercent: i ? 9 : -9 },
-            {
-              xPercent: i ? -5 : 5,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: '.venue-manifesto-title',
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: 0.8,
-              },
-            },
-          ),
-        );
-      });
-
       const counter = host.querySelector<HTMLElement>('[data-years-count]');
       if (counter) {
         const years = { value: 0 };

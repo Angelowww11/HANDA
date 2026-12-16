@@ -16,21 +16,26 @@ let sequence = 0;
 let stopActive: (() => void) | undefined;
 const full = 'inset(0% 0% 0% 0%)';
 
-// A staggered contact sheet replaces the old bottom-to-top rectangle. All
-// three columns belong to one mask, so no duplicate text can overlap.
-function contactSheet(first: number, middle: number, last: number, back: boolean) {
-  const heights = back ? [last, middle, first] : [first, middle, last];
-  return `polygon(0% 0%, 100% 0%, 100% ${heights[2]}%, 66.667% ${heights[2]}%, 66.667% ${heights[1]}%, 33.333% ${heights[1]}%, 33.333% ${heights[0]}%, 0% ${heights[0]}%)`;
-}
-
+// A broad curved edge carries the new printed face across the previous view.
+// Both views remain stationary; only the photographic exposure moves.
 function sceneFrames(effect: MotionEffect, back: boolean): Keyframe[] {
-  if (effect === 'invitation')
+  if (effect === 'invitation' || effect === 'unfold') {
+    const reverse = effect === 'unfold' ? !back : back;
     return [
-      { clipPath: contactSheet(0, 0, 0, back) },
-      { clipPath: contactSheet(100, 76, 44, back), offset: 0.58 },
-      { clipPath: contactSheet(100, 100, 100, back), offset: 0.98 },
+      {
+        clipPath: reverse
+          ? 'inset(0% 0% 0% 100% round 30vw 0 0 30vw)'
+          : 'inset(0% 100% 0% 0% round 0 30vw 30vw 0)',
+      },
+      {
+        clipPath: reverse
+          ? 'inset(0% 0% 0% 12% round 5vw 0 0 5vw)'
+          : 'inset(0% 12% 0% 0% round 0 5vw 5vw 0)',
+        offset: 0.68,
+      },
       { clipPath: full },
     ];
+  }
   return [{ clipPath: aperture(effect, back) }, { clipPath: full }];
 }
 
@@ -86,6 +91,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const animations: Animation[] = [];
   const originals = new Map<HTMLElement, { background: string; name: string; clip: string }>();
+  const panelMarkers = new Set<HTMLElement>();
   let after: HTMLElement | null = null;
   let snapshot: ViewTransition | undefined;
   let finished = false;
@@ -106,10 +112,22 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     if (name === 'handa-scene') element.style.backgroundColor = paperColor(element);
     element.style.viewTransitionName = name;
   };
+  const markAuth = (element: HTMLElement) => {
+    if (selector !== '#site-stage') return;
+    const photograph = element.querySelector<HTMLElement>('.venue-auth-image');
+    const paper = element.querySelector<HTMLElement>('.venue-auth-panel');
+    if (photograph) mark(photograph, 'handa-auth-photograph');
+    const caption = element.querySelector<HTMLElement>('.venue-auth-caption');
+    if (caption) mark(caption, 'handa-auth-caption');
+    if (paper) {
+      mark(paper, 'handa-auth-paper');
+      paper.style.backgroundColor = paperColor(paper);
+    }
+  };
   // A separate photographic exposure can travel while the captured page text
   // stays still. Public-to-auth pages retain their original shared photo crop.
   const markPhotograph = (element: HTMLElement) => {
-    if (selector !== '.hero' && selector !== '#main-content') return;
+    if (selector !== '.hero') return;
     const photo = element.matches('.hero')
       ? element.querySelector<HTMLElement>('.hero-photo')
       : element.querySelector<HTMLElement>('.hero-photo, .create-photo-strip');
@@ -144,6 +162,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       element.style.viewTransitionName = value.name;
       element.style.clipPath = value.clip;
     });
+    panelMarkers.forEach((element) => element.classList.remove('handa-panel-changing'));
     if (root.dataset.slideSequence !== String(ticket)) return;
     delete root.dataset.slideState;
     delete root.dataset.slideDirection;
@@ -173,7 +192,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   ) => {
     const animation = element.animate(frames, {
       duration,
-      easing: motionEase.drawer,
+      easing: pseudoElement ? 'cubic-bezier(.4,0,.2,1)' : motionEase.out,
       fill: 'both',
       ...(pseudoElement ? { pseudoElement } : {}),
     });
@@ -190,7 +209,10 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   // or changing the geometry of the live floor canvas.
   if (document.startViewTransition && (kind === 'page' || selector === '.hero')) {
     document.dispatchEvent(new CustomEvent('handa:motion-will-capture'));
-    mark(before);
+    // The root snapshot is bounded by the viewport. A named long content
+    // element would recrop its top when the next page has a shorter height.
+    const scene = kind === 'page' ? root : before;
+    mark(scene);
     markPhotograph(before);
     before.dataset.motionPhase = 'out';
     snapshot = document.startViewTransition(async () => {
@@ -207,8 +229,9 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
         after
           .querySelectorAll('.venue-auth-panel h1 .venue-line > span, .venue-auth-caption')
           .forEach((element) => element.getAnimations().forEach((animation) => animation.finish()));
-        mark(after);
+        mark(kind === 'page' ? root : after);
         markPhotograph(after);
+        markAuth(after);
         // Capture the new exposure after its primary photograph decodes. The
         // previous scene remains visible during this bounded preparation.
         const image = after.querySelector<HTMLImageElement>(
@@ -231,6 +254,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       if (finished || ticket !== sequence) return;
       const duration = selector === '.hero' ? 680 : effect === 'dissolve' ? 520 : 700;
       const dissolve = effect === 'dissolve';
+      const auth = selector === '#site-stage' && !!document.querySelector('.venue-auth-panel');
       animate(
         root,
         dissolve
@@ -241,12 +265,33 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       );
       animate(
         root,
-        dissolve
-          ? [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }]
-          : sceneFrames(effect, back),
+        auth
+          ? [{ opacity: 0 }, { opacity: 0, offset: 0.74 }, { opacity: 1 }]
+          : dissolve
+            ? [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }]
+            : sceneFrames(effect, back),
         duration,
         '::view-transition-new(handa-scene)',
       );
+      if (auth) {
+        animate(
+          root,
+          [
+            { clipPath: 'inset(0% 100% 0% 0%)', transform: 'translateX(-12%) scale(1.12)' },
+            { clipPath: full, transform: 'translateX(-1%) scale(1.025)', offset: 0.78 },
+            { clipPath: full, transform: 'translateX(0%) scale(1)' },
+          ],
+          820,
+          '::view-transition-new(handa-auth-photograph)',
+        );
+        animate(root, sceneFrames('unfold', back), 720, '::view-transition-new(handa-auth-paper)');
+        animate(
+          root,
+          [{ opacity: 0 }, { opacity: 0, offset: 0.72 }, { opacity: 1 }],
+          820,
+          '::view-transition-new(handa-auth-caption)',
+        );
+      }
       if (
         [...originals.keys()].some(
           (element) => element.style.viewTransitionName === 'handa-photograph',
@@ -325,7 +370,12 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     delete before.dataset.motionPhase;
     exit.cancel();
     enter();
+    after = document.querySelector<HTMLElement>(selector);
     if (!after) return finish();
+    if (kind === 'panel') {
+      after.classList.add('handa-panel-changing');
+      panelMarkers.add(after);
+    }
     const arrival = animate(
       after,
       effect === 'dissolve'
@@ -333,10 +383,10 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
         : kind === 'page'
           ? sceneFrames(effect, back)
           : [
-              { opacity: 0, clipPath: aperture(effect, back) },
+              { opacity: 0, clipPath: back ? 'inset(0% 0% 0% 35%)' : 'inset(0% 35% 0% 0%)' },
               { opacity: 1, clipPath: full },
             ],
-      kind === 'page' ? 460 : 290,
+      kind === 'page' ? 460 : 260,
     );
     void arrival.finished.then(finish, finish);
   } catch (error) {

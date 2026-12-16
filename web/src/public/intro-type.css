@@ -1,0 +1,9 @@
+/* Keep the printed copy masked before JavaScript starts its entrance. */
+.venue-intro .venue-intro-center p .intro-letter {
+  opacity: 0;
+  transform: translateY(115%);
+}
+.venue-intro .venue-intro-center > span,
+.venue-intro .venue-intro-bottom > span {
+  opacity: 0;
+}

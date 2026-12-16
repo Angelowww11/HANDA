@@ -115,7 +115,7 @@ test('featured occasions keep a visible photographic exposure during the camera 
   await expect(page.locator('.hero h2')).toContainText('Gabrielle');
 });
 
-test('event creation opens through three coordinated print columns with stationary form text', async ({
+test('event creation opens through a curved horizontal reveal with stationary form text', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -140,10 +140,11 @@ test('event creation opens through three coordinated print columns with stationa
     form: getComputedStyle(document.querySelector('.wizard-fields')).transform,
     main: getComputedStyle(document.querySelector('main')).transform,
   }));
-  expect(frame.mask).toMatch(/^polygon\(/);
+  expect(frame.mask).toMatch(/^inset\(/);
+  expect(frame.mask).toContain('round');
   expect(frame.form).toBe('none');
   expect(frame.main).toBe('none');
-  await page.screenshot({ path: '../qa/workspace-three-column-handoff.png' });
+  await page.screenshot({ path: '../qa/workspace-curved-handoff.png' });
   await page.evaluate(() =>
     document.getAnimations().forEach((animation) => {
       if (animation.effect?.pseudoElement?.includes('handa-scene')) animation.finish();

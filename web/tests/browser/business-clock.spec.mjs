@@ -19,24 +19,27 @@ test('the large business register ticks each second, rolls through midnight, and
   await page.clock.setSystemTime(new Date('2026-12-16T15:59:58Z'));
   const counter = page.locator('.venue-business-history');
   await counter.scrollIntoViewIfNeeded();
+  await expect(counter.getByRole('timer')).toHaveCount(1);
+  await expect(counter.locator('[data-clock-unit]')).toHaveCount(6);
+  await expect(counter.locator('.venue-clock-live')).toHaveCount(0);
   await expect(counter).toHaveAttribute('data-visible', '');
   await expect(counter.getByRole('timer')).toHaveAttribute(
     'aria-label',
-    '23 hours, 59 minutes, 58 seconds of the current business day',
+    '15 years, 0 months, 0 days, 23 hours, 59 minutes, 58 seconds of business operation.',
   );
   const year = counter.locator('[data-clock-unit="years"] .venue-register');
   expect(await year.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(
-    150,
+    110,
   );
   await page.clock.runFor(1100);
   await expect(counter.getByRole('timer')).toHaveAttribute(
     'aria-label',
-    '23 hours, 59 minutes, 59 seconds of the current business day',
+    '15 years, 0 months, 0 days, 23 hours, 59 minutes, 59 seconds of business operation.',
   );
   await page.clock.runFor(1000);
   await expect(counter.getByRole('timer')).toHaveAttribute(
     'aria-label',
-    '0 hours, 0 minutes, 0 seconds of the current business day',
+    '15 years, 0 months, 1 day, 0 hours, 0 minutes, 0 seconds of business operation.',
   );
   await expect(counter.getByRole('status')).toHaveText(
     '15 years, 0 months, 1 day of business operation.',
@@ -92,10 +95,14 @@ for (const width of [390, 1440]) {
       }),
     );
     expect(boxes.every((box) => box.x >= 0 && box.right <= width && box.height > 45)).toBe(true);
+    const rowTops = await counter
+      .locator('[data-clock-unit]')
+      .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
+    expect(new Set(rowTops).size).toBe(width > 650 ? 1 : 2);
     await expect
       .poll(() =>
         counter
-          .locator('.venue-countdown-values .register-stack')
+          .locator('[data-calendar-unit] .register-stack')
           .evaluateAll((nodes) =>
             nodes.every((el) => !el.getAnimations().some((a) => a.playState === 'running')),
           ),

@@ -23,7 +23,7 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
   const [active, setActive] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  useExperienceMotion(root, reduced);
+  useExperienceMotion(root, reduced, active);
   useEffect(() => {
     const element = root.current;
     if (reduced || hovered || focused || !element) return;
@@ -81,8 +81,13 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
                 <span className="experience-row-ink">
                   <span className="experience-label">
                     <span className="experience-label-track">
-                      <span>{word}</span>
-                      <span>{word}</span>
+                      <span>
+                        {Array.from(word, (letter, index) => (
+                          <span className="experience-caption-char" key={index}>
+                            <span className="experience-caption-ink">{letter}</span>
+                          </span>
+                        ))}
+                      </span>
                     </span>
                   </span>
                 </span>

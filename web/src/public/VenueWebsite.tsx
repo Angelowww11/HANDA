@@ -387,13 +387,33 @@ export function VenueWebsite({
             <span className="venue-kicker">THE VENUE</span>
             <span className="venue-kicker">MADE FOR YOUR OCCASION</span>
           </div>
-          <h2 id="venue-about-title" className="venue-manifesto-title">
-            <span className="venue-title-window">
-              <span className="row-one">FROM A LITTLE IDEA</span>
-            </span>
-            <span className="venue-title-window">
-              <em className="row-two">to a lasting memory.</em>
-            </span>
+          <h2
+            id="venue-about-title"
+            className="venue-manifesto-title venue-kinetic-title"
+            aria-label="FROM A LITTLE IDEA to a lasting memory."
+          >
+            {['FROM A LITTLE IDEA', 'to a lasting', 'memory.'].map((line, index) => (
+              <span
+                className={`venue-kinetic-row kinetic-row-${index}`}
+                key={line}
+                aria-hidden="true"
+              >
+                <span className="manifesto-type-track">
+                  {[0, 1, 2, 3, 4].map((copy) => (
+                    <span
+                      className={
+                        copy === 2
+                          ? `manifesto-solid row-${['one', 'two', 'three'][index]}`
+                          : 'manifesto-outline'
+                      }
+                      key={copy}
+                    >
+                      {line}
+                    </span>
+                  ))}
+                </span>
+              </span>
+            ))}
           </h2>
           <div className="venue-manifesto-grid">
             <figure className="venue-portrait" data-venue-reveal>

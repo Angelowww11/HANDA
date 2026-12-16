@@ -72,14 +72,12 @@ export function BusinessHistoryCounter() {
   const duration = businessHistory.foundedOn
     ? operatingClock(businessHistory.foundedOn, now)
     : null;
-  const values = duration?.slice(0, 3) ?? [businessHistory.confirmedYears];
-  const units = ['years', 'months', 'days'];
-  const timeUnits = ['hours', 'minutes', 'seconds'];
+  const values = duration ?? [businessHistory.confirmedYears];
+  const units = ['years', 'months', 'days', 'hours', 'minutes', 'seconds'];
+  const describe = (values: number[]) =>
+    values.map((n, i) => `${n} ${units[i].slice(0, -1)}${n === 1 ? '' : 's'}`).join(', ');
   const summary = duration
-    ? duration
-        .slice(0, 3)
-        .map((n, i) => `${n} ${units[i].slice(0, -1)}${n === 1 ? '' : 's'}`)
-        .join(', ') + ' of business operation.'
+    ? describe(duration.slice(0, 3)) + ' of business operation.'
     : `${businessHistory.confirmedYears} years of business operation. The exact opening date is being confirmed.`;
   return (
     <div
@@ -106,9 +104,19 @@ export function BusinessHistoryCounter() {
           {!duration && <small>The exact opening date is being confirmed.</small>}
         </div>
       </div>
-      <div className="venue-countdown-values" aria-hidden="true">
+      <div
+        className="venue-countdown-values venue-clock-register"
+        role="timer"
+        aria-live="off"
+        aria-label={duration ? `${describe(duration)} of business operation.` : summary}
+      >
         {values.map((value, i) => (
-          <div key={units[i]} data-clock-unit={units[i]}>
+          <div
+            key={units[i]}
+            data-clock-unit={units[i]}
+            data-calendar-unit={i < 3 ? '' : undefined}
+            aria-hidden="true"
+          >
             <RollingNumber value={value} />
             <small>
               {units[i]} {duration ? '' : 'of celebrations'}
@@ -116,29 +124,6 @@ export function BusinessHistoryCounter() {
           </div>
         ))}
       </div>
-      {duration && (
-        <div className="venue-clock-live">
-          <div className="venue-clock-note">
-            <span className="venue-kicker">
-              <i aria-hidden="true" /> AND COUNTING
-            </span>
-            <p>Every second, part of the story.</p>
-          </div>
-          <div
-            className="venue-clock-time"
-            role="timer"
-            aria-live="off"
-            aria-label={`${duration[3]} hours, ${duration[4]} minutes, ${duration[5]} seconds of the current business day`}
-          >
-            {duration.slice(3).map((value, i) => (
-              <div key={timeUnits[i]} data-clock-unit={timeUnits[i]} aria-hidden="true">
-                <RollingNumber value={value} />
-                <small>{timeUnits[i]}</small>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
       <span role="status" className="editorial-sr">
         {summary}
       </span>

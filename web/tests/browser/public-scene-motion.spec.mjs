@@ -1,12 +1,15 @@
 import { test, expect } from '@playwright/test';
 
 for (const width of [390, 1440]) {
-  test(`experience word rolls stay masked during rapid changes at ${width}px`, async ({ page }) => {
+  test(`experience letter turns stay masked during rapid changes at ${width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('./#experience');
     const links = page.locator('.venue-experience-list > a');
     const setting = links.nth(1);
     const track = setting.locator('.experience-label-track');
+    const glyph = setting.locator('.experience-caption-char').first();
     await expect(page.getByRole('link', { name: 'Begin your event' })).toBeInViewport();
     await expect
       .poll(() =>
@@ -15,32 +18,61 @@ for (const width of [390, 1440]) {
           .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42),
       )
       .toBe(0);
+    await expect
+      .poll(() =>
+        setting
+          .locator('.experience-caption-ink')
+          .last()
+          .evaluate((el) => Number(getComputedStyle(el).opacity)),
+      )
+      .toBe(1);
+    const before = await setting.boundingBox();
     await setting.focus();
     await expect(setting).toHaveClass('is-current');
     await expect
-      .poll(() => track.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42))
-      .toBeLessThan(-1);
-    const intermediate = await track.evaluate((el) => ({
-      y: new DOMMatrix(getComputedStyle(el).transform).m42,
-      height: el.getBoundingClientRect().height,
-      overflow: getComputedStyle(el.parentElement).overflowY,
-    }));
-    expect(intermediate.y).toBeGreaterThan(-intermediate.height / 2);
-    expect(intermediate.overflow).toBe('clip');
+      .poll(() => glyph.evaluate((el) => el.getAnimations().some((a) => a.playState === 'running')))
+      .toBe(true);
+    const intermediate = await glyph.evaluate((el) => {
+      const animation = el.getAnimations()[0];
+      const previous = animation.currentTime;
+      animation.pause();
+      const samples = [60, 100, 160, 240, 500].map((time) => {
+        animation.currentTime = time;
+        const matrix = new DOMMatrix(getComputedStyle(el).transform);
+        return { rotation: matrix.m22, opacity: Number(getComputedStyle(el).opacity) };
+      });
+      const result = {
+        rotation: Math.min(...samples.map((s) => s.rotation)),
+        opacity: Math.min(...samples.map((s) => s.opacity)),
+      };
+      animation.currentTime = previous;
+      animation.play();
+      return result;
+    });
+    expect(intermediate.rotation).toBeLessThan(0.9);
+    expect(intermediate.opacity).toBeLessThan(1);
+    expect(await track.evaluate((el) => getComputedStyle(el.parentElement).overflowY)).toBe('clip');
+    await expect(track.locator(':scope > span')).toHaveCount(1);
     await page.screenshot({ path: `../qa/scene-word-roll-${width}.png` });
     await links.nth(2).focus();
     await links.nth(0).focus();
     await links.nth(1).focus();
     await expect
       .poll(() =>
-        track.evaluate((el) =>
-          Math.abs(
-            new DOMMatrix(getComputedStyle(el).transform).m42 +
-              el.getBoundingClientRect().height / 2,
+        setting
+          .locator('.experience-caption-char')
+          .evaluateAll((nodes) =>
+            nodes.every(
+              (el) =>
+                getComputedStyle(el).transform === 'none' &&
+                Number(getComputedStyle(el).opacity) === 1,
+            ),
           ),
-        ),
       )
-      .toBeLessThan(0.1);
+      .toBe(true);
+    const after = await setting.boundingBox();
+    expect(after.y).toBeCloseTo(before.y, 1);
+    expect(after.height).toBeCloseTo(before.height, 1);
     await expect
       .poll(() =>
         page
