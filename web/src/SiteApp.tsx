@@ -121,7 +121,7 @@ function SignIn({ destination, signup = false }: { destination: string; signup?:
         </a>
         <img
           className="venue-auth-logo"
-          src="./images/albertos-logo.png"
+          src="./images/albertos-logo.webp"
           alt="Alberto’s Banquet Hall"
         />
         <span className="venue-kicker">
@@ -245,7 +245,7 @@ function Site() {
         <Suspense
           fallback={
             <main className="site-loading" role="status">
-              <img src="./images/albertos-logo.png" alt="" />
+              <img src="./images/albertos-logo.webp" alt="" />
               <p>Opening your planning space…</p>
             </main>
           }

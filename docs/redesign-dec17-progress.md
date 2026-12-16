@@ -257,3 +257,14 @@ Audit repair: the business register's observer had no attached element. Its time
 The register now attaches its existing element reference. Three production-browser checks pass for second updates, midnight rollover, reduced motion, and both widths.
 The production build passes. The audit also identifies older tests that still request removed waves, icon-free process steps, and repeated loaders.
 Those assertions require revision to the December 17 brief. Their functional navigation and editing coverage must remain active.
+
+Performance update: 22 production-browser checks and the production build pass after the asset changes.
+The logo now uses a 103,366-byte lossless WebP. Its 500×500 decoded pixels exactly match the original 180,331-byte PNG.
+The original PNG remains unchanged. A small separate favicon removes a second full-size logo request. Critical font preloads retain the existing typefaces.
+The gallery loads its drag and inertia code near the viewport. Keyboard navigation remains available before those optional modules arrive.
+The initial JavaScript falls from 534.70kB to 497.17kB before compression. The large-chunk build warning disappears.
+Local Chrome measurements use a 390px viewport, fourfold CPU throttling, 150ms latency, and a 4Mbps download limit.
+Three cold normal-motion runs have a median LCP of 2.428 seconds, against 2.736 seconds before this update.
+The new range is 2.284–2.560 seconds. The reduced-motion run is 2.476 seconds. All four new runs report zero layout shift.
+Measured resource bodies fall from 793,441 to 522,668 bytes. These are browser emulation measurements, not measurements from a physical phone.
+The final published deployment still requires the same measurement and functional checks.

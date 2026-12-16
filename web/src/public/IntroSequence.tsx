@@ -239,7 +239,7 @@ export function IntroSequence({
         ))}
       </svg>
       <div className="venue-intro-center">
-        <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall" width={76} height={76} />
+        <img src="./images/albertos-logo.webp" alt="Alberto’s Banquet Hall" width={76} height={76} />
         <p>
           {['Fifteen years.', 'Countless memories.'].map((line, index) => (
             <span key={line}>

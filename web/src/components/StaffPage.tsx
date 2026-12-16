@@ -130,7 +130,7 @@ export default function StaffPage() {
     <main className="staff-page">
       <header>
         <a href="#home">
-          <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall" />
+          <img src="./images/albertos-logo.webp" alt="Alberto’s Banquet Hall" />
         </a>
         <div>
           <span className="eyebrow">HANDA · PRIVATE WORKSPACE</span>

@@ -95,7 +95,7 @@ export function Quotes({
           <section className="quote-paper">
             <div className="paper-header">
               <div>
-                <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall" />
+                <img src="./images/albertos-logo.webp" alt="Alberto’s Banquet Hall" />
                 <span>
                   ALBERTO’S
                   <br />

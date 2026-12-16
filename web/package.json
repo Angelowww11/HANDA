@@ -8,6 +8,7 @@
   },
   "scripts": {
     "images:optimize": "node scripts/optimize-venue-images.mjs",
+    "images:optimize-brand": "node scripts/optimize-brand.mjs",
     "dev": "vite",
     "dev:api": "node --env-file=.env.local --import tsx scripts/dev-with-api.mts",
     "build": "tsc --noEmit && vite build && node scripts/prepare-sites-build.mjs",

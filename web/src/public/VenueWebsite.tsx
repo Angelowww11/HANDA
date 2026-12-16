@@ -270,7 +270,7 @@ export function VenueWebsite({
             if (event.currentTarget.matches(':focus-visible')) showNavigation();
           }}
         >
-          <img src="./images/albertos-logo.png" alt="" />
+          <img src="./images/albertos-logo.webp" alt="" />
           <span>
             ALBERTO’S<small>BANQUET HALL</small>
           </span>

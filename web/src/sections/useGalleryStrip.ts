@@ -1,11 +1,10 @@
 import { useRef, type RefObject } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
-import { Draggable } from 'gsap/Draggable';
-import { InertiaPlugin } from 'gsap/InertiaPlugin';
+import type { Draggable } from 'gsap/Draggable';
 import { motionReduced } from '../services/motionPreference';
 
-gsap.registerPlugin(Draggable, InertiaPlugin, useGSAP);
+gsap.registerPlugin(useGSAP);
 export function useGalleryStrip(
   root: RefObject<HTMLDivElement | null>,
   onIndex: (index: number) => void,
@@ -41,20 +40,47 @@ export function useGalleryStrip(
         });
         update();
       };
-      drag.current = Draggable.create(track, {
-        type: 'x',
-        inertia: !motionReduced(),
-        edgeResistance: 0.85,
-        dragClickables: true,
-        allowNativeTouchScrolling: true,
-        minimumMovement: 6,
-        onDragStart: () => {
-          traveling = false;
-          gsap.killTweensOf(track);
+      let alive = true,
+        loading = false;
+      const activate = async () => {
+        if (loading || drag.current) return;
+        loading = true;
+        try {
+          const [{ Draggable }, { InertiaPlugin }] = await Promise.all([
+            import('gsap/Draggable'),
+            import('gsap/InertiaPlugin'),
+          ]);
+          if (!alive) return;
+          gsap.registerPlugin(Draggable, InertiaPlugin);
+          drag.current = Draggable.create(track, {
+            type: 'x',
+            inertia: !motionReduced(),
+            edgeResistance: 0.85,
+            dragClickables: true,
+            allowNativeTouchScrolling: true,
+            minimumMovement: 6,
+            onDragStart: () => {
+              traveling = false;
+              gsap.killTweensOf(track);
+            },
+            onDrag: update,
+            onThrowUpdate: update,
+          })[0];
+          measure();
+        } catch {
+          loading = false;
+        }
+      };
+      const approach = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) void activate();
         },
-        onDrag: update,
-        onThrowUpdate: update,
-      })[0];
+        { rootMargin: '1000px' },
+      );
+      approach.observe(viewport);
+      viewport.addEventListener('pointerenter', activate);
+      viewport.addEventListener('touchstart', activate, { passive: true });
+      viewport.addEventListener('focusin', activate);
       move.current = (index: number) => {
         drag.current?.tween?.kill();
         traveling = true;
@@ -102,6 +128,11 @@ export function useGalleryStrip(
       measure();
       viewport.addEventListener('keydown', key);
       return () => {
+        alive = false;
+        approach.disconnect();
+        viewport.removeEventListener('pointerenter', activate);
+        viewport.removeEventListener('touchstart', activate);
+        viewport.removeEventListener('focusin', activate);
         observer.disconnect();
         viewport.removeEventListener('keydown', key);
         preference.removeEventListener('change', reduce);

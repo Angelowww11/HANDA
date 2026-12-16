@@ -375,7 +375,7 @@ function Workspace() {
         )}
         <aside id="main-sidebar" ref={sidebarRef} className={`sidebar ${mobileOpen ? 'open' : ''}`}>
           <div className="brand">
-            <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall logo" />
+            <img src="./images/albertos-logo.webp" alt="Alberto’s Banquet Hall logo" />
             <strong>
               HANDA<span>Event Design & Contract Management</span>
             </strong>

@@ -9,7 +9,7 @@ export function MissingPage() {
   return (
     <main className="venue-missing venue-auth">
       <a className="venue-brand" href="#home" aria-label="Alberto’s Banquet Hall home">
-        <img src="./images/albertos-logo.png" alt="Alberto’s Banquet Hall" width={54} height={54} />
+        <img src="./images/albertos-logo.webp" alt="Alberto’s Banquet Hall" width={54} height={54} />
       </a>
       <div className="missing-table">
         <ClosingTable />
