@@ -185,3 +185,11 @@ Acknowledged form baselines prevent stale cached answers from replacing later cl
 The 59 domain and server checks, four hosting checks, and production build pass.
 The local API adapter runs the actual Vercel handler. The Windows Vercel builder still fails because its symlink creation returns EPERM.
 The remote Vercel build and published API still require verification. The complete planner, uploads, submission screen, and staff screen remain open.
+
+Stage 7e checks: six picture and event browser checks pass. The real cloud check also passes with picture upload, recovery, and removal.
+Pictures save immediately in IndexedDB. Refresh retains the pictures and their order. Dragging and arrow buttons both change the order.
+The picker accepts eight JPG, PNG, WebP, or AVIF files, up to 5,000,000 bytes each. The server separately validates their decoded contents.
+Private uploads use bounded chunks and retain interrupted upload IDs for retry. A second browser can recover the original picture.
+Removing a picture first detaches it from the versioned draft. Deleting the detached upload does not change the draft version.
+The inspiration step now accepts eight http or https links and bounded notes. Invalid links receive an adjacent error.
+The 59 domain and server checks and production build pass. The complete planner and staff screen remain open.

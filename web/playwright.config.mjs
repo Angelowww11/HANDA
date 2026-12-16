@@ -7,7 +7,7 @@ export default defineConfig({
   expect: { timeout: 10000 },
   workers: 2,
   reporter: 'list',
-  outputDir: 'test-results',
+  outputDir: process.env.HANDA_E2E_OUTPUT ?? 'test-results',
   use: {
     baseURL:
       externalBaseURL ??

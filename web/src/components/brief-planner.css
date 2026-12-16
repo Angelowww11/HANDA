@@ -1,0 +1,9 @@
+.inspiration-picker { border: 1px dashed #9aa57e; padding: 20px; }
+.inspiration-picker > [role='status'] { font-size: 16px; line-height: 1.5; }
+.inspiration-picker .create-reference-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.inspiration-picker .create-reference-card { transform: rotate(-1.5deg); margin: 8px 0; }
+.inspiration-picker .create-reference-card:nth-child(even) { transform: rotate(1.5deg); }
+.inspiration-picker .create-reference-card img { aspect-ratio: 4/3; object-fit: cover; width: 100%; }
+.inspiration-picker .picture-order-tools { display:flex; gap:8px; padding:8px; }
+.inspiration-picker .picture-order-tools button { position:static; border:1px solid #9aa57e; background:#f4f1e8; color:#232520; width:36px; height:36px; display:grid; place-items:center; }
+@media(max-width:600px) { .inspiration-picker { padding:12px; } }

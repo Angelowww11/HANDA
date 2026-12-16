@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { loadEnv } from 'vite';
+import sharp from 'sharp';
 const env = loadEnv('development', process.cwd(), 'VITE_');
 test.setTimeout(120000);
 test('private cloud drafts synchronize between two browser contexts and reopen with the newest answers', async ({
@@ -85,8 +86,48 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
     expect((await synchronized.json()).briefs[0].brief.name).toBe(
       'HANDA QA cloud offline celebration',
     );
+    await page.getByRole('button', { name: 'Continue to style' }).click();
+    await page.getByRole('button', { name: 'Forest & gold', exact: true }).click();
+    await page.getByRole('button', { name: 'Continue to venue' }).click();
+    await page.getByRole('button', { name: 'Continue to inspiration' }).click();
+    await page.getByLabel('I have permission to use the pictures I add.').check();
+    const image = await sharp({
+      create: { width: 24, height: 16, channels: 3, background: '#dce2d9' },
+    })
+      .png()
+      .toBuffer();
+    await page
+      .getByLabel('Add reference pictures', { exact: true })
+      .setInputFiles({ name: 'cloud-reference.png', mimeType: 'image/png', buffer: image });
+    await expect(page.getByAltText('New reference: cloud-reference.png')).toBeVisible();
+    await expect(page.getByText('Pictures saved privately.', { exact: true })).toBeVisible({
+      timeout: 45000,
+    });
+    await page.reload();
+    await expect(page.getByAltText('Reference: cloud-reference.png')).toBeVisible();
+    await another.getByRole('button', { name: 'My events', exact: true }).click();
+    await another.getByRole('button', { name: 'Refresh saved briefs', exact: true }).click();
+    await expect(
+      another.getByRole('button', { name: 'Refresh saved briefs', exact: true }),
+    ).toBeEnabled();
+    await another
+      .getByRole('button', { name: 'Open HANDA QA cloud offline celebration', exact: true })
+      .click();
+    await another.getByRole('button', { name: 'Continue to style' }).click();
+    await another.getByRole('button', { name: 'Continue to venue' }).click();
+    await another.getByRole('button', { name: 'Continue to inspiration' }).click();
+    await expect(another.getByAltText('Reference: cloud-reference.png')).toBeVisible({
+      timeout: 45000,
+    });
+    await page.getByRole('button', { name: 'Remove cloud-reference.png', exact: true }).click();
+    await expect(page.getByAltText('Reference: cloud-reference.png')).toHaveCount(0);
+    const withoutPhoto = await request.post('/api/handa', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { op: 'drafts.list' },
+    });
+    expect((await withoutPhoto.json()).briefs[0].brief.inspiration.photos).toEqual([]);
   } finally {
-    await second?.close();
+    await second?.close().catch(() => undefined);
     if (uid) {
       execFileSync(
         process.execPath,

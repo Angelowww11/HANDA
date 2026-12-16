@@ -33,6 +33,7 @@ const fields: (keyof EventRecord)[] = [
   'venueUse',
   'inspirationLinks',
   'preferredContact',
+  'remotePhotoIds',
   'motif',
   'palette',
   'notes',

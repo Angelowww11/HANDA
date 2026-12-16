@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { slideChange } from '../services/motion';
 import { motionReduced } from '../services/motionPreference';
 import {
@@ -28,11 +28,8 @@ import {
 import type { EventRecord } from '../domain/types';
 import { useCloudDraft } from '../services/cloudWorkspace';
 import { toEventBrief } from '../domain/brief';
-import {
-  addReferencePhotos,
-  listReferencePhotos,
-  removeReferencePhoto,
-} from '../services/referencePhotos';
+import { InspirationPicker, type InspirationHandle } from './InspirationPicker';
+import './brief-planner.css';
 
 const looks = [
   { name: 'Champagne & ivory', colors: ['#b68b3c', '#f1e7cf'] },
@@ -46,8 +43,6 @@ const looks = [
 ];
 const steps = ['Occasion', 'Style', 'Venue', 'Inspiration', 'Contact', 'Review'];
 type FormIssue = { field: string; message: string };
-type SavedPicture = { id: string; name: string; url: string };
-type QueuedPicture = { file: File; url: string };
 type Props = {
   event?: EventRecord;
   onSave: (event: EventRecord) => void;
@@ -88,10 +83,9 @@ export function EventForm({
           })),
   );
   const [base, setBase] = useState(() => structuredClone(cached?.base ?? event ?? draft));
-  const [savedPictures, setSavedPictures] = useState<SavedPicture[]>([]);
-  const [queuedPictures, setQueuedPictures] = useState<QueuedPicture[]>([]);
+  const [pictures, setPictures] = useState<{ url: string }[]>([]);
+  const inspiration = useRef<InspirationHandle>(null);
   const [picturePermission, setPicturePermission] = useState(cached?.picturePermission ?? false);
-  const [loadingPictures, setLoadingPictures] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [invalidField, setInvalidField] = useState('');
@@ -143,7 +137,6 @@ export function EventForm({
     if (wizard) document.title = `Step ${step + 1} of 6: ${steps[step]} · Alberto’s event planner`;
   }, [wizard, step]);
   const selectedPackage = packageTemplate(draft.packageName);
-  const pictureUrls = useRef(new Set<string>());
   const set = (key: keyof EventRecord, value: unknown) =>
     setDraft((current) => ({ ...current, [key]: value }));
   const field = (key: string, label: string) => ({
@@ -277,77 +270,6 @@ export function EventForm({
     goToStep(step + 1);
   }
 
-  useEffect(() => {
-    let active = true;
-    const urls = pictureUrls.current;
-    listReferencePhotos(draft.id)
-      .then((pictures) => {
-        if (!active) return;
-        setSavedPictures(
-          pictures.map((picture) => {
-            const url = URL.createObjectURL(picture.blob);
-            urls.add(url);
-            return { id: picture.id, name: picture.name, url };
-          }),
-        );
-      })
-      .catch(() => {
-        // The text brief remains usable when local picture storage is unavailable.
-      })
-      .finally(() => {
-        if (active) setLoadingPictures(false);
-      });
-    return () => {
-      active = false;
-      for (const url of urls) URL.revokeObjectURL(url);
-      urls.clear();
-    };
-  }, [draft.id]);
-
-  function queuePictures(input: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(input.target.files ?? []);
-    input.target.value = '';
-    if (!files.length) return;
-    if (!picturePermission)
-      return setError('Confirm that you may use these pictures before adding them.');
-    if (savedPictures.length + queuedPictures.length + files.length > 5)
-      return setError('Add up to five reference pictures.');
-    if (
-      files.some(
-        (file) =>
-          !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8_000_000,
-      )
-    ) {
-      return setError('Choose JPG, PNG, or WebP pictures under 8 MB each.');
-    }
-    setError('');
-    setQueuedPictures((current) => [
-      ...current,
-      ...files.map((file) => {
-        const url = URL.createObjectURL(file);
-        pictureUrls.current.add(url);
-        return { file, url };
-      }),
-    ]);
-  }
-
-  function removeQueued(url: string) {
-    URL.revokeObjectURL(url);
-    pictureUrls.current.delete(url);
-    setQueuedPictures((current) => current.filter((picture) => picture.url !== url));
-  }
-  async function removeSaved(picture: SavedPicture) {
-    try {
-      await removeReferencePhoto(picture.id);
-      URL.revokeObjectURL(picture.url);
-      pictureUrls.current.delete(picture.url);
-      setSavedPictures((current) => current.filter((item) => item.id !== picture.id));
-      setError('');
-    } catch {
-      setError('The browser could not remove this picture. Try again.');
-    }
-  }
-
   async function submit(input: FormEvent<HTMLFormElement>) {
     input.preventDefault();
     if (busy) return;
@@ -380,10 +302,7 @@ export function EventForm({
     if (invalidZone) return setError('Place every restricted area inside the room.');
     setBusy(true);
     try {
-      await addReferencePhotos(
-        draft.id,
-        queuedPictures.map((picture) => picture.file),
-      );
+      await inspiration.current?.synchronize(draft);
       onSave({
         ...draft,
         name: result.data.name,
@@ -396,14 +315,14 @@ export function EventForm({
       completed.current = true;
       removeFormDraft(event?.id);
       if (isNew) removeFormDraft(draft.id);
-    } catch {
-      setError('The browser could not save your pictures. Remove them or try again.');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'The brief cannot save. Try again.');
       setBusy(false);
     }
   }
 
-  const pictureCount = savedPictures.length + queuedPictures.length;
-  const previewPicture = queuedPictures[0]?.url ?? savedPictures[0]?.url;
+  const pictureCount = pictures.length;
+  const previewPicture = pictures[0]?.url;
   const palette = draft.palette ?? looks.find((look) => look.name === draft.motif)?.colors ?? [];
   return (
     <form
@@ -888,15 +807,57 @@ export function EventForm({
                   Your inspiration
                 </h2>
                 <p>
-                  Add pictures and tell us what you like in them. Your pictures stay in this
-                  browser.
+                  {cloud
+                    ? 'Add pictures and tell us what you like in them. Only you and the venue team can open submitted pictures.'
+                    : 'Add pictures and tell us what you like in them. Your pictures stay in this browser.'}
                 </p>
               </div>
             </div>
             <div className="form-grid create-fields">
               <label className="span-2">
+                Inspiration links (one per line)
+                <textarea
+                  {...field('inspirationLinks', 'Inspiration links (one per line)')}
+                  rows={3}
+                  defaultValue={(draft.inspirationLinks ?? []).join('\n')}
+                  onBlur={(input) => {
+                    const links = input.target.value
+                      .split('\n')
+                      .map((link) => link.trim())
+                      .filter(Boolean);
+                    if (
+                      links.length > 8 ||
+                      links.some((link) => {
+                        try {
+                          return !['https:', 'http:'].includes(new URL(link).protocol);
+                        } catch {
+                          return true;
+                        }
+                      })
+                    ) {
+                      input.target.setCustomValidity(
+                        'Add up to eight complete http or https links.',
+                      );
+                      setInvalidField('inspirationLinks');
+                      setError('Add up to eight complete http or https links.');
+                    } else {
+                      input.target.setCustomValidity('');
+                      set('inspirationLinks', links);
+                      if (invalidField === 'inspirationLinks') {
+                        setError('');
+                        setInvalidField('');
+                      }
+                    }
+                  }}
+                  placeholder="https://…"
+                />
+                {fieldError('inspirationLinks')}
+              </label>
+              <label className="span-2">
                 What should we notice in your references?
                 <textarea
+                  {...field('referenceNotes', 'What should we notice in your references?')}
+                  maxLength={4000}
                   rows={2}
                   value={draft.referenceNotes ?? ''}
                   onChange={(input) => set('referenceNotes', input.target.value)}
@@ -906,67 +867,21 @@ export function EventForm({
               <label className="span-2">
                 Confirmed style and item words
                 <input
+                  maxLength={500}
                   value={draft.referenceTags ?? ''}
                   onChange={(input) => set('referenceTags', input.target.value)}
                   placeholder="e.g. round tables, soft florals, warm lights"
                 />
               </label>
             </div>
-            <div className="create-reference-picker">
-              <label className="create-consent-line">
-                <input
-                  type="checkbox"
-                  checked={picturePermission}
-                  onChange={(input) => setPicturePermission(input.target.checked)}
-                />
-                I have permission to use the pictures I add.
-              </label>
-              <label
-                className={`button secondary create-upload ${picturePermission ? '' : 'is-disabled'}`}
-              >
-                <Camera size={17} /> Add pictures
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  disabled={!picturePermission}
-                  onChange={queuePictures}
-                  aria-label="Add reference pictures"
-                />
-              </label>
-              <span>{pictureCount}/5 pictures · JPG, PNG, or WebP · 8 MB each</span>
-            </div>
-            {(loadingPictures || pictureCount > 0) && (
-              <div className="create-reference-grid" aria-live="polite">
-                {loadingPictures && <p>Opening your saved pictures…</p>}
-                {savedPictures.map((picture) => (
-                  <div className="create-reference-card" key={picture.id}>
-                    <img src={picture.url} alt={`Reference: ${picture.name}`} />
-                    <span title={picture.name}>{picture.name}</span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${picture.name}`}
-                      onClick={() => removeSaved(picture)}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))}
-                {queuedPictures.map((picture) => (
-                  <div className="create-reference-card" key={picture.url}>
-                    <img src={picture.url} alt={`New reference: ${picture.file.name}`} />
-                    <span title={picture.file.name}>{picture.file.name}</span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${picture.file.name}`}
-                      onClick={() => removeQueued(picture.url)}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
+            <InspirationPicker
+              ref={inspiration}
+              event={draft}
+              permission={picturePermission}
+              onPermission={setPicturePermission}
+              onChange={setDraft}
+              onPictures={setPictures}
+            />
           </section>
 
           <section

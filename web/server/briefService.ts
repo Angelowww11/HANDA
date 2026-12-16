@@ -229,22 +229,15 @@ export async function briefService(
       current = await tx.get(main);
     requireOwner(current, actor, true);
     const brief = briefOf(current!);
-    brief.inspiration.photos = brief.inspiration.photos.filter((id) => id !== request.id);
-    const nextVersion = version(current) + 1;
+    if (brief.inspiration.photos.includes(request.id))
+      throw new ApiError(409, 'Remove the image from the draft before deleting its upload.');
     tx.set(main, {
       ...current!,
-      brief,
-      version: nextVersion,
       updatedAt: now,
       uploadIds: uploadIds(current!).filter((id) => id !== request.id),
     });
-    tx.set(`layouts/${request.briefId}`, {
-      ...storedLayout(brief),
-      version: nextVersion,
-      ownerId: actor.uid,
-    });
     for (let index = 0; index < chunks; index++) tx.delete(`${path}/chunks/${index}`);
     tx.delete(path);
-    return { removed: true, version: nextVersion };
+    return { removed: true, version: version(current) };
   });
 }

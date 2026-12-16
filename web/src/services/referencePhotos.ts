@@ -6,6 +6,9 @@ export type ReferencePhoto = {
   size: number;
   createdAt: string;
   blob: Blob;
+  remoteId?: string;
+  uploadingId?: string;
+  order?: number;
 };
 
 const DATABASE = 'handa-reference-photos';
@@ -38,8 +41,8 @@ export async function listReferencePhotos(eventId: string): Promise<ReferencePho
       const request = transaction.objectStore(STORE).index('eventId').getAll(eventId);
       request.onsuccess = () =>
         resolve(
-          (request.result as ReferencePhoto[]).sort((a, b) =>
-            a.createdAt.localeCompare(b.createdAt),
+          (request.result as ReferencePhoto[]).sort(
+            (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.createdAt.localeCompare(b.createdAt),
           ),
         );
       request.onerror = () =>
@@ -50,29 +53,49 @@ export async function listReferencePhotos(eventId: string): Promise<ReferencePho
   }
 }
 
-export async function addReferencePhotos(eventId: string, files: File[]): Promise<void> {
-  if (!files.length) return;
+export async function addReferencePhotos(
+  eventId: string,
+  files: File[],
+): Promise<ReferencePhoto[]> {
+  if (!files.length) return [];
+  const pictures = files.map(
+    (file) =>
+      ({
+        id: crypto.randomUUID(),
+        eventId,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        createdAt: new Date().toISOString(),
+        blob: file,
+      }) satisfies ReferencePhoto,
+  );
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE, 'readwrite');
       const store = transaction.objectStore(STORE);
-      for (const file of files) {
-        store.add({
-          id: crypto.randomUUID(),
-          eventId,
-          name: file.name,
-          type: file.type,
-          size: file.size,
-          createdAt: new Date().toISOString(),
-          blob: file,
-        } satisfies ReferencePhoto);
-      }
+      for (const picture of pictures) store.add(picture);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () =>
         reject(transaction.error ?? new Error('The browser could not save the pictures.'));
       transaction.onabort = () =>
         reject(transaction.error ?? new Error('The browser could not save the pictures.'));
+    });
+  } finally {
+    database.close();
+  }
+  return pictures;
+}
+
+export async function putReferencePhoto(picture: ReferencePhoto): Promise<void> {
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(STORE, 'readwrite');
+      transaction.objectStore(STORE).put(picture);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
     });
   } finally {
     database.close();

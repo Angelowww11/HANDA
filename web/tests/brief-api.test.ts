@@ -281,6 +281,10 @@ test('chunked uploads verify actual image bytes and ownership; completed images 
   assert.equal(completed.width, 24);
   brief.inspiration.photos = [String(upload.id)];
   await call(store, owner, { op: 'draft.save', brief, expectedVersion: 1 });
+  await assert.rejects(
+    call(store, owner, { op: 'upload.delete', briefId: brief.id, id: upload.id }),
+    /Remove the image from the draft/,
+  );
   await call(store, owner, { op: 'brief.submit', id: brief.id, expectedVersion: 2, website: '' });
   const read = await call(store, staff, {
     op: 'upload.read',
@@ -353,6 +357,8 @@ test('uploads reject oversized files, MIME forgery, incomplete parts, and more t
     /eight inspiration/,
   );
   await call(store, owner, { op: 'upload.delete', briefId: brief.id, id: upload.id });
+  const unchanged = await call(store, owner, { op: 'draft.get', id: brief.id });
+  assert.equal(unchanged.version, 1, 'Deleting a detached upload must not invalidate a draft save.');
   const next = await call(store, owner, {
     op: 'upload.start',
     briefId: brief.id,
