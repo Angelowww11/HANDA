@@ -4,8 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#252724" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin
-      href="./assets/cormorant-garamond-latin-300-normal-Cw-E_7L1.woff2" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="./assets/cormorant-garamond-latin-300-normal-Cw-E_7L1.woff2"
+    />
     <link
       rel="preload"
       as="image"
@@ -35,18 +40,6 @@
         height: 76px;
         border-radius: 50%;
       }
-      .site-boot span {
-        position: absolute;
-        top: calc(50% + 126px);
-        left: 0;
-        width: 100%;
-        text-align: center;
-        font:
-          9px 'DM Sans',
-          Arial,
-          sans-serif;
-        letter-spacing: 0.24em;
-      }
       .site-boot i {
         position: absolute;
         bottom: 28px;
@@ -55,11 +48,15 @@
         height: 1px;
         background: #e0ceab;
         transform-origin: left;
-        animation: boot-progress 2s cubic-bezier(.22,.44,.28,1) both;
+        animation: boot-progress 2s cubic-bezier(0.22, 0.44, 0.28, 1) both;
       }
       @keyframes boot-progress {
-        from { transform: scaleX(0); }
-        to { transform: scaleX(.18); }
+        from {
+          transform: scaleX(0);
+        }
+        to {
+          transform: scaleX(0.18);
+        }
       }
       @media (max-width: 767px) {
         html {
@@ -73,16 +70,10 @@
         .site-boot img {
           top: calc(50% - 145px);
         }
-        .site-boot span {
-          top: calc(50% + 86px);
-        }
       }
       @media (max-height: 600px) and (min-width: 601px) {
         .site-boot img {
           top: calc(50% - 116px);
-        }
-        .site-boot span {
-          top: calc(50% + 84px);
         }
       }
     </style>
@@ -92,14 +83,14 @@
     />
     <link rel="icon" type="image/png" href="./images/albertos-logo.png" />
     <title>Alberto’s Banquet Hall · A place to come together</title>
-    <script type="module" crossorigin src="./assets/index-BxQd7fL2.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BhOYiDSp.css">
+    <script type="module" crossorigin src="./assets/index-DWTLVg5Z.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Bl69T-qk.css">
   </head>
   <body>
     <div id="root">
-      <div class="site-boot" role="status">
-        <img src="./images/albertos-logo.png" alt="" /><span>MAKE ROOM FOR YOUR MOMENT</span><i></i>
+      <div class="site-boot" role="status" aria-label="Opening Alberto’s Banquet Hall">
+        <img src="./images/albertos-logo.png" alt="" /><i></i>
       </div>
-    </div>
+    </div>
   </body>
 </html>
