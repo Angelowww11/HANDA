@@ -116,14 +116,14 @@ test('six process chapters and contact rules replay without moving the form', as
   ]);
   const chapter = page.locator('.venue-detail-columns > div').first();
   const print = () =>
-    chapter.evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--process-print')));
+    first.evaluate((el) => Number(getComputedStyle(el).opacity));
   await chapter.evaluate((el) =>
     scrollTo({ top: scrollY + el.getBoundingClientRect().top - 80, behavior: 'instant' }),
   );
   await expect.poll(print).toBeGreaterThan(0.99);
   expect(await first.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)).toBe(0);
   await page.locator('.venue-manifesto').scrollIntoViewIfNeeded();
-  await expect.poll(print).toBeLessThan(0.01);
+  await expect.poll(print).toBeCloseTo(0.24, 2);
   await chapter.evaluate((el) =>
     scrollTo({ top: scrollY + el.getBoundingClientRect().top - 80, behavior: 'instant' }),
   );

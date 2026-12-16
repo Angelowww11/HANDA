@@ -4,6 +4,8 @@ import sharp from 'sharp';
 test('the stretched heritage stroke remains continuous across the business counter', async ({
   page,
 }) => {
+  // A completed line checks pixel continuity. The replay check measures its draw.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#venue');
   await page.evaluate(() => document.fonts.ready);
   await expect
@@ -21,7 +23,7 @@ test('the stretched heritage stroke remains continuous across the business count
         .locator('.thread-draw')
         .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
     )
-    .toBeLessThan(0.8);
+    .toBeLessThan(0.01);
   // Sample the actual path geometry, then allow a small tolerance for ambient movement.
   const points = await page.locator('.thread-draw').evaluate((path) => {
     const matrix = path.getScreenCTM();

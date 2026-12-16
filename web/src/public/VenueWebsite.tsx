@@ -15,7 +15,6 @@ import { useVenueMotion } from './useVenueMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
 import { useMotionPreference } from '../services/motionPreference';
 import { ExperienceScene } from './ExperienceScene';
-import { ProcessIllustration } from './ProcessIllustration';
 
 const occasions = [
   {
@@ -635,13 +634,12 @@ export function VenueWebsite({
                 'YOUR REVIEW',
                 'Review the details together before you submit your event brief.',
               ],
-            ].map(([number, title, copy], index) => (
+            ].map(([number, title, copy]) => (
               <div key={number}>
-                <div className="process-artwork">
-                  <span className="venue-large-number" data-number={number}>
+                <div className="process-number-wrap">
+                  <span className="venue-large-number">
                     <span className="process-number-ink">{number}</span>
                   </span>
-                  <ProcessIllustration index={index} />
                 </div>
                 <h3>
                   <span className="process-title-ink">{title}</span>

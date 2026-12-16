@@ -40,20 +40,6 @@ html[data-slide-state='running'] {
   pointer-events: none;
   mix-blend-mode: normal;
 }
-::view-transition-group(handa-wave-art),
-::view-transition-image-pair(handa-wave-art),
-::view-transition-new(handa-wave-art) {
-  animation: none;
-  pointer-events: none;
-  mix-blend-mode: normal;
-}
-::view-transition-group(handa-wave-art) {
-  z-index: 12;
-}
-::view-transition-new(handa-wave-art) {
-  width: 100%;
-  height: 100%;
-}
 ::view-transition-group(handa-wave) {
   z-index: 10;
 }

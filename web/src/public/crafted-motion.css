@@ -23,12 +23,10 @@
 .venue-site .venue-detail-columns .venue-large-number::after {
   content: none;
 }
-.process-artwork {
+.process-number-wrap {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 22px;
-  min-height: clamp(110px, 11vw, 170px);
+  min-height: clamp(100px, 9vw, 150px);
 }
 .venue-site .venue-detail-columns .venue-large-number {
   position: relative;
@@ -38,39 +36,15 @@
   margin: 0;
   padding: 0;
 }
-.venue-detail-columns .venue-large-number::before {
-  content: attr(data-number);
-  position: absolute;
-  inset: 0;
-  color: transparent;
-  -webkit-text-stroke: 0.65px #6b785d;
-  opacity: calc(1 - var(--process-print, 1));
-}
-.process-sketch {
-  width: clamp(64px, 6.4vw, 100px);
-  flex: 0 0 auto;
-  color: #65765a;
-  margin-inline-end: 8px;
-  overflow: visible;
-}
-.process-sketch-wash {
-  fill: #c8d0bd;
-  opacity: 0.34;
-}
-.process-sketch-leaf {
-  fill: #9c8b6b;
-}
 .venue-site .venue-detail-columns h3 {
   margin-top: 22px;
 }
 .venue-site .thread-track {
-  stroke: #8b977d;
-  stroke-width: 1.8;
-  opacity: 0.7;
+  opacity: 0;
 }
 .venue-site .thread-draw {
   stroke: #617451;
-  stroke-width: 2.1;
+  stroke-width: 1.6;
 }
 .heritage-pen {
   pointer-events: none;
@@ -90,18 +64,14 @@
     grid-template-columns: 100px minmax(0, 1fr);
     column-gap: 20px;
   }
-  .process-artwork {
+  .process-number-wrap {
     grid-row: 1 / span 2;
     position: relative;
     display: block;
-    min-height: 140px;
+    min-height: 90px;
   }
   .venue-site .venue-detail-columns .venue-large-number {
     font-size: 74px;
-  }
-  .process-sketch {
-    width: 54px;
-    margin: 4px 0 0 4px;
   }
   .venue-site .venue-detail-columns h3 {
     grid-column: 2;

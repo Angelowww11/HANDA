@@ -142,7 +142,7 @@ test('event creation opens through a circular exposure with stationary form text
     main: getComputedStyle(document.querySelector('main')).transform,
   }));
   expect(frame.mask).toMatch(/^path\(/);
-  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'bloom');
+  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'curtains');
   expect(frame.form).toBe('none');
   expect(frame.main).toBe('none');
   await page.screenshot({ path: '../qa/workspace-curved-handoff.png' });

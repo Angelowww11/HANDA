@@ -293,7 +293,7 @@ test('sign-in opens from the pressed navigation control with a stationary circul
   const trigger = page.locator('.venue-desktop-nav').getByRole('link', { name: 'Sign in' });
   await trigger.click();
   await expect(page.locator('.venue-auth')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'orbit');
+  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'canopy');
   const frame = await page.evaluate(() => ({
     mask: getComputedStyle(document.documentElement, '::view-transition-new(handa-scene)').clipPath,
     ring: getComputedStyle(document.documentElement, '::view-transition-new(handa-wave)').clipPath,

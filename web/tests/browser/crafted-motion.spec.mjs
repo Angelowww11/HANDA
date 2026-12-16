@@ -13,10 +13,18 @@ const ready = async (page) => {
 };
 
 for (const width of [390, 1440]) {
-  test(`the chapter drawing stays observable and uses one rule at ${width}px`, async ({ page }) => {
+  test(`the icon-free chapters finish quickly and use one rule at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await ready(page);
-    await expect(page.locator('.process-sketch')).toHaveCount(6);
+    await expect(page.locator('.venue-detail-columns svg')).toHaveCount(0);
+    await expect(page.locator('.venue-large-number')).toHaveText([
+      '01',
+      '02',
+      '03',
+      '04',
+      '05',
+      '06',
+    ]);
     expect(
       await page
         .locator('.venue-detail-columns > div')
@@ -30,52 +38,54 @@ for (const width of [390, 1440]) {
         ),
     ).toBe(true);
     const chapter = page.locator('.venue-detail-columns > div').first();
+    const opacity = () =>
+      chapter.locator('.process-number-ink').evaluate((el) => Number(getComputedStyle(el).opacity));
     await chapter.evaluate((el) =>
       scrollTo({ top: scrollY + el.getBoundingClientRect().top - 90, behavior: 'instant' }),
     );
+    await expect.poll(opacity).toBe(1);
+    await chapter.evaluate((el) =>
+      scrollTo({
+        top: scrollY + el.getBoundingClientRect().top - innerHeight * 1.15,
+        behavior: 'instant',
+      }),
+    );
+    await expect.poll(opacity).toBeCloseTo(0.24, 2);
     const frames = await chapter.evaluate(
       (el) =>
         new Promise((resolve) => {
           const frames = [],
             start = performance.now(),
-            ink = el.querySelector('.process-number-ink'),
-            sketch = el.querySelector('.process-sketch path');
+            ink = el.querySelector('.process-number-ink');
+          scrollTo({ top: scrollY + el.getBoundingClientRect().top - 90, behavior: 'instant' });
           const sample = () => {
             const m = new DOMMatrix(getComputedStyle(ink).transform);
             frames.push({
               time: performance.now() - start,
-              draw: parseFloat(getComputedStyle(sketch).strokeDashoffset),
-              print: Number(getComputedStyle(el).getPropertyValue('--process-print')),
+              opacity: Number(getComputedStyle(ink).opacity),
               y: m.m42,
-              clip: getComputedStyle(ink).clipPath,
             });
-            if (performance.now() - start < 2300) requestAnimationFrame(sample);
+            if (performance.now() - start < 900) requestAnimationFrame(sample);
             else resolve(frames);
           };
           requestAnimationFrame(sample);
         }),
     );
-    expect(
-      frames.some((f) => f.time > 450 && f.time < 1000 && f.draw > 0.08 && f.draw < 0.98),
-    ).toBe(true);
+    expect(frames.some((f) => f.opacity > 0.25 && f.opacity < 0.99)).toBe(true);
     expect(frames.every((f) => Math.abs(f.y) < 0.01)).toBe(true);
-    expect(new Set(frames.map((f) => f.clip)).size).toBeGreaterThan(10);
-    expect(frames.at(-1).print).toBeGreaterThan(0.98);
+    expect(frames.find((f) => f.time >= 650).opacity).toBe(1);
     await expect(chapter.locator('h3')).toHaveText('YOUR OCCASION');
     await expect(chapter.locator('p')).toBeVisible();
     await page.screenshot({ path: `../qa/v5-chapter-proof-${width}.png` });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    expect(
-      await page
-        .locator('.process-sketch path')
-        .evaluateAll((paths) =>
-          paths.every((p) => parseFloat(getComputedStyle(p).strokeDashoffset || '0') === 0),
-        ),
-    ).toBe(true);
+    await expect.poll(opacity).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
+      false,
+    );
   });
 }
 
-test('the full heritage drawing takes a visible catch-up and retains a continuous base', async ({
+test('the heritage line visibly draws and reverses without a static duplicate', async ({
   page,
 }) => {
   await ready(page);
@@ -101,14 +111,12 @@ test('the full heritage drawing takes a visible catch-up and retains a continuou
   await expect
     .poll(() => line.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)))
     .toBeGreaterThan(0.99);
-  await page
-    .locator('.venue-heritage')
-    .evaluate((el) =>
-      scrollTo({
-        top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.1,
-        behavior: 'instant',
-      }),
-    );
+  await page.locator('.venue-heritage').evaluate((el) =>
+    scrollTo({
+      top: scrollY + el.getBoundingClientRect().bottom - innerHeight * 0.1,
+      behavior: 'instant',
+    }),
+  );
   const frames = await line.evaluate(
     (el) =>
       new Promise((resolve) => {
@@ -133,14 +141,14 @@ test('the full heritage drawing takes a visible catch-up and retains a continuou
   expect(frames.some((f) => Number(f.pen) > 0.8)).toBe(true);
   expect(
     await page.locator('.thread-track').evaluate((el) => Number(getComputedStyle(el).opacity)),
-  ).toBeGreaterThan(0.5);
+  ).toBe(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(
     await page.locator('.heritage-pen').evaluate((el) => Number(getComputedStyle(el).opacity)),
   ).toBe(0);
 });
 
-test('four illustrated transition shapes open without recovering old pixels or blocking controls', async ({
+test('four icon-free wave profiles open without recovering old pixels or blocking controls', async ({
   page,
 }) => {
   const errors = [];
@@ -164,23 +172,24 @@ test('four illustrated transition shapes open without recovering old pixels or b
   });
   await page.goto('./#overview');
   const nav = page.getByRole('navigation', { name: 'Main navigation' }),
-    art = [],
     profiles = [];
   for (const [variant, label] of [
-    ['bloom', 'Create an event'],
-    ['orbit', 'Design studio'],
-    ['seal', 'Quotations'],
-    ['ripple', 'My events 3'],
+    ['curtains', 'Create an event'],
+    ['canopy', 'Design studio'],
+    ['folio', 'Quotations'],
+    ['lens', 'My events 3'],
   ]) {
     await page.evaluate(() => (window.craftFrames = []));
     await (
-      variant === 'bloom'
+      variant === 'curtains'
         ? page.getByRole('button', { name: label, exact: true })
         : nav.getByRole('button', { name: label, exact: true })
     ).click();
     await expect(page.locator('html')).toHaveAttribute('data-wave-variant', variant);
-    await expect.poll(() => page.evaluate(() => window.craftFrames.length)).toBe(4);
-    art.push(await page.locator('.handa-shockwave-art').innerHTML());
+    await expect.poll(() => page.evaluate(() => window.craftFrames.length)).toBe(3);
+    await expect(page.locator('.handa-shockwave-art')).toHaveCount(0);
+    await expect(page.locator('.handa-shockwave-ink svg, .handa-shockwave-ink img')).toHaveCount(0);
+    expect(await page.evaluate(() => window.craftFrames.every((f) => f.duration < 800))).toBe(true);
     const result = await page.evaluate(() => {
       const opening = window.craftFrames.find(
         (f) => f.pseudo === '::view-transition-new(handa-scene)',
@@ -213,7 +222,6 @@ test('four illustrated transition shapes open without recovering old pixels or b
     await page.screenshot({ path: `../qa/v5-${variant}-proof.png` });
     // The next loop presses a real navigation control while this reveal remains paused.
   }
-  expect(new Set(art).size).toBe(4);
   expect(new Set(profiles).size).toBe(4);
   await page.evaluate(() =>
     document.getAnimations().forEach((a) => {

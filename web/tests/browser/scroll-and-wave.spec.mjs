@@ -58,10 +58,10 @@ for (const width of [390, 1440]) {
       await thread.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
     ).toBeCloseTo(offsetA, 2);
     const card = page.locator('.venue-detail-columns > div').first();
-    await scroll(page, '.venue-detail-columns > div', 0.8);
+    await scroll(page, '.venue-detail-columns > div', 1.15);
     const first = await card.locator('.process-number-ink').evaluate(pose);
-    const ruleA = await card.evaluate((el) =>
-      Number(getComputedStyle(el).getPropertyValue('--process-print')),
+    const ruleA = await card.locator('.process-number-ink').evaluate((el) =>
+      Number(getComputedStyle(el).opacity),
     );
     expect(first.y).toBe(0);
     expect(first.x).toBe(0);
@@ -70,8 +70,8 @@ for (const width of [390, 1440]) {
     const last = await card.locator('.process-number-ink').evaluate(pose);
     expect(last.y).toBeCloseTo(0, 0);
     expect(last.a).toBe(1);
-    const ruleB = await card.evaluate((el) =>
-      Number(getComputedStyle(el).getPropertyValue('--process-print')),
+    const ruleB = await card.locator('.process-number-ink').evaluate((el) =>
+      Number(getComputedStyle(el).opacity),
     );
     expect(ruleB).toBeGreaterThan(ruleA);
     expect(
@@ -135,7 +135,7 @@ test('workspace waves originate at the pressed point, vary, and survive interrup
   const create = page.getByRole('button', { name: 'Create an event', exact: true });
   const box = await create.boundingBox();
   await create.click({ position: { x: 15, y: 12 } });
-  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'bloom');
+  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'curtains');
   const first = await page.evaluate(() =>
     window.waveFrames.find((f) => f.pseudo === '::view-transition-new(handa-scene)'),
   );
@@ -145,7 +145,7 @@ test('workspace waves originate at the pressed point, vary, and survive interrup
   await page.screenshot({ path: '../qa/v4-bloom-middle.png' });
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await nav.getByRole('button', { name: 'Design studio', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'orbit');
+  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'canopy');
   await expect(page.locator('.handa-shockwave-ink')).toHaveCount(1);
   await expect(page.locator('.room-canvas .konvajs-content')).toBeVisible();
   expect(await page.locator('.room-canvas').evaluate((el) => getComputedStyle(el).transform)).toBe(
@@ -153,7 +153,7 @@ test('workspace waves originate at the pressed point, vary, and survive interrup
   );
   await page.screenshot({ path: '../qa/v4-orbit-middle.png' });
   await nav.getByRole('button', { name: 'Quotations', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'seal');
+  await expect(page.locator('html')).toHaveAttribute('data-wave-variant', 'folio');
   await expect
     .poll(() =>
       page.evaluate(

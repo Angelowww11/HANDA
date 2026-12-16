@@ -32,62 +32,26 @@ export function setupEditorialMotion(host: HTMLElement) {
 
   const chapters = host.querySelector('.venue-detail-columns');
   if (chapters)
-    slowScrub(
-      gsap.fromTo(
-        chapters,
-        { '--chapter-rule': 0 },
-        {
-          '--chapter-rule': 1,
-          ease: 'none',
-          scrollTrigger: { trigger: chapters, start: 'top 94%', end: 'center 28%', scrub: 1.8 },
-        },
-      ),
+    gsap.fromTo(
+      chapters,
+      { '--chapter-rule': 0 },
+      {
+        '--chapter-rule': 1,
+        ease: 'none',
+        scrollTrigger: { trigger: chapters, start: 'top 94%', end: 'top 70%', scrub: 0.45 },
+      },
     );
   query('.venue-detail-columns > div').forEach((card) => {
-    const drawing = gsap
-      .timeline({ scrollTrigger: { trigger: card, start: 'top 91%', end: 'top 15%', scrub: 1.5 } })
-      .fromTo(
-        card,
-        { '--process-print': 0 },
-        { '--process-print': 1, duration: 2.6, ease: 'sine.inOut' },
-        0,
-      )
-      .fromTo(
-        card.querySelector('.process-number-ink'),
-        { yPercent: 0, clipPath: 'ellipse(0% 0% at 50% 75%)' },
-        {
-          yPercent: 0,
-          clipPath: 'ellipse(110% 100% at 50% 50%)',
-          duration: 2.3,
-          ease: 'sine.inOut',
-        },
-        0.2,
-      )
-      .fromTo(
-        card.querySelectorAll('.process-sketch path:not(.process-sketch-leaf)'),
-        { strokeDasharray: 1, strokeDashoffset: 1 },
-        {
-          strokeDashoffset: 0,
-          autoRound: false,
-          duration: 2.2,
-          ease: 'sine.inOut',
-          stagger: { amount: 0.32, ease: 'sine.out' },
-        },
-        0.1,
-      )
-      .fromTo(
-        card.querySelector('.process-sketch-wash'),
-        { scale: 0.35, opacity: 0, svgOrigin: '40 40' },
-        { scale: 1, opacity: 0.34, duration: 2.4, ease: 'sine.inOut' },
-        0,
-      )
-      .fromTo(
-        card.querySelector('.process-sketch-leaf'),
-        { scale: 0, svgOrigin: '56 18' },
-        { scale: 1, duration: 1.2, ease: 'power2.out' },
-        1.2,
-      );
-    slowScrub(drawing);
+    gsap.fromTo(
+      card.querySelector('.process-number-ink'),
+      { opacity: 0.24 },
+      {
+        opacity: 1,
+        duration: 0.45,
+        ease: 'power2.out',
+        scrollTrigger: replay(card),
+      },
+    );
   });
 
   const statement = host.querySelector('.venue-statement');

@@ -1,4 +1,4 @@
-export type Ornament = 'bloom' | 'orbit' | 'seal' | 'ripple';
+export type RevealProfile = 'curtains' | 'canopy' | 'folio' | 'lens';
 type Point = { x: number; y: number };
 const count = 24;
 const angles = Array.from({ length: count }, (_, i) => (i * Math.PI * 2) / count);
@@ -18,48 +18,53 @@ export function closedCurve(points: Point[]) {
   return d + 'Z';
 }
 
-export function waveRadius(radius: number, progress: number, angle: number, variant: Ornament) {
-  const decay = 1 - progress;
-  const modulation =
-    variant === 'bloom'
-      ? 0.35 * Math.cos(6 * angle + progress * 0.5)
-      : variant === 'orbit'
-        ? 0.18 * Math.sin(2 * angle - 0.5 + progress * 0.3)
-        : variant === 'seal'
-          ? 0.22 * Math.cos(8 * angle)
-          : 0.15 * Math.sin(3 * angle + progress * 0.8);
-  return Math.max(0.5, radius * progress * (1 + modulation * decay));
-}
-
-export function ornamentPath(
+/** A fluid edge opens around the pressed point without moving live text. */
+export function curtainPath(
   x: number,
   y: number,
-  radius: number,
+  width: number,
+  height: number,
   progress: number,
-  variant: Ornament,
-  inset = 0,
+  profile: RevealProfile,
 ) {
-  const ratio = variant === 'orbit' ? 1.28 : variant === 'seal' ? 0.86 : 1;
+  const horizontal = (Math.max(x, width - x) + 48) * 1.5;
+  const vertical = (Math.max(y, height - y) + 48) * 1.5;
+  const power = profile === 'lens' ? 1 : profile === 'folio' ? 0.9 : 0.82;
   return closedCurve(
     angles.map((angle) => {
-      const r = Math.max(0.1, waveRadius(radius, progress, angle, variant) - inset);
-      const power = variant === 'orbit' ? 0.55 : variant === 'seal' ? 0.44 : 1;
       const c = Math.cos(angle),
         s = Math.sin(angle);
+      const horizontalPace =
+        profile === 'curtains'
+          ? 1.12
+          : profile === 'canopy'
+            ? 0.78
+            : profile === 'folio'
+              ? c < 0
+                ? 1.25
+                : 0.85
+              : 0.75;
+      const verticalPace = profile === 'curtains' ? 0.78 : profile === 'canopy' ? 1.12 : 0.9;
+      const phase =
+        profile === 'canopy' ? 1.2 : profile === 'folio' ? 2.1 : profile === 'lens' ? 3.2 : 0;
+      const wave =
+        1 +
+        (1 - progress) *
+          (0.14 * Math.sin(2 * angle + phase + progress * 0.65) +
+            0.055 * Math.sin(3 * angle - 0.6));
       return {
-        x: x + Math.sign(c) * Math.abs(c) ** power * r * ratio,
-        y: y + Math.sign(s) * Math.abs(s) ** power * r,
+        x:
+          x +
+          Math.sign(c) *
+            Math.abs(c) ** power *
+            (0.5 + horizontal * progress ** horizontalPace) *
+            wave,
+        y:
+          y +
+          Math.sign(s) * Math.abs(s) ** power * (0.5 + vertical * progress ** verticalPace) * wave,
       };
     }),
   );
-}
-
-/** A small filled leaf, aligned to its stem. No texture or shadow is required. */
-export function leafPath(x: number, y: number, length: number, width: number, angle: number) {
-  const c = Math.cos(angle),
-    s = Math.sin(angle);
-  const p = (a: number, b: number) => `${n(x + a * c - b * s)},${n(y + a * s + b * c)}`;
-  return `M${p(0, 0)}Q${p(length * 0.35, -width)} ${p(length, 0)}Q${p(length * 0.35, width)} ${p(0, 0)}Z`;
 }
 
 /** A bowed fabric edge has an intermediate pose, rather than a straight wipe. */
