@@ -1,0 +1,340 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HANDA - Alberto's Banquet Hall Workspace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@300;400;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap');
+
+        :root {
+            --color-ivory: #F9F7F2;
+            --color-charcoal: #1A1A1A;
+            --color-gold: #C5A059;
+            --color-gold-muted: #D4B982;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--color-ivory);
+            color: var(--color-charcoal);
+        }
+
+        .serif {
+            font-family: 'Crimson Pro', serif;
+        }
+
+        .sidebar-link-active {
+            background-color: rgba(197, 160, 89, 0.1);
+            color: var(--color-gold);
+            border-right: 2px solid var(--color-gold);
+        }
+
+        .btn-gold {
+            background-color: var(--color-gold);
+            transition: all 0.3s ease;
+        }
+
+        .btn-gold:hover {
+            background-color: #b38e4a;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #e2e2e2;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="flex min-h-screen" data-sd-id="1">
+        <!-- Sidebar -->
+        <aside class="w-[232px] bg-[#141414] text-white flex flex-col fixed h-full z-50" data-sd-id="2">
+            <div class="p-8 flex flex-col items-center" data-sd-id="3">
+                <img src="https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/f4874d70-d675-4a5a-a4bd-bfed08234b32/brand-assets/albertos-logo.png/codex-clipboard-b8df8cd4-1210-489a-ba51-d2018a9a2b98.png" alt="Alberto's Banquet Hall" class="w-32 h-32 object-contain mb-8" data-sd-id="4">
+            </div>
+
+            <nav class="flex-1 px-4 space-y-1" data-sd-id="5">
+                <p class="text-[10px] uppercase tracking-[0.2em] text-gray-500 mb-4 px-4" data-sd-id="6">Main Menu</p>
+                <a href="#" id="nav-overview" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium sidebar-link-active" data-sd-id="7">
+                    <iconify-icon icon="lucide:layout-grid"></iconify-icon>
+                    Overview
+                </a>
+                <a href="#" id="nav-events" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-colors" data-sd-id="8">
+                    <iconify-icon icon="lucide:calendar-days"></iconify-icon>
+                    My Events
+                </a>
+                <a href="#" id="nav-studio" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-colors" data-sd-id="9">
+                    <iconify-icon icon="lucide:palette"></iconify-icon>
+                    Design Studio
+                </a>
+                <a href="#" id="nav-quotes" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-colors" data-sd-id="10">
+                    <iconify-icon icon="lucide:file-text"></iconify-icon>
+                    Quotations
+                </a>
+                <a href="#" id="nav-agreements" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-colors" data-sd-id="11">
+                    <iconify-icon icon="lucide:signature"></iconify-icon>
+                    Agreements
+                </a>
+
+                <div class="pt-8" data-sd-id="12">
+                    <p class="text-[10px] uppercase tracking-[0.2em] text-gray-500 mb-4 px-4" data-sd-id="13">Management</p>
+                    <a href="#" id="nav-owner" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-colors" data-sd-id="14">
+                        <iconify-icon icon="lucide:briefcase"></iconify-icon>
+                        Owner Workspace
+                    </a>
+                </div>
+            </nav>
+
+            <div class="p-6 border-t border-white/5" data-sd-id="15">
+                <div class="flex items-center gap-3" data-sd-id="16">
+                    <div class="w-8 h-8 rounded-full bg-[#C5A059] flex items-center justify-center text-xs font-bold" data-sd-id="17">
+                        MS
+                    </div>
+                    <div class="overflow-hidden" data-sd-id="18">
+                        <p class="text-xs font-semibold truncate" data-sd-id="19">Maya Santos</p>
+                        <p class="text-[10px] text-gray-500 truncate" data-sd-id="20">Premium Planner</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 ml-[232px] p-8 lg:p-12 overflow-y-auto" data-sd-id="21">
+            <!-- Header -->
+            <header class="flex justify-between items-center mb-12" data-sd-id="22">
+                <div class="flex items-center gap-4 text-xs font-medium text-gray-400" data-sd-id="23">
+                    <span class="flex items-center gap-1 hover:text-charcoal cursor-pointer" data-sd-id="24">
+                        HANDA
+                        <iconify-icon icon="lucide:chevron-right" class="text-[10px]"></iconify-icon>
+                    </span>
+                    <span class="text-charcoal" data-sd-id="25">Workspace Overview</span>
+                </div>
+                
+                <div class="flex items-center gap-6" data-sd-id="26">
+                    <div class="flex flex-col items-end" data-sd-id="27">
+                        <p class="text-[10px] font-bold tracking-widest uppercase text-gold" data-sd-id="28">November 17, 2026</p>
+                        <span class="inline-block px-2 py-0.5 bg-gray-100 rounded text-[9px] font-bold text-gray-500 mt-1" data-sd-id="29">DEMO WORKSPACE</span>
+                    </div>
+                    <button id="notif-btn" class="relative p-2 text-gray-400 hover:text-charcoal" data-sd-id="30">
+                        <iconify-icon icon="lucide:bell" class="text-xl"></iconify-icon>
+                        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-[#C5A059] rounded-full border-2 border-ivory" data-sd-id="31"></span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Greeting & Hero -->
+            <section class="mb-16" data-sd-id="32">
+                <h1 class="serif text-5xl md:text-6xl text-charcoal mb-8 leading-tight tracking-tight" data-sd-id="33">
+                    Your next beautiful celebration,
+                </h1>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8" data-sd-id="34">
+                    <!-- Event Card -->
+                    <div class="lg:col-span-8 group relative h-[480px] rounded-2xl overflow-hidden border border-black/5 shadow-sm" data-sd-id="35">
+                        <img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&amp;fit=crop&amp;q=80&amp;w=2070" alt="Wedding Table Setting" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-sd-id="36">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-10" data-sd-id="37">
+                            <div class="flex flex-col md:flex-row md:items-end justify-between gap-6" data-sd-id="38">
+                                <div data-sd-id="39">
+                                    <span class="inline-block px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-[10px] font-bold text-white tracking-widest uppercase mb-4" data-sd-id="40">
+                                        Up Next
+                                    </span>
+                                    <h2 class="serif text-4xl text-white mb-2" data-sd-id="41">Maya &amp; Luis Wedding</h2>
+                                    <p class="text-white/70 text-sm flex items-center gap-2" data-sd-id="42">
+                                        <iconify-icon icon="lucide:calendar"></iconify-icon>
+                                        December 12, 2026
+                                        <span class="mx-2" data-sd-id="43">•</span>
+                                        <iconify-icon icon="lucide:map-pin"></iconify-icon>
+                                        Grand Ballroom
+                                    </p>
+                                </div>
+                                <a href="#" id="cta-continue-planning" class="btn-gold px-8 py-4 text-white rounded-full text-xs font-bold uppercase tracking-widest flex items-center gap-3" data-sd-id="44">
+                                    Continue Planning
+                                    <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sidebar Info -->
+                    <div class="lg:col-span-4 flex flex-col gap-8" data-sd-id="45">
+                        <!-- Calendar Compact -->
+                        <div class="bg-white p-6 rounded-2xl border border-black/5 shadow-sm" data-sd-id="46">
+                            <div class="flex justify-between items-center mb-6" data-sd-id="47">
+                                <h3 class="text-xs font-bold tracking-widest uppercase" data-sd-id="48">November 2026</h3>
+                                <div class="flex gap-2" data-sd-id="49">
+                                    <button class="p-1 text-gray-300 hover:text-charcoal" data-sd-id="50"><iconify-icon icon="lucide:chevron-left"></iconify-icon></button>
+                                    <button class="p-1 text-gray-300 hover:text-charcoal" data-sd-id="51"><iconify-icon icon="lucide:chevron-right"></iconify-icon></button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-7 gap-y-3 text-center mb-2" data-sd-id="52">
+                                <div class="text-[10px] font-bold text-gray-400" data-sd-id="53">SU</div>
+                                <div class="text-[10px] font-bold text-gray-400" data-sd-id="54">MO</div>
+                                <div class="text-[10px] font-bold text-gray-400" data-sd-id="55">TU</div>
+                                <div class="text-[10px] font-bold text-gray-400" data-sd-id="56">WE</div>
+                                <div class="text-[10px] font-bold text-gray-400" data-sd-id="57">TH</div>
+                                <div class="text-[10px] font-bold text-gray-400" data-sd-id="58">FR</div>
+                                <div class="text-[10px] font-bold text-gray-400" data-sd-id="59">SA</div>
+                                
+                                <div class="text-xs py-2 opacity-20" data-sd-id="60">26</div>
+                                <div class="text-xs py-2 opacity-20" data-sd-id="61">27</div>
+                                <div class="text-xs py-2 opacity-20" data-sd-id="62">28</div>
+                                <div class="text-xs py-2 opacity-20" data-sd-id="63">29</div>
+                                <div class="text-xs py-2 opacity-20" data-sd-id="64">30</div>
+                                <div class="text-xs py-2 opacity-20" data-sd-id="65">31</div>
+                                <div class="text-xs py-2" data-sd-id="66">1</div>
+
+                                <div class="text-xs py-2 font-medium" data-sd-id="67">15</div>
+                                <div class="text-xs py-2 font-medium" data-sd-id="68">16</div>
+                                <div class="text-xs py-2 bg-gold/10 text-gold rounded-full font-bold" data-sd-id="69">17</div>
+                                <div class="text-xs py-2 font-medium" data-sd-id="70">18</div>
+                                <div class="text-xs py-2 font-medium" data-sd-id="71">19</div>
+                                <div class="text-xs py-2 font-medium" data-sd-id="72">20</div>
+                                <div class="text-xs py-2 font-medium" data-sd-id="73">21</div>
+                            </div>
+                        </div>
+
+                        <!-- Next Steps -->
+                        <div class="bg-white p-6 rounded-2xl border border-black/5 flex-1 shadow-sm" data-sd-id="74">
+                            <h3 class="text-xs font-bold tracking-widest uppercase mb-6" data-sd-id="75">Immediate Tasks</h3>
+                            <ul class="space-y-4" data-sd-id="76">
+                                <li class="flex items-start gap-4 group cursor-pointer" data-sd-id="77">
+                                    <span class="w-5 h-5 rounded border border-gray-200 flex-shrink-0 mt-0.5 group-hover:border-gold transition-colors" data-sd-id="78"></span>
+                                    <div data-sd-id="79">
+                                        <p class="text-sm font-medium" data-sd-id="80">Approve Floral Proposal</p>
+                                        <p class="text-[11px] text-gray-400" data-sd-id="81">Maya &amp; Luis Wedding</p>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-4 group cursor-pointer" data-sd-id="82">
+                                    <span class="w-5 h-5 rounded border border-gray-200 flex-shrink-0 mt-0.5 group-hover:border-gold transition-colors" data-sd-id="83"></span>
+                                    <div data-sd-id="84">
+                                        <p class="text-sm font-medium" data-sd-id="85">Initial Guest List Upload</p>
+                                        <p class="text-[11px] text-gray-400" data-sd-id="86">Santos 25th Anniv</p>
+                                    </div>
+                                </li>
+                                <li class="flex items-start gap-4 group cursor-pointer" data-sd-id="87">
+                                    <span class="w-5 h-5 rounded-full bg-gold/20 flex items-center justify-center flex-shrink-0 mt-0.5" data-sd-id="88">
+                                        <iconify-icon icon="lucide:check" class="text-gold text-xs"></iconify-icon>
+                                    </span>
+                                    <div data-sd-id="89">
+                                        <p class="text-sm font-medium text-gray-400 line-through" data-sd-id="90">Confirm Venue Deposit</p>
+                                        <p class="text-[11px] text-gray-300" data-sd-id="91">Completed yesterday</p>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- My Events Table -->
+            <section data-sd-id="92">
+                <div class="flex justify-between items-center mb-8" data-sd-id="93">
+                    <h3 class="serif text-3xl" data-sd-id="94">My Events</h3>
+                    <a href="#" id="view-all-events" class="text-xs font-bold tracking-widest uppercase text-gold hover:underline" data-sd-id="95">View All Scheduled</a>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-black/5 overflow-hidden shadow-sm" data-sd-id="96">
+                    <table class="w-full text-left" data-sd-id="97">
+                        <thead data-sd-id="98">
+                            <tr class="border-bottom border-black/5 bg-gray-50/50" data-sd-id="99">
+                                <th class="px-8 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest" data-sd-id="100">Event Name</th>
+                                <th class="px-8 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest" data-sd-id="101">Date</th>
+                                <th class="px-8 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest" data-sd-id="102">Status</th>
+                                <th class="px-8 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center" data-sd-id="103">Guests</th>
+                                <th class="px-8 py-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-right" data-sd-id="104">Price (PHP)</th>
+                                <th class="px-8 py-4" data-sd-id="105"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100" data-sd-id="106">
+                            <tr class="hover:bg-ivory/50 transition-colors cursor-pointer group" data-sd-id="107">
+                                <td class="px-8 py-6" data-sd-id="108">
+                                    <p class="text-sm font-semibold" data-sd-id="109">Maya &amp; Luis Wedding</p>
+                                    <p class="text-[11px] text-gray-400" data-sd-id="110">Grand Ballroom • Full Package</p>
+                                </td>
+                                <td class="px-8 py-6 text-sm text-gray-500" data-sd-id="111">Dec 12, 2026</td>
+                                <td class="px-8 py-6" data-sd-id="112">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gold/10 text-gold text-[10px] font-bold uppercase" data-sd-id="113">
+                                        <span class="w-1 h-1 rounded-full bg-gold" data-sd-id="114"></span>
+                                        Planning
+                                    </span>
+                                </td>
+                                <td class="px-8 py-6 text-sm text-center" data-sd-id="115">250</td>
+                                <td class="px-8 py-6 text-sm text-right font-medium" data-sd-id="116">₱ 450,000.00</td>
+                                <td class="px-8 py-6 text-right" data-sd-id="117">
+                                    <iconify-icon icon="lucide:more-horizontal" class="text-gray-300 group-hover:text-charcoal"></iconify-icon>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-ivory/50 transition-colors cursor-pointer group" data-sd-id="118">
+                                <td class="px-8 py-6" data-sd-id="119">
+                                    <p class="text-sm font-semibold" data-sd-id="120">Santos 25th Anniversary</p>
+                                    <p class="text-[11px] text-gray-400" data-sd-id="121">Garden Terrace • Evening Reception</p>
+                                </td>
+                                <td class="px-8 py-6 text-sm text-gray-500" data-sd-id="122">Jan 15, 2027</td>
+                                <td class="px-8 py-6" data-sd-id="123">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-bold uppercase" data-sd-id="124">
+                                        <span class="w-1 h-1 rounded-full bg-gray-400" data-sd-id="125"></span>
+                                        Draft
+                                    </span>
+                                </td>
+                                <td class="px-8 py-6 text-sm text-center" data-sd-id="126">80</td>
+                                <td class="px-8 py-6 text-sm text-right font-medium" data-sd-id="127">₱ 125,000.00</td>
+                                <td class="px-8 py-6 text-right" data-sd-id="128">
+                                    <iconify-icon icon="lucide:more-horizontal" class="text-gray-300 group-hover:text-charcoal"></iconify-icon>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-ivory/50 transition-colors cursor-pointer group" data-sd-id="129">
+                                <td class="px-8 py-6" data-sd-id="130">
+                                    <p class="text-sm font-semibold" data-sd-id="131">TechCorp Annual Gala</p>
+                                    <p class="text-[11px] text-gray-400" data-sd-id="132">Convention Center • Corporate</p>
+                                </td>
+                                <td class="px-8 py-6 text-sm text-gray-500" data-sd-id="133">Mar 04, 2027</td>
+                                <td class="px-8 py-6" data-sd-id="134">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-green-50 text-green-600 text-[10px] font-bold uppercase" data-sd-id="135">
+                                        <span class="w-1 h-1 rounded-full bg-green-500" data-sd-id="136"></span>
+                                        Confirmed
+                                    </span>
+                                </td>
+                                <td class="px-8 py-6 text-sm text-center" data-sd-id="137">500</td>
+                                <td class="px-8 py-6 text-sm text-right font-medium" data-sd-id="138">₱ 820,000.00</td>
+                                <td class="px-8 py-6 text-right" data-sd-id="139">
+                                    <iconify-icon icon="lucide:more-horizontal" class="text-gray-300 group-hover:text-charcoal"></iconify-icon>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Mobile Overlay (Simple Alert for Demo) -->
+    <div class="fixed bottom-0 left-0 w-full bg-charcoal text-white p-4 lg:hidden z-[60] flex items-center justify-between" data-sd-id="140">
+        <p class="text-xs font-medium" data-sd-id="141">Desktop experience optimized for 1440px viewport.</p>
+        <button class="text-gold text-[10px] font-bold uppercase" data-sd-id="142">Dismiss</button>
+    </div>
+
+    <script>
+        // Basic interaction simulation for the preview
+        const links = document.querySelectorAll('aside nav a');
+        links.forEach(link => {
+            link.addEventListener('click', (e) => {
+                links.forEach(l => l.classList.remove('sidebar-link-active', 'text-white'));
+                links.forEach(l => {
+                    if (!l.classList.contains('sidebar-link-active')) {
+                        l.classList.add('text-gray-400');
+                    }
+                });
+                link.classList.add('sidebar-link-active');
+                link.classList.remove('text-gray-400');
+            });
+        });
+    </script>
+
+</body></html>
