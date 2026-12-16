@@ -44,7 +44,7 @@ for (const viewport of [
   });
 }
 
-test('the celebration thread flows in view and stops outside the scene and under reduced motion', async ({
+test('the celebration thread follows scroll and stops outside the scene and under reduced motion', async ({
   page,
 }) => {
   await page.goto('./#venue');
@@ -62,7 +62,9 @@ test('the celebration thread flows in view and stops outside the scene and under
     window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 80, behavior: 'instant' }),
   );
   await expect(heritage).toHaveAttribute('data-in-view', '');
+  await page.waitForTimeout(900);
   const first = await path.getAttribute('d');
+  await page.evaluate(() => scrollBy({ top: 180, behavior: 'instant' }));
   await expect.poll(() => path.getAttribute('d')).not.toBe(first);
   expect(
     await page
