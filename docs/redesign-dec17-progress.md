@@ -29,7 +29,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] 5. Add the room-to-plan entrance and repeat-visit behavior.
 - [x] 6. Complete editor scrolling, context menu, chairs, numbers, keyboard tools, history, and autosave.
 - [x] 7. Add server validation, private storage, login, staff review, and server tests.
-- [ ] A. Add the layered hall scene and capture instructions.
+- [x] A. Add the layered hall scene and capture instructions.
 - [ ] B. Add the circular theme change.
 - [ ] C. Add the evening lighting.
 - [ ] D. Add the room preview and interruption handling.
@@ -212,3 +212,12 @@ The staff screen saves New, Contacted, and Confirmed states through the private 
 The staff screen fits 390px. Its sign-in link preserves the staff destination. An explicit button requests email verification when needed.
 The test creates a fresh temporary account. A restricted helper grants its test-only staff claim. Cleanup removes the account and its records.
 The production build passes. All sixty domain and server checks remain green. Signature moments A through E and final deployment remain open.
+
+Signature A checks: six production-browser checks pass across the hall scene and route carry. The production build passes.
+The 300% scroll pin dresses a layered SVG hall through the five requested captions. Scrolling backward reverses the room and captions.
+Tables settle from the centre outward. Linens, flowers, plates, evening light, and candles appear before the head-table camera movement.
+The Skip link stays below the fixed header, including after upward scrolling. It opens the existing gallery directly.
+Reduced motion shows the complete room without a pin or camera movement. The 390px capture is in `design/dec17/signature-a-390.png`.
+The project has no matching fixed-camera photo layers. The visible concept label identifies the SVG fallback.
+`docs/hall-scene-photographs.md` lists the photographs and camera settings for a later photographic replacement.
+Signature moments B through E and the final deployment remain open.

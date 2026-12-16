@@ -19,6 +19,7 @@ import { ProcessSteps } from '../sections/ProcessSteps';
 import { restoredPosition } from '../services/routeHistory';
 import { useGalleryStrip } from '../sections/useGalleryStrip';
 import { ClosingTable } from '../sections/ClosingTable';
+import { HallDressing } from '../sections/HallDressing';
 import { slideChange } from '../services/motion';
 import { prepareCarry } from '../transitions/carryFrame';
 import { ImageCursor } from '../sections/ImageCursor';
@@ -636,6 +637,7 @@ export function VenueWebsite({
         <ProcessSteps ready={ready} />
 
         <ExperienceScene reduced={reduced} />
+        <HallDressing ready={ready} />
 
         <section className="venue-statement" aria-label="Our invitation">
           <div className="venue-statement-photo">
