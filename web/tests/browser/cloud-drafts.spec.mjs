@@ -134,6 +134,13 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
     await expect(page.getByText('Pictures saved privately.', { exact: true })).toBeVisible({
       timeout: 45000,
     });
+    await page
+      .getByRole('navigation', { name: 'Event creation steps', exact: true })
+      .getByRole('button', { name: '03 Venue', exact: true })
+      .click();
+    await page.getByRole('button', { name: 'Design my layout', exact: true }).click();
+    await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Continue to inspiration', exact: true }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByRole('button', { name: 'Continue to contact', exact: true }).click();
@@ -150,6 +157,13 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
       page.getByRole('heading', { name: 'Your brief is with us.', exact: true }),
     ).toBeVisible({ timeout: 45000 });
     await expect(page.locator('.receipt-reference')).toContainText('HND-');
+    await expect(page.locator('.brief-receipt')).toHaveAttribute(
+      'data-invitation-state',
+      'complete',
+    );
+    const imageDownload = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download as image', exact: true }).click();
+    expect((await imageDownload).suggestedFilename()).toMatch(/^HANDA-HND-.*\.png$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,
     );
@@ -157,7 +171,9 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
       headers: { Authorization: `Bearer ${token}` },
       data: { op: 'drafts.list' },
     });
-    expect((await submitted.json()).briefs[0].status).toBe('New');
+    const savedBrief = (await submitted.json()).briefs[0];
+    expect(savedBrief.status).toBe('New');
+    expect(savedBrief.brief.layout.items.some((item) => item.tableNumber)).toBe(true);
     await page.goto('./#staff');
     await expect(page.locator('.staff-message')).toContainText(
       'This account does not have staff access.',

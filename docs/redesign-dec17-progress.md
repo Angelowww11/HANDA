@@ -33,7 +33,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] B. Add the circular theme change.
 - [x] C. Add the evening lighting.
 - [x] D. Add the room preview and interruption handling.
-- [ ] E. Add the submitted invitation and image download.
+- [x] E. Add the submitted invitation and image download.
 
 ## Completion audit
 
@@ -244,3 +244,11 @@ The six-second camera moves from the entrance toward the head-table position. Co
 Any pointer press or key returns to the same canvas. The dialog restores keyboard focus and preserves the saved plan and editor history.
 Reduced motion shows a static plan without tilt or camera travel. The 390px check finds no horizontal overflow.
 The room capture is in `design/dec17/signature-d-room-preview.png`. Signature E and the final deployment remain open.
+
+Signature E checks: seven production-browser checks and the production build pass. The full real cloud browser flow also passes.
+The submitted brief settles into an invitation, closes its envelope, presses the wax seal over 500ms, and reveals the server reference.
+The invitation retains the occasion, date, colours, and actual miniature plan. It offers a PNG download and links to home and saved briefs.
+The exported PNG measures 1200×1700. It includes the original logo and submitted details. It identifies the brief as an event request.
+The real cloud check now includes a saved numbered layout, pictures, submission, PNG download, visitor denial, and staff status changes.
+Reduced motion uses a short fade with a still envelope. The 390px check finds no horizontal overflow.
+The invitation capture is in `design/dec17/signature-e-invitation.png`. The final browser, performance, acceptance, and deployment checks remain open.

@@ -1,0 +1,114 @@
+.invitation-stage {
+  position: relative;
+  max-width: 650px;
+  margin: 40px auto 0;
+  padding: 0 20px 110px;
+  perspective: 1200px;
+  isolation: isolate;
+}
+.invitation-stage .invitation-card {
+  position: relative;
+  margin: 0 auto;
+  padding-bottom: 150px;
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  z-index: 1;
+}
+.invitation-envelope-back {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 250px;
+  border: 1px solid #9aa57e;
+  background: #c9d1c0;
+}
+.invitation-envelope-front {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 220px;
+  background: #e8e7d8;
+  border: 1px solid #9aa57e;
+  clip-path: polygon(0 0, 50% 48%, 100% 0, 100% 100%, 0 100%);
+  z-index: 3;
+}
+.invitation-left-fold,
+.invitation-right-fold {
+  position: absolute;
+  bottom: 1px;
+  width: 50%;
+  height: 245px;
+  background: #e8e7d8;
+  z-index: 2;
+}
+.invitation-left-fold {
+  left: 1px;
+  transform-origin: left;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+.invitation-right-fold {
+  right: 1px;
+  transform-origin: right;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.invitation-envelope-flap {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 70px;
+  height: 180px;
+  background: #dce2d9;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  z-index: 4;
+  transform-origin: 50% 0;
+}
+.invitation-wax-seal {
+  position: absolute;
+  z-index: 5;
+  bottom: 78px;
+  left: calc(50% - 31px);
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: #c9a46a;
+  color: #232520;
+  border: 1px solid #80632e;
+  display: grid;
+  place-items: center;
+  font: 400 42px/1 var(--serif);
+  box-shadow: var(--setting-shadow, 0 12px 28px rgba(63, 46, 27, 0.16));
+}
+.brief-receipt > .receipt-reference {
+  margin: 28px auto 36px;
+  font-size: 16px;
+}
+.brief-receipt > .button {
+  margin: 8px;
+}
+@media (max-width: 600px) {
+  .invitation-stage {
+    padding: 0 12px 100px;
+  }
+  .invitation-stage .invitation-card {
+    padding-bottom: 120px;
+  }
+  .invitation-envelope-back {
+    height: 210px;
+  }
+  .invitation-envelope-front {
+    height: 180px;
+  }
+  .invitation-left-fold,
+  .invitation-right-fold {
+    height: 205px;
+  }
+  .invitation-envelope-flap {
+    bottom: 60px;
+    height: 150px;
+  }
+  .invitation-wax-seal {
+    bottom: 58px;
+  }
+}
