@@ -14,9 +14,10 @@
     "dev:api": "node --env-file=.env.local --import tsx scripts/dev-with-api.mts",
     "build": "tsc --noEmit && vite build && node scripts/prepare-sites-build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/domain.test.ts tests/planner-insights.test.ts tests/business-history.test.ts tests/brief-api.test.ts tests/draft-sync.test.ts",
+    "test": "tsx --test tests/domain.test.ts tests/planner-insights.test.ts tests/business-history.test.ts tests/brief-api.test.ts tests/draft-sync.test.ts tests/auth-navigation.test.ts",
     "preview": "vite preview",
     "test:browser": "playwright test",
+    "test:functional": "playwright test --config playwright.functional.config.mjs",
     "test:sites": "node --test tests/sites-worker.test.mjs",
     "test:server-esm": "node --no-experimental-require-module scripts/check-server-esm.mjs",
     "test:cloud": "node --env-file=.env.local --import tsx scripts/check-firebase-cloud.mts"

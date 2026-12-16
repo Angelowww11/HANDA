@@ -6,10 +6,15 @@ import { createEvent } from '../src/domain/seed';
 import { toEventBrief, fromEventBrief } from '../src/domain/brief';
 import { workspaceSchema } from '../src/domain/storage-schema';
 import { restoreCachedForm } from '../src/services/formDraft';
+import { deviceDraftCopy } from '../src/services/draftRecovery';
 
 test('refreshing an acknowledged draft adopts the remote version before the next offline edit', async () => {
-  const event = createEvent(), versions: number[] = [];
-  const sync = new DraftSync({ online: () => true, status() {}, acknowledged() {},
+  const event = createEvent(),
+    versions: number[] = [];
+  const sync = new DraftSync({
+    online: () => true,
+    status() {},
+    acknowledged() {},
     async send(body) {
       const request = body as { expectedVersion: number };
       versions.push(request.expectedVersion);
@@ -184,4 +189,109 @@ test('restoring changed brief answers retains newer layout and document records'
   assert.equal(restored.contactEmail, 'new@example.com');
   assert.equal(restored.designVersion, 2);
   assert.deepEqual(restored.placements, current.placements);
+});
+
+test('retry saves the newest answers after a temporary service failure', async () => {
+  const event = createEvent({ remoteVersion: 4 }),
+    requests: { expectedVersion: number; brief: { name: string } }[] = [];
+  const sync = new DraftSync({
+    online: () => true,
+    status() {},
+    acknowledged() {},
+    async send(body) {
+      requests.push(body as (typeof requests)[number]);
+      if (requests.length === 1) throw new BriefApiError(503, 'The service cannot connect.');
+      return { version: 5 };
+    },
+  });
+  await assert.rejects(sync.save(event), /cannot connect/);
+  await sync.save({ ...event, name: 'The latest device answers' });
+  assert.deepEqual(
+    requests.map((request) => request.expectedVersion),
+    [4, 4],
+  );
+  assert.equal(requests[1].brief.name, 'The latest device answers');
+  sync.dispose();
+});
+
+test('a conflict stops repeated writes until both versions have been preserved', async () => {
+  const event = createEvent({ remoteVersion: 1 }),
+    remote = {
+      brief: toEventBrief({ ...event, name: 'Cloud answers' }),
+      version: 3,
+      status: 'Draft' as const,
+    };
+  let saves = 0;
+  const sync = new DraftSync({
+    online: () => true,
+    status() {},
+    acknowledged() {},
+    async send(body) {
+      if ((body as { op: string }).op === 'draft.get') return remote;
+      saves++;
+      if (saves === 1) throw new BriefApiError(409, 'Version changed.');
+      assert.equal((body as { expectedVersion: number }).expectedVersion, 3);
+      return { version: 4 };
+    },
+  });
+  await assert.rejects(sync.save(event), /Version changed/);
+  sync.queue({ ...event, name: 'More device answers' }, 0);
+  await sync.retry();
+  assert.equal(saves, 1);
+  assert.equal(sync.conflict(event.id)?.brief.name, 'Cloud answers');
+  const exposed = sync.conflict(event.id)!;
+  exposed.brief.name = 'Changed outside the coordinator';
+  assert.equal(sync.conflict(event.id)?.brief.name, 'Cloud answers');
+  sync.acceptSaved(fromEventBrief(remote.brief, remote));
+  assert.equal(sync.conflict(event.id), null);
+  await sync.save({ ...fromEventBrief(remote.brief, remote), notes: 'A later edit' });
+  assert.equal(saves, 2);
+  sync.dispose();
+});
+
+test('a recovery copy keeps answers and the exact layout without copying approvals', () => {
+  const source = createEvent({
+    name: '',
+    guests: 0,
+    contactConsent: true,
+    remoteVersion: 8,
+    submissionReference: 'HND-EXISTING',
+    briefConfirmed: true,
+    remotePhotoIds: [crypto.randomUUID()],
+    requestReviewed: 'Approved',
+    amendments: [],
+    payments: [],
+    activity: [{ text: 'Confirmed', at: '2026-12-17' }],
+  });
+  source.placements = [
+    {
+      id: 'table-a',
+      itemId: 'round-set',
+      x: 3,
+      y: 4,
+      rotation: 15,
+      tableNumber: 7,
+      chairCount: 5,
+      customColor: '#355744',
+      cushionColor: '#bb934e',
+    },
+  ];
+  source.quote = { approved: true } as never;
+  const before = structuredClone(source),
+    id = crypto.randomUUID(),
+    copy = deviceDraftCopy(source, id);
+  assert.deepEqual(source, before);
+  assert.equal(copy.id, id);
+  assert.equal(copy.guests, 0);
+  assert.equal(copy.contactConsent, true);
+  assert.deepEqual(copy.placements, source.placements);
+  assert.notEqual(copy.placements, source.placements);
+  assert.equal(copy.submissionReference, undefined);
+  assert.equal(copy.remoteVersion, undefined);
+  assert.equal(copy.remotePhotoIds, undefined);
+  assert.equal(copy.quote, undefined);
+  assert.equal(copy.requestReviewed, undefined);
+  assert.equal(copy.briefConfirmed, false);
+  assert.equal(copy.syncDirty, true);
+  assert.deepEqual(copy.activity, []);
 });

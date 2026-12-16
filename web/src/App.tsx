@@ -326,8 +326,13 @@ function Workspace() {
     setState((previous) => {
       const existing = previous.events.find((event) => event.id === draft.id);
       let changed = true;
-      try { changed = !existing || JSON.stringify(toEventBrief(existing)) !== JSON.stringify(toEventBrief(draft)); }
-      catch { changed = true; }
+      try {
+        changed =
+          !existing ||
+          JSON.stringify(toEventBrief(existing)) !== JSON.stringify(toEventBrief(draft));
+      } catch {
+        changed = true;
+      }
       const next = {
         ...draft,
         remoteVersion: existing?.remoteVersion ?? draft.remoteVersion,
@@ -357,7 +362,18 @@ function Workspace() {
         : view;
   return (
     <CloudDraftContext.Provider
-      value={cloud.client ? { client: cloud.client, status: cloud.status } : null}
+      value={
+        cloud.client
+          ? {
+              client: cloud.client,
+              status: cloud.status,
+              copyDraft: async (source) => {
+                const id = await cloud.copyDraft(source);
+                navigate('create', id);
+              },
+            }
+          : null
+      }
     >
       <div className="app-shell" style={occasionStyle(event)}>
         <a
