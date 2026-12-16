@@ -18,6 +18,8 @@ export function CreateEventPage({
   onDraftChange?: (event: EventRecord) => void;
 }) {
   const [initialEvent] = useState(event);
+  const [submitting, setSubmitting] = useState(false);
+  const locked = submitting || !!initialEvent?.submissionReference;
   const [occasion, setOccasion] = useState(() => {
     if (event) return event.type;
     try {
@@ -54,6 +56,7 @@ export function CreateEventPage({
           {(['Wedding', 'Debut', 'Birthday'] as const).map((type) => (
             <button
               type="button"
+              disabled={locked}
               key={type}
               aria-pressed={occasion === type}
               aria-label={`Choose ${type}`}
@@ -65,10 +68,18 @@ export function CreateEventPage({
           ))}
         </div>
       </header>
-      <button type="button" className="text-button create-additional-occasion" onClick={() => setOccasion('Family gathering')}>Choose Family gathering</button>
+      <button
+        type="button"
+        className="text-button create-additional-occasion"
+        disabled={locked}
+        onClick={() => setOccasion('Family gathering')}
+      >
+        Choose Family gathering
+      </button>
       <EventForm
         event={initialEvent}
         onDraftChange={onDraftChange}
+        onBusyChange={setSubmitting}
         isNew
         variant="page"
         onSave={onSave}

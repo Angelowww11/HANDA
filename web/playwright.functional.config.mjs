@@ -21,6 +21,7 @@ export default defineConfig({
     'planning-entry.spec.mjs',
     'public-website.spec.mjs',
     'staff-access.spec.mjs',
+    'submission-state.spec.mjs',
     'studio-quick-actions.spec.mjs',
     'workflows.spec.mjs',
   ],
