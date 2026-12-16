@@ -46,3 +46,12 @@ Restored the invitation panels, drawn prelude and progress rail, photographic he
 
 Validation: TypeScript passes. Five new public checks pass at 390px and 1440px, including reduced motion. Five Studio arrival checks pass. Four carried-photograph and navigation checks pass after selecting the visible occasion through its gallery control. Inspected the intro and both venue captures. Updated the handoff test to select the restored gallery before using its planning button.
 
+
+## Stage 2 — measured process line
+
+The six stages use a measured continuous path with a clear corridor between desktop rows. The phone layout uses a quiet vertical line. The line starts hidden, follows scrolling directly, and reverses immediately. Each number and description reveals at its measured path position. Removed the six decorative icons and the long process pin. Kept all six Start here links and their existing step-intent actions.
+
+Validation: TypeScript passes. Desktop and phone checks pass for hidden initial state, direct progress, reversal, ordered thresholds, all six final reveals, and reduced motion. Inspected both layouts. Stage 1 commit: 9bb55ad.
+
+Latest user refinement: replace curved curtain reveals throughout the public website with rectangular photograph movement and crossfades. Keep the loading line and the protected Studio appearance.
+
