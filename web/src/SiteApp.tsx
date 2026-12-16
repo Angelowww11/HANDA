@@ -57,13 +57,6 @@ const publicRoutes = new Set([
   'gallery',
   'contact',
 ]);
-const introSeen = () => {
-  try {
-    return sessionStorage.getItem('handa.intro-seen.v2') === 'true';
-  } catch {
-    return false;
-  }
-};
 
 class SiteBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -162,14 +155,9 @@ function Site() {
   const [introRevealing, setIntroRevealing] = useState(false);
   const revealIntro = useCallback(() => setIntroRevealing(true), []);
   const [introDone, setIntroDone] = useState(
-    () => introSeen() || (!!location.hash && location.hash !== '#home'),
+    () => !!location.hash && location.hash !== '#home',
   );
   const finishIntro = useCallback(() => {
-    try {
-      sessionStorage.setItem('handa.intro-seen.v2', 'true');
-    } catch {
-      /* Keep navigation available. */
-    }
     setIntroDone(true);
   }, []);
   const [rawSession, setRawSession] = useState(sessionSnapshot);
@@ -208,6 +196,10 @@ function Site() {
               ? 'public'
               : 'missing';
       const apply = () => {
+        if (nextMode === 'public' && nextRoute === 'home' && mode !== 'public') {
+          setIntroRevealing(false);
+          setIntroDone(false);
+        }
         setHash(next);
         setRawSession(nextSession);
       };

@@ -25,7 +25,7 @@ export function setupEditorialMotion(host: HTMLElement) {
         {
           '--history-rule': 1,
           ease: 'none',
-          scrollTrigger: { trigger: history, start: 'top 96%', end: 'top 14%', scrub: 1.6 },
+          scrollTrigger: { trigger: history, start: 'top 96%', end: 'top 14%', scrub: 0.2 },
         },
       ),
     );
@@ -41,7 +41,7 @@ export function setupEditorialMotion(host: HTMLElement) {
           onSplit(self) {
             return gsap
               .timeline({
-                scrollTrigger: { trigger: statement, start: 'top 82%', end: 'top 4%', scrub: 1.25 },
+                scrollTrigger: { trigger: statement, start: 'top 82%', end: 'top 4%', scrub: 0.18 },
               })
               .fromTo(
                 self.chars,
@@ -53,7 +53,7 @@ export function setupEditorialMotion(host: HTMLElement) {
                 },
                 {
                   clipPath: 'ellipse(115% 115% at 50% 50%)',
-                  duration: 1.4,
+                  duration: 0.7,
                   ease: 'sine.inOut',
                   stagger: { amount: 0.3, from: i === 1 ? 'end' : 'start' },
                 },
@@ -64,7 +64,7 @@ export function setupEditorialMotion(host: HTMLElement) {
                 {
                   color: '#f4f0e8',
                   webkitTextStrokeWidth: '0px',
-                  duration: 1.4,
+                  duration: 0.7,
                   ease: 'sine.inOut',
                   stagger: { amount: 0.3, from: i === 1 ? 'end' : 'start' },
                 },
@@ -82,7 +82,7 @@ export function setupEditorialMotion(host: HTMLElement) {
       .fromTo(
         row,
         { '--question-rule': 0 },
-        { '--question-rule': 1, duration: 2.4, ease: 'sine.inOut' },
+        { '--question-rule': 1, duration: 0.7, ease: 'sine.inOut' },
         0,
       )
       .fromTo(
@@ -90,7 +90,7 @@ export function setupEditorialMotion(host: HTMLElement) {
         { clipPath: 'ellipse(0% 0% at 0% 50%)' },
         {
           clipPath: 'ellipse(150% 110% at 0% 50%)',
-          duration: 1.8,
+          duration: 0.65,
         },
         [0, 0.06, 0.1, 0.13][i] ?? 0,
       );
@@ -104,7 +104,7 @@ export function setupEditorialMotion(host: HTMLElement) {
       {
         '--contact-rule': 1,
         ease: 'none',
-        scrollTrigger: { trigger: contactHead, start: 'top 95%', end: 'top 10%', scrub: 1.7 },
+        scrollTrigger: { trigger: contactHead, start: 'top 95%', end: 'top 10%', scrub: 0.18 },
       },
     );
 
@@ -114,7 +114,7 @@ export function setupEditorialMotion(host: HTMLElement) {
       { clipPath: 'ellipse(0% 0% at 8% 50%)' },
       {
         clipPath: 'ellipse(160% 120% at 8% 50%)',
-        duration: 1.85,
+        duration: 0.655,
         ease: 'power3.out',
         scrollTrigger: replay(part),
       },
@@ -127,7 +127,7 @@ export function setupEditorialMotion(host: HTMLElement) {
       { '--field-rule': 0 },
       {
         '--field-rule': 1,
-        duration: 2.6,
+        duration: 0.65,
         ease: 'sine.inOut',
         scrollTrigger: replay(label, 'top 96%'),
       },
@@ -143,7 +143,7 @@ export function setupEditorialMotion(host: HTMLElement) {
         yPercent: 0,
         clipPath: 'ellipse(110% 110% at 50% 50%)',
         opacity: 1,
-        duration: 2.8,
+        duration: 0.85,
         ease: 'power4.out',
         stagger: (index) => (1 - (1 - Math.floor(index / 2) / 8) ** 2) * 0.7,
         scrollTrigger: replay(footer.querySelector('.venue-signature')!, 'top 96%'),
@@ -154,7 +154,7 @@ export function setupEditorialMotion(host: HTMLElement) {
       { '--footer-rule': 0 },
       {
         '--footer-rule': 1,
-        duration: 2.8,
+        duration: 0.85,
         ease: 'sine.inOut',
         scrollTrigger: replay(footer, 'top 95%'),
       },

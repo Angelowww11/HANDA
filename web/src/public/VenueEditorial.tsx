@@ -131,9 +131,69 @@ export function BusinessHistoryCounter() {
   );
 }
 const name = 'ALBERTO’S';
+// Each alternate fits inside its final letter's existing space.
+const alternates = ['VA', 'IL', 'PB', 'FE', 'PR', 'IT', 'CO', '’', 'IS'];
 export function FooterWordmark() {
+  const host = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const slots = Array.from(node.querySelectorAll<HTMLElement>('[data-letter]'));
+    let raf = 0,
+      inView = false;
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      slots.forEach((slot, i) => {
+        slot.textContent = name[i];
+      });
+      node.removeAttribute('data-decoding');
+    };
+    const play = () => {
+      if (raf || !inView || reduced.matches || document.hidden) return;
+      node.setAttribute('data-decoding', '');
+      const start = performance.now();
+      const step = (time: number) => {
+        const elapsed = time - start;
+        slots.forEach((slot, i) => {
+          const local = elapsed - i * 110;
+          const letter =
+            name[i] === '’' || local < 0 || local > 950
+              ? name[i]
+              : alternates[i][Math.floor(local / 160) % alternates[i].length];
+          if (slot.textContent !== letter) slot.textContent = letter;
+        });
+        if (elapsed > 1900) stop();
+        else raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+        if (inView) play();
+        else stop();
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(node);
+    node.addEventListener('pointerenter', play);
+    node.addEventListener('focus', play);
+    reduced.addEventListener('change', stop);
+    document.addEventListener('visibilitychange', stop);
+    return () => {
+      observer.disconnect();
+      stop();
+      node.removeEventListener('pointerenter', play);
+      node.removeEventListener('focus', play);
+      reduced.removeEventListener('change', stop);
+      document.removeEventListener('visibilitychange', stop);
+    };
+  }, []);
   return (
     <a
+      ref={host}
       href="#home"
       className="venue-footer-wordmark venue-signature"
       aria-label="Alberto’s — back to top"

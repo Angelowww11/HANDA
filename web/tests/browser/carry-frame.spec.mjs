@@ -29,6 +29,9 @@ test('a selected photograph carries through sign-in and the brief without cover 
   page.on('pageerror', (error) => errors.push(error.message));
   await watchCarry(page);
   await page.goto('./#occasions');
+  await page.getByRole('button', { name: 'Show debuts', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Show debuts', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(900);
   const debut = page.getByRole('article', { name: '2 of 4: Debuts' });
   await debut.getByRole('button', { name: 'Plan this occasion' }).click();
   await expect(page.locator('.venue-auth-image img')).toHaveAttribute(
@@ -96,6 +99,9 @@ test('Back and Forward carry the chosen photograph between its restored card and
 }) => {
   await watchCarry(page);
   await page.goto('./#occasions');
+  await page.getByRole('button', { name: 'Show debuts', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Show debuts', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(900);
   const card = page.getByRole('article', { name: '2 of 4: Debuts' });
   await card.getByRole('button', { name: 'Plan this occasion' }).click();
   await expect(page.locator('.venue-auth-image img')).toHaveAttribute(
