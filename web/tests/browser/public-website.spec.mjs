@@ -101,6 +101,12 @@ test('occasion cards retain all four choices and carry the selected picture into
   await stage.scrollIntoViewIfNeeded();
   await expect(stage.locator('.venue-slide')).toHaveCount(4);
   await expect(stage.locator('.venue-slide').nth(1)).toContainText('DEBUTS');
+  await page.getByRole('button', { name: 'Show debuts', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Show debuts', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.waitForTimeout(900);
   await stage.locator('.venue-slide').nth(1).click();
   await expect(page.locator('.venue-auth')).toBeVisible();
   await page.getByRole('button', { name: 'Continue with demo account', exact: true }).click();

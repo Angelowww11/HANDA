@@ -116,6 +116,25 @@ test('the four occasion photographs uncover reversibly and keep their planning c
   await move(0.1);
   expect(await slide.evaluate((e) => parseFloat(getComputedStyle(e).opacity))).toBeLessThan(b);
   await expect(page.getByRole('button', { name: 'Plan this occasion' })).toHaveCount(4);
+  for (let index = 1; index < 4; index++) {
+    for (const phase of [0.25, 0.75]) {
+      await move((index - 1 + 0.07 + 0.86 * phase) / 3);
+      const pair = await page
+        .locator('.venue-slide-copy')
+        .evaluateAll(
+          (copies, index) =>
+            copies
+              .slice(index - 1, index + 1)
+              .map((copy) => ({
+                opacity: parseFloat(getComputedStyle(copy).opacity),
+                transform: getComputedStyle(copy).transform,
+              })),
+          index,
+        );
+      expect(pair.every((copy) => copy.transform === 'none')).toBe(true);
+      expect(pair.filter((copy) => copy.opacity > 0.01).length).toBeLessThanOrEqual(1);
+    }
+  }
   await page.screenshot({ path: '../qa/stage1-occasions.png' });
 });
 

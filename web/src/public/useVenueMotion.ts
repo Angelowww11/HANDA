@@ -332,19 +332,7 @@ export function useVenueMotion(
           },
         });
         gsap.set(path, { strokeDasharray: 1, strokeDashoffset: 1 });
-        timeline
-          .to(path, { strokeDashoffset: 0, autoRound: false, duration: 1, ease: 'none' }, 0)
-          .to(
-            thread.querySelectorAll(':scope > path'),
-            {
-              attr: {
-                d: 'M-40 205 C180 -20 1030 70 1070 285 C1135 520 405 475 430 260 C460 70 1100 390 875 640 C725 810 165 705 95 950',
-              },
-              duration: 1,
-              ease: 'none',
-            },
-            0,
-          );
+        timeline.to(path, { strokeDashoffset: 0, autoRound: false, duration: 1, ease: 'none' }, 0);
       }
       gsap.utils.toArray<HTMLElement>('.venue-memory-card', host).forEach((card, i) => {
         // This tween alone owns the card's position and angle.

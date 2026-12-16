@@ -33,8 +33,8 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
           return;
         }
         const animation = layer.animate([{ opacity }, { opacity: target }], {
-          duration: 650,
-          easing: motionEase.out,
+          duration: 720,
+          easing: 'cubic-bezier(.4,0,.2,1)',
           fill: 'forwards',
         });
         animations.push({ layer, animation, property: 'opacity' });

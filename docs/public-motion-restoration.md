@@ -2,7 +2,7 @@
 
 The user approves the audit and plan on 17 December 2026. The visual reference is commit 55a6d44. Implementation starts from e8d3dc1, including the latest functional fixes.
 
-Keep the existing Cormorant Garamond and DM Sans typography. Use sage #DCE2D9, ivory #F4F1E8, ink #232520, olive #9AA57E, and restrained candle #C9A46A. The signature is the venue photograph emerging through opening invitation panels. Photographs and real event content carry the design.
+Keep the existing Cormorant Garamond and DM Sans typography. Use sage #DCE2D9, ivory #F4F1E8, ink #232520, olive #9AA57E, and restrained candle #C9A46A. The signature pairs the drawn celebration line with full rectangular venue photographs. Photographs and real event content carry the design.
 
 ## Protected work
 
@@ -19,17 +19,17 @@ Preserve the Design Studio arrival, room preview, lighting, walkthrough, and fur
 
 | Item | Action |
 | --- | --- |
-| Intro and loader | Restore drawn prelude, opening panels, progress completion, and matched photograph handover |
+| Intro and loader | Restore drawn prelude and completed progress rail; use a matched photographic crossfade after the latest refinement |
 | Intro replay | Restore fresh-homepage and workspace-return replay; keep direct section visits immediate |
 | Hero | Restore the full photographic composition and readable current controls |
 | Venue headline and marquee | Restore moving filled and outlined rows |
-| Venue photographs and copy | Restore opposing shaped openings and local camera movement |
+| Venue photographs and copy | Use opposing horizontal photograph movement; reveal complete text without curved masks |
 | Heritage | Keep the plain direct-scroll line; restore postcard movement and section-color continuity |
-| Occasions | Restore reversible full-height photographs around existing planning controls |
+| Occasions | Use reversible full-height photograph crossfades around existing planning controls |
 | Process | Replace fixed bends and index timing with measured path progress and item thresholds |
 | YOUR / WAY | Restore masked letters and selection turns while keeping its existing selection state |
-| Experience photographs | Restore shaped opening and camera movement; retain decode and interruption handling |
-| Moodboard | Restore photograph motion; retain dragging, keyboard controls, and lightbox actions |
+| Experience photographs | Use interruptible crossfades and restrained camera movement; retain decoding |
+| Moodboard | Use straight photograph frames and local camera movement; retain dragging, keyboard controls, and lightbox actions |
 | Invitation, FAQ, contact | Reconnect the editorial controller without moving live form fields |
 | Footer | Restore fixed-width letter decoding and line reveal |
 | Header and menu | Restore local hover and masked menu movement; preserve navigation handlers |
@@ -66,3 +66,62 @@ Validation: production build and 60 unit tests pass. Inspected the phone photogr
 
 Reference review: opened Capezzone, Simply Works, and Prime again. Inspected the rendered Capezzone venue introduction. Use its photographic framing and editorial spacing as inspiration. Do not claim unseen reference motion. Keep Alberto’s own content, typography, photographs, and logo.
 
+
+## Final file summary
+
+| File | Final change |
+| --- | --- |
+| `web/src/SiteApp.tsx` | Restores fresh-homepage intro replay and workspace-return replay. Keeps direct section visits immediate. Leaves authentication and route handlers intact. |
+| `web/src/public/IntroSequence.tsx` | Restores the drawn prelude and completed loading rail. Adds bounded asset waiting and prompt skipping. Uses a matched photograph crossfade. |
+| `web/src/public/useVenueMotion.ts` | Reconnects public scene controllers. Restores kinetic type, reversible rectangular photograph entrances, readable copy, plain scroll drawing, and shared paper colors. |
+| `web/src/public/useEditorialMotion.ts` | Restores invitation lettering, FAQ rules, contact rules, and footer reveals. Keeps live inputs still and available. |
+| `web/src/public/VenueEditorial.tsx` | Restores fixed-slot footer decoding. Preserves the live business clock implementation. |
+| `web/src/public/useExperienceMotion.ts` | Restores letter turns and local scroll movement. Replaces the photograph aperture with opacity and camera movement. |
+| `web/src/public/ExperienceImages.tsx` | Keeps a complete photographic backing. Preserves interrupted blends and decoding. Uses balanced crossfade easing. |
+| `web/src/public/useOccasionMotion.ts` | Crossfades full-height photographs. Keeps captions stationary and preserves the existing gallery controls. |
+| `web/src/public/VenueWebsite.tsx` | Removes decorative components and the artificial spotlight. Keeps forms, links, gallery actions, and navigation handlers. |
+| `web/src/public/MissingPage.tsx` | Removes the dining illustration. Keeps the existing missing-page content and return link. |
+| `web/src/sections/ProcessSteps.tsx` | Measures the six-stage path and each reveal position. Removes icons and the long pin. Preserves step-intent actions. |
+| `web/src/sections/process-steps.css` | Adds a clear path corridor, consistent action baselines, mobile spacing, and reduced-motion visibility. |
+| `web/src/public/setting-table.css` | Removes conflicting motion overrides, grain, dining styles, and cursor styles. Preserves the palette and readable controls. |
+| `web/src/public/continuity.css` | Removes invitation leaves. Replaces the menu wipe with opacity and short label movement. |
+| `web/src/public/atmosphere.css` | Removes the remaining mobile-menu clip transition. |
+| `web/src/sections/HallDressing.tsx` | Removes the decorative public illustrated hall. |
+| `web/src/sections/hall-dressing.css` | Removes the public illustrated hall styles and pin layout. |
+| `web/src/sections/ClosingTable.tsx` | Removes the plate and cutlery illustration. |
+| `web/src/sections/ImageCursor.tsx` | Removes the floating cursor. |
+| `web/AGENTS.md` | Records the approved visual scope and the latest curtain-removal preference. |
+
+`web/src/services/revealGeometry.ts` matches the functional base exactly. Its temporary public drape helper is removed. The Studio helper remains unchanged.
+
+The browser checks cover the restored public scenes, process progress and reversal, loader frames, gallery controls, menu access, carried photographs, and reduced motion. Existing functional checks remain active. Updated obsolete icon, arch, pin, and session-only expectations to match the approved design.
+
+## Integration and verification
+
+Merged functional commit `028541d` without conflicts. The merge commit is `56d2048`. This preserves the other chat’s draft recovery and account fixes.
+
+The merged production build passes. All 64 unit tests pass. The native server ES module check passes. No package dependencies change.
+
+The final audit keeps the heritage path shape constant while its stroke draws. Balanced photograph easing limits abrupt changes during rapid selection. The local verification build uses the existing public Firebase variables from the original checkout. No Firebase configuration file changes.
+
+## Stage 4 — acceptance checks
+
+Kept the heritage path shape fixed while its stroke follows scrolling. Replaced thousands of SVG point samples with exact distances along the process path. This reduces repeated startup and layout work. Kept each planning action on a common baseline. Added a bounded short exit for Skip introduction. Sequenced occasion captions so their text never overlaps during photograph crossfades.
+
+The merged release includes functional commits `028541d`, `6e41f70`, and `5dcc13f`. No visual change edits their functionality. The source comparison confirms that the components, domain services, Firebase setup, API handlers, dependencies, and Studio controllers match the functional branch.
+
+Validation:
+
+- The latest production build passes.
+- All 66 unit tests pass.
+- The native server ES module check passes.
+- All four Sites packaging checks pass.
+- The broad browser run passes 147 checks and skips four explicit cloud checks. It identifies six presentation failures.
+- The final focused run passes all 25 checks. It covers all six failures after correction, including desktop and phone skipping, gallery selection, text movement, captions, and reduced motion.
+- The earlier focused run also passes the carried-photograph, startup logo, rapid-blend, and editor-to-brief checks.
+- The final console sweep checks Venue, Occasions, Experience, Gallery, Contact, Sign in, and reduced-motion Home. It finds no console errors, page errors, or horizontal overflow.
+- Durable phone and desktop captures are saved in `design/public-motion-restoration/`.
+
+Real cloud writes remain outside this visual audit. The functionality chat records its own real Firebase verification in `docs/functionality-dec17-progress.md`.
+
+The account UI checks require the existing public Firebase build variables. The isolated verification build uses those variables. No credentials enter Git. The existing GitHub workflow does not provide these build variables; its account checks need the functionality chat’s CI configuration.

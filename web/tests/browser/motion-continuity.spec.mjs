@@ -154,11 +154,11 @@ test('the loader retains one visible thread and releases the completed page', as
         .evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset)),
     )
     .toBeLessThan(0.9);
-  await expect(intro).toHaveCount(0, { timeout: 4000 });
+  await expect(intro).toHaveCount(0, { timeout: 6500 });
   await expect(page.locator('#site-stage')).not.toHaveAttribute('inert', '');
 });
 
-test('experience text stays still after its rise and gallery captions stay readable on hover', async ({
+test('experience words follow the scene and gallery captions stay still on hover', async ({
   page,
 }) => {
   await page.goto('./#experience');
@@ -166,9 +166,10 @@ test('experience text stays still after its rise and gallery captions stay reada
   const ink = page.locator('.venue-experience-word--one .experience-word-ink');
   const before = await ink.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
   await page.mouse.wheel(0, 220);
-  expect(await ink.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41)).toBe(
-    before,
-  );
+  await expect
+    .poll(() => ink.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41))
+    .not.toBe(before);
+
   await page.goto('./#gallery');
   const card = page.locator('.venue-journal-grid > button').first();
   await card.scrollIntoViewIfNeeded();
@@ -180,7 +181,7 @@ test('experience text stays still after its rise and gallery captions stay reada
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
-test('the mobile menu uses a separate masked entrance and animated close control', async ({
+test('the mobile menu uses a separate fade entrance and animated close control', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });

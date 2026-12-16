@@ -24,6 +24,7 @@ export function IntroSequence({
     let finishing = false;
     let skipped = false;
     let hold: ReturnType<typeof setTimeout>;
+    let skipRelease: ReturnType<typeof setTimeout>;
     const photo = host.querySelector<HTMLElement>('.venue-intro-photo')!;
     const animate = (
       element: Element,
@@ -101,7 +102,7 @@ export function IntroSequence({
       if (!alive) return;
       host.dataset.phase = 'handover';
       onReveal();
-      const duration = skipped ? 500 : 1050;
+      const duration = skipped ? 200 : 1050;
       animate(thread, [{ opacity: 0.7 }, { opacity: 0 }], {
         duration: duration * 0.48,
         easing: motionEase.out,
@@ -143,14 +144,14 @@ export function IntroSequence({
       const from = getComputedStyle(rail.current!).transform;
       progress.cancel();
       const completion = animate(rail.current!, [{ transform: from }, { transform: 'scaleX(1)' }], {
-        duration: skipped ? 180 : 420,
+        duration: skipped ? 100 : 420,
         easing: motionEase.move,
       });
       if (skipped) {
         const stroke = getComputedStyle(ink).strokeDashoffset;
         threadDraw.cancel();
         animate(ink, [{ strokeDashoffset: stroke }, { strokeDashoffset: '0' }], {
-          duration: 180,
+          duration: 100,
           easing: motionEase.out,
         });
       }
@@ -175,6 +176,13 @@ export function IntroSequence({
         if (animation.playState === 'running') animation.playbackRate = 4;
       });
       finish();
+      // A skipped intro must release even when background-tab animation promises stall.
+      clearTimeout(skipRelease);
+      skipRelease = setTimeout(() => {
+        if (!alive) return;
+        onReveal();
+        onComplete();
+      }, 550);
     };
     const assetDeadline = setTimeout(() => {
       if (!alive || assetsReady) return;
@@ -198,6 +206,7 @@ export function IntroSequence({
     return () => {
       alive = false;
       clearTimeout(hold);
+      clearTimeout(skipRelease);
       clearTimeout(assetDeadline);
       window.removeEventListener('resize', alignPhotograph);
       animations.forEach((animation) => animation.cancel());
