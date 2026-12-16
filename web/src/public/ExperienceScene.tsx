@@ -28,22 +28,41 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
     const element = root.current;
     if (reduced || hovered || focused || !element) return;
     let timer: number | undefined;
-    let visible = false;
-    const schedule = () => {
-      window.clearInterval(timer);
-      if (visible && !document.hidden)
-        timer = window.setInterval(() => setActive((value) => (value + 1) % 3), 4800);
+    let resizeFrame = 0;
+    // Resize and observer notifications share one deadline. Rechecking a
+    // visible scene must not continually restart its next selection.
+    const visible = () => {
+      if (document.hidden || !element.isConnected) return false;
+      const box = element.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight;
     };
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      schedule();
-    });
+    const schedule = () => {
+      if (!visible()) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      } else if (timer === undefined) {
+        timer = window.setTimeout(() => {
+          timer = undefined;
+          if (visible()) setActive((value) => (value + 1) % 3);
+          schedule();
+        }, 4800);
+      }
+    };
+    const observer = new IntersectionObserver(schedule);
+    const resize = () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(schedule);
+    };
     observer.observe(element);
     document.addEventListener('visibilitychange', schedule);
+    window.addEventListener('resize', resize);
+    schedule();
     return () => {
       observer.disconnect();
       document.removeEventListener('visibilitychange', schedule);
-      window.clearInterval(timer);
+      window.removeEventListener('resize', resize);
+      cancelAnimationFrame(resizeFrame);
+      window.clearTimeout(timer);
     };
   }, [reduced, hovered, focused]);
   return (
