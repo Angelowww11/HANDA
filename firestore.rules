@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The Vercel API validates identity, ownership, field values, and rate limits.
+    // Browser clients cannot bypass that API, even with a valid Firebase token.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

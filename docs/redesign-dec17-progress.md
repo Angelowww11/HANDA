@@ -137,3 +137,20 @@ Responsive screenshots are in `design/dec17/stage6-*`. The remaining planner rev
 
 Firebase setup: project `handa-bd618` has billing disabled. The Firestore, Identity Toolkit, Secure Token, and IAM APIs are enabled.
 The Authentication configuration does not exist yet. No paid plan or Identity Platform upgrade has been enabled.
+
+Stage 7a checks: 51 domain and server checks pass. Four hosting checks and the production build pass.
+The TypeScript check includes the Vercel function and all server modules.
+Firebase Authentication now enables anonymous and email/password sign-in. The configuration reports the Identity Platform subtype; billing remains disabled.
+The default Firestore database exists in Singapore. Deployed rules block all direct browser reads and writes.
+The Vercel API checks Firebase tokens, revoked sessions, ownership, optimistic versions, staff access, field bounds, and duplicate table numbers.
+Submitted briefs receive a stable reference and enter the private staff queue. Repeated submission returns the same reference.
+Image parts stay below the Vercel request limit and Firestore document limit. The server checks file signatures, decoding, size, dimensions, and ownership.
+The server limits images to 5,000,000 bytes and eight files. A shared schema validates the client and server contract.
+Request limits use keyed hashes. The submission also has a honeypot. Server tests exercise concurrent request limits and rejected access.
+Vercel uses workload identity federation with a dedicated service account. The provider restricts the team, project, and environment.
+The service account has Firestore data access and Firebase Authentication viewer access. It has no private key.
+Production and preview environment secrets hold the staff allowlist and request-limiter secret. Public Firebase configuration uses separate environment variables.
+A real cloud check passes on Node 24. It verifies anonymous sign-in, token checks, draft creation, reads, ownership, versions, submission, and browser rule rejection.
+The cloud check removes its temporary accounts and records. `web/scripts/check-firebase-cloud.mts` makes this check repeatable.
+The Firebase CLI and REST setup use the user's selected project. No paid plan or Storage bucket has been enabled.
+Stage 7 remains open. The frontend sign-in, private draft sync, complete six-step brief, staff screen, and published API flow still need integration.

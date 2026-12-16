@@ -168,6 +168,12 @@ export type EventRecord = {
   contactEmail?: string;
   contactPhone?: string;
   contactConsent?: boolean;
+  venueUse?: string;
+  inspirationLinks?: string[];
+  preferredContact?: 'Email' | 'Phone' | 'Either';
+  remotePhotoIds?: string[];
+  remoteVersion?: number;
+  submissionReference?: string;
   reservation?: {
     date: string;
     venue: string;

@@ -158,6 +158,12 @@ const event = z.object({
   contactEmail: z.string().optional(),
   contactPhone: z.string().optional(),
   contactConsent: z.boolean().optional(),
+  venueUse: z.string().max(500).optional(),
+  inspirationLinks: z.array(z.string().max(2048)).max(8).optional(),
+  preferredContact: z.enum(['Email', 'Phone', 'Either']).optional(),
+  remotePhotoIds: z.array(z.uuid()).max(8).optional(),
+  remoteVersion: z.number().int().nonnegative().optional(),
+  submissionReference: z.string().max(80).optional(),
   reservation: z
     .object({
       date: z.iso.date(),
