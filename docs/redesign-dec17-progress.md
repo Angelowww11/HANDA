@@ -32,7 +32,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] A. Add the layered hall scene and capture instructions.
 - [x] B. Add the circular theme change.
 - [x] C. Add the evening lighting.
-- [ ] D. Add the room preview and interruption handling.
+- [x] D. Add the room preview and interruption handling.
 - [ ] E. Add the submitted invitation and image download.
 
 ## Completion audit
@@ -237,3 +237,10 @@ The overlay follows panning, zoom, and item positions. It does not intercept can
 The selected view survives refresh in the current browser session. Reduced motion uses a 150ms fade and removes the moving dance-floor light.
 The 390px check finds no horizontal overflow. The evening capture is in `design/dec17/signature-c-evening.png`.
 Signature moments D and E and the final deployment remain open.
+
+Signature D checks: eight production-browser checks and the production build pass.
+Preview room uses the existing furniture painter, positions, chair counts, colours, and room restrictions. CSS transforms add table height and a warm shadow.
+The six-second camera moves from the entrance toward the head-table position. Completion returns to editing.
+Any pointer press or key returns to the same canvas. The dialog restores keyboard focus and preserves the saved plan and editor history.
+Reduced motion shows a static plan without tilt or camera travel. The 390px check finds no horizontal overflow.
+The room capture is in `design/dec17/signature-d-room-preview.png`. Signature E and the final deployment remain open.

@@ -37,6 +37,7 @@ import { normalizeAngle, snapValue } from '../domain/geometry';
 import { sampleIdeas, type SampleIdea } from '../domain/inspiration';
 import { addToPlan, planChecks } from '../domain/planning';
 import { RoomCanvas, distanceText, inUnit, type DisplayUnit, type PlanTool } from './RoomCanvas';
+import { RoomWalkthrough } from './RoomWalkthrough';
 import { FurniturePreview } from './FurniturePreview';
 import { CatalogKiosk } from './CatalogKiosk';
 import { CustomerOption } from './CustomerOption';
@@ -133,6 +134,8 @@ export default function FloorPlanner({
   };
   const canvasScale = useRef(1);
   const [online, setOnline] = useState(navigator.onLine);
+  const [walking, setWalking] = useState(false);
+  const closeWalk = useCallback(() => setWalking(false), []);
   const [evening, setEvening] = useState(() => {
     try {
       return sessionStorage.getItem(`handa.lighting.${event.id}`) === 'evening';
@@ -823,6 +826,9 @@ export default function FloorPlanner({
           </small>
         </div>
         <div className="plan-actions">
+          <button type="button" className="button secondary" onClick={() => setWalking(true)}>
+            Preview room
+          </button>
           <div className="lighting-toggle" role="group" aria-label="Preview lighting">
             {['Day', 'Evening'].map((label) => (
               <button
@@ -1228,6 +1234,9 @@ export default function FloorPlanner({
         >
           {mobileSheet === 'tools' ? toolbar : properties}
         </Modal>
+      )}
+      {walking && (
+        <RoomWalkthrough event={{ ...event, placements }} evening={evening} onClose={closeWalk} />
       )}
       {kiosk && (
         <Modal title="Item catalog" wide sheet={mobile} onClose={closeKiosk}>

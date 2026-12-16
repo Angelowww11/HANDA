@@ -174,7 +174,7 @@ export function Modal({
       >
         <div className="modal-title">
           <h2>{title}</h2>
-          <button className="icon-button" aria-label="Close dialog" onClick={close}>
+          <button type="button" className="icon-button" aria-label="Close dialog" onClick={close}>
             <X size={20} />
           </button>
         </div>
