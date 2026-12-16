@@ -82,3 +82,13 @@ The keyboard check confirms that Enter advances a valid brief and focuses the ne
 
 Animation, transition, and design acceptance remain with the separate chat under the user's later instruction.
 Actual Safari and physical phone measurements remain unverified in this Windows environment.
+
+## Pending submission repair
+
+The review previously permits edits while a submission waits. The occasion pictures also remain active during the request.
+The form now locks those edit controls during submission. It prevents repeated submission and an earlier step request from changing the pending answers.
+A failed request restores editing. A completed submission keeps its occasion controls read-only.
+The form reports its busy state to assistive technology. The update retains the existing style sheets and motion timing.
+The new browser check holds a submission response. It checks the locked controls, a deliberate 503 failure, restored editing, and a revised real submission.
+This check passes in Chrome, Firefox, and WebKit. Nine related form checks and the production build also pass.
+The functionality configuration includes this additional optional real-cloud check.

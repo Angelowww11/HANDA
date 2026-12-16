@@ -68,6 +68,7 @@ type Props = {
   selectedOccasion?: string;
   onOccasionChange?: (occasion: string) => void;
   onDraftChange?: (event: EventRecord) => void;
+  onBusyChange?: (busy: boolean) => void;
 };
 
 export function EventForm({
@@ -78,6 +79,7 @@ export function EventForm({
   selectedOccasion,
   onOccasionChange,
   onDraftChange,
+  onBusyChange,
 }: Props) {
   const cloud = useCloudDraft();
   const themeOrigin = useRef<{ x: number; y: number } | null>(null);
@@ -105,6 +107,12 @@ export function EventForm({
   const inspiration = useRef<InspirationHandle>(null);
   const [picturePermission, setPicturePermission] = useState(cached?.picturePermission ?? false);
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const setSubmitting = (next: boolean) => {
+    submitting.current = next;
+    setBusy(next);
+    onBusyChange?.(next);
+  };
   const [retrying, setRetrying] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [receipt, setReceipt] = useState<EventRecord | null>(
@@ -305,10 +313,12 @@ export function EventForm({
     return null;
   }
   function goToStep(next: number, issue?: FormIssue) {
+    if (submitting.current) return Promise.resolve();
     const carryPlan = next === 5 ? preparePlanCarry() : () => {};
     const previousRequest = requestedStep.current;
     requestedStep.current = next;
     const apply = () => {
+      if (submitting.current) return;
       setStep(next);
       setError(issue?.message ?? '');
       setInvalidField(issue?.field ?? '');
@@ -347,7 +357,7 @@ export function EventForm({
 
   async function submit(input: FormEvent<HTMLFormElement>) {
     input.preventDefault();
-    if (busy) return;
+    if (submitting.current) return;
     if (wizard && step < 5) return nextStep();
     for (let index = 0; index < 5; index++) {
       const message = stepError(index);
@@ -375,7 +385,7 @@ export function EventForm({
         zone.y + zone.height > draft.height,
     );
     if (invalidZone) return setError('Place every restricted area inside the room.');
-    setBusy(true);
+    setSubmitting(true);
     try {
       const synchronized = (await inspiration.current?.synchronize(draft)) ?? draft;
       const saved = {
@@ -406,7 +416,7 @@ export function EventForm({
       if (isNew) removeFormDraft(draft.id);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'The brief cannot save. Try again.');
-      setBusy(false);
+      setSubmitting(false);
     }
   }
 
@@ -417,6 +427,7 @@ export function EventForm({
   return (
     <form
       ref={formRef}
+      aria-busy={busy || undefined}
       className={`event-form event-form--${variant}`}
       onSubmit={submit}
       onChangeCapture={(e) => {
@@ -1279,6 +1290,7 @@ export function EventForm({
                     <button
                       className="text-button"
                       type="button"
+                      disabled={busy}
                       onClick={() => goToStep(group.index)}
                     >
                       Edit {steps[group.index].toLowerCase()}
