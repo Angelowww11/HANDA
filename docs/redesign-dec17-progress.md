@@ -271,3 +271,6 @@ The final published deployment still requires the same measurement and functiona
 
 Firefox repair: Ctrl-wheel inside the item editor no longer zooms the browser. Ordinary menu scrolling remains available.
 Nine production-browser scroll checks pass across Chrome, Firefox, and WebKit. The production build passes.
+
+Focus repair: Preview room explicitly focuses its opening control before showing the dialog.
+The dialog returns focus to Preview room in WebKit, Chrome, and Firefox. All nine room-preview checks and the production build pass.
