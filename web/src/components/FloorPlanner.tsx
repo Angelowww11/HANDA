@@ -47,6 +47,7 @@ import { ChairColorControls, type ChairStyle } from './ChairColorControls';
 import { TablePlacementControls } from './TablePlacementControls';
 import { renumberTables, swapTableNumbers } from '../domain/tableNumbers';
 import { placementsSchema } from '../domain/storage-schema';
+import { readPlanDraft, writePlanDraft } from '../services/planDraft';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
 
 type Props = {
@@ -108,10 +109,19 @@ export default function FloorPlanner({
   arrivalController,
 }: Props) {
   const [past, setPast] = useState<Placement[][]>([]),
-    [placements, setPlacements] = useState(() => withTableNumbers(event.placements)),
+    [placements, setPlacements] = useState(() => readPlanDraft(event)),
     [future, setFuture] = useState<Placement[][]>([]);
-  const [selected, setSelected] = useState<string | null>(null),
-    current = placements.find((p) => p.id === selected);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selected = selectedIds.at(-1) ?? null;
+  const current = placements.find((p) => p.id === selected);
+  const setSelected = (id: string | null) => setSelectedIds(id ? [id] : []);
+  const select = (id: string | null, additive = false) => {
+    if (!id || !additive) setSelected(id);
+    else setSelectedIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
+  };
+  const canvasScale = useRef(1);
+  const [online, setOnline] = useState(navigator.onLine);
+  const [saveStatus, setSaveStatus] = useState('Saved');
   const [advanced, setAdvanced] = useState(false),
     [zoom, setZoom] = useState(1),
     [fitKey, setFitKey] = useState(0);
@@ -148,30 +158,78 @@ export default function FloorPlanner({
   }, [catalogRequest, locked]);
   const dirty = !locked && JSON.stringify(placements) !== JSON.stringify(event.placements);
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty || !saveStatus.startsWith('Device storage')) return;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  }, [dirty, saveStatus]);
   const issues = layoutIssues(placements, event.width, event.height, event.zones),
     seats = seatCount(placements),
     lines = eventLines(event, placements),
     total = totalLines(lines);
+  useEffect(() => {
+    const connection = () => setOnline(navigator.onLine);
+    window.addEventListener('online', connection);
+    window.addEventListener('offline', connection);
+    return () => { window.removeEventListener('online', connection); window.removeEventListener('offline', connection); };
+  }, []);
+  useEffect(() => {
+    if (locked || !dirty) { setSaveStatus(online ? 'Saved' : 'Offline, kept on this device'); return; }
+    try { writePlanDraft(event, placements); }
+    catch { setSaveStatus('Device storage is full. Save or export the layout.'); return; }
+    setSaveStatus(online ? 'Saving' : 'Offline, kept on this device');
+    const timer = setTimeout(() => {
+      // Invalid arrangements stay recoverable locally, but cannot become a quotation.
+      if (!issues.length) {
+        const next = { ...event, placements: structuredClone(placements), designVersion: event.designVersion + 1, agreement: undefined };
+        priorVersion.current = next.designVersion;
+        onUpdate(next, '');
+        try { writePlanDraft(next, placements); } catch { /* The workspace also keeps a saved copy. */ }
+      }
+      setSaveStatus(online ? 'Saved' : 'Offline, kept on this device');
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [placements, event, dirty, locked, online, onUpdate]);
   function commit(next: Placement[]) {
     if (locked) return;
     if (!placementsSchema.safeParse(next).success) {
       notify('Each table needs a unique number and a valid chair count.');
       return;
     }
-    setPast([...past.slice(-69), placements]);
+    if (JSON.stringify(next) === JSON.stringify(placements)) return;
+    setPast([...past.slice(-49), placements]);
     setPlacements(next);
     setFuture([]);
   }
   function change(id: string, patch: Partial<Placement>) {
+    if (placements.find(p => p.id === id)?.locked && patch.locked !== false) return;
     commit(placements.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  }
+  function changeMany(patches: { id: string; patch: Partial<Placement> }[]) {
+    commit(placements.map(p => {
+      const edit = patches.find(value => value.id === p.id);
+      return edit && !p.locked ? { ...p, ...edit.patch } : p;
+    }));
+  }
+  function removeSelection() {
+    commit(placements.filter(p => !selectedIds.includes(p.id) || p.locked));
+    setSelected(null);
+  }
+  function duplicateSelection() {
+    try {
+      let next = placements;
+      for (const p of placements.filter(value => selectedIds.includes(value.id))) {
+        next = addToPlan(event, next, [p.itemId], p.finish, p.rotation, {
+          ...(isDiningTable(p.itemId) ? {chairCount: placementSeats(p)} : {}),
+          chairColor: p.chairColor, cushionColor: p.cushionColor, customColor: p.customColor,
+        });
+      }
+      commit(next);
+      setSelectedIds(next.slice(placements.length).map(p => p.id));
+    } catch (error) { notify((error as Error).message); }
   }
   function undo() {
     if (!locked && past.length) {
@@ -182,7 +240,7 @@ export default function FloorPlanner({
   }
   function redo() {
     if (!locked && future.length) {
-      setPast([...past, placements]);
+      setPast([...past.slice(-49), placements]);
       setPlacements(future[0]);
       setFuture(future.slice(1));
     }
@@ -213,6 +271,7 @@ export default function FloorPlanner({
     }
   }
   function arrange(id: string, direction: 'front' | 'back' | 'forward' | 'backward') {
+    if (placements.find(p => p.id === id)?.locked) return;
     const index = placements.findIndex((p) => p.id === id);
     if (index < 0) return;
     const next = [...placements];
@@ -300,6 +359,26 @@ export default function FloorPlanner({
     }
   }
   const sideChoices = ['round-set', 'long-set', 'chair', 'drape'];
+  useEffect(() => {
+    const keyboard = (e: KeyboardEvent) => {
+      if (!active || locked || document.querySelector('[role="dialog"]')) return;
+      if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
+      const command = e.ctrlKey || e.metaKey;
+      if (command && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+      if (command && e.key.toLowerCase() === 'd' && selectedIds.length) { e.preventDefault(); duplicateSelection(); return; }
+      if (command && e.key.toLowerCase() === 'a' && (e.target as HTMLElement).closest('.drawing-workspace')) { e.preventDefault(); setSelectedIds(placements.map(p => p.id)); return; }
+      if (!selectedIds.length) return;
+      if (['Delete', 'Backspace'].includes(e.key)) { e.preventDefault(); removeSelection(); return; }
+      const direction: Record<string, [number, number]> = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+      if (direction[e.key]) {
+        e.preventDefault();
+        const [x,y] = direction[e.key], distance = (e.shiftKey ? 10 : 1) / canvasScale.current;
+        changeMany(placements.filter(p => selectedIds.includes(p.id)).map(p => ({id:p.id,patch:{x:p.x+x*distance,y:p.y+y*distance}})));
+      }
+    };
+    window.addEventListener('keydown', keyboard);
+    return () => window.removeEventListener('keydown', keyboard);
+  });
   return (
     <div className="drawing-workspace">
       {!owner && !locked && <CustomerOption event={event} dirty={dirty} onUpdate={onUpdate} />}
@@ -456,7 +535,10 @@ export default function FloorPlanner({
               event={event}
               placements={placements}
               selected={selected}
-              onSelect={setSelected}
+              onSelect={select}
+              selectedIds={selectedIds}
+              onChangeMany={changeMany}
+              onScale={(value) => { canvasScale.current = value; }}
               onChange={change}
               onArrange={arrange}
               onSwapNumber={(id, number) => commit(swapTableNumbers(placements, id, number))}
@@ -482,7 +564,7 @@ export default function FloorPlanner({
                 if (message) notify(message);
               }}
               onRemove={(id) => {
-                commit(placements.filter((p) => p.id !== id));
+                commit(placements.filter((p) => p.id !== id || p.locked));
                 setSelected(null);
               }}
               zoom={zoom}
@@ -503,7 +585,7 @@ export default function FloorPlanner({
               </span>
               <span>{showGrid ? 'Grid ' + distanceText(grid, unit) : 'Grid hidden'}</span>
               <span>
-                {dirty ? 'Unsaved changes' : 'Saved layout'} · V{event.designVersion}
+                <output aria-live="polite" className="plan-save-status">{saveStatus}</output> · V{event.designVersion}
               </span>
             </div>
           </div>
@@ -565,10 +647,12 @@ export default function FloorPlanner({
                 </button>
               </div>
               <p>
+                {selectedIds.length > 1 && `${selectedIds.length} items selected. Shift-click adds or removes an item. `}
                 {itemById(current.itemId).specs}
                 {current.legacyFootprint ? ' · Saved legacy footprint' : ''}
               </p>
-              <fieldset disabled={locked}>
+              <button type="button" className="button small secondary" disabled={locked} onClick={() => change(current.id, {locked:!current.locked})}>{current.locked ? 'Unlock item' : 'Lock item'}</button>
+              <fieldset disabled={locked || current.locked}>
                 {isDiningTable(current.itemId) && (
                   <TablePlacementControls
                     placement={current}
@@ -589,28 +673,14 @@ export default function FloorPlanner({
                   </button>
                   <button
                     className="button small secondary"
-                    onClick={() => {
-                      const msg = add(
-                        current.itemId,
-                        1,
-                        current.finish,
-                        current.rotation,
-                        current.customColor,
-                        { chairColor: current.chairColor, cushionColor: current.cushionColor },
-                        isDiningTable(current.itemId) ? placementSeats(current) : undefined,
-                      );
-                      if (msg) notify(msg);
-                    }}
+                    onClick={duplicateSelection}
                   >
                     <Copy size={14} />
                     Duplicate
                   </button>
                   <button
                     className="button small secondary"
-                    onClick={() => {
-                      commit(placements.filter((p) => p.id !== selected));
-                      setSelected(null);
-                    }}
+                    onClick={removeSelection}
                   >
                     <Trash2 size={14} />
                     Remove
@@ -750,8 +820,8 @@ export default function FloorPlanner({
               {[...placements].reverse().map((p, i) => (
                 <button
                   key={p.id}
-                  aria-pressed={selected === p.id}
-                  onClick={() => setSelected(p.id)}
+                  aria-pressed={selectedIds.includes(p.id)}
+                  onClick={(e) => select(p.id, e.shiftKey || e.ctrlKey || e.metaKey)}
                 >
                   <span>
                     {i === 0
@@ -761,6 +831,7 @@ export default function FloorPlanner({
                         : `Layer ${placements.length - i}`}{' '}
                     · {p.tableNumber !== undefined ? `Table ${p.tableNumber} · ` : ''}
                     {itemById(p.itemId).name}
+                    {p.locked ? ' · Locked' : ''}
                   </span>
                   <small>
                     {distanceText(p.x, unit)}, {distanceText(p.y, unit)} · {p.rotation}°

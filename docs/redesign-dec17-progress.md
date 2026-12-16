@@ -112,3 +112,14 @@ Numbers roll in the change direction. Table footprints remain fixed. Materials, 
 Duplicate table numbers offer an atomic swap. Renumbering sorts by horizontal position, then vertical position, without changing layer order.
 Double-clicking a table number opens its number field. The number remains upright. Saving retains the selection and undo history.
 Quotation fixtures explicitly request ten chairs where their original scenario needs 100 seats. New checks separately verify the eight/six defaults.
+
+Stage 6c checks: 41 domain checks and 18 distinct browser checks pass. The production build passes.
+Shift, Ctrl, or Cmd selection supports grouped movement, duplication, deletion, and one-step undo. Chair counts and colors remain attached.
+Arrow keys move one canvas pixel. Shift plus an arrow moves ten pixels. Ctrl or Cmd plus Z undoes; Shift adds redo.
+The editor retains fifty undo steps across automatic saves. Text fields retain their normal keyboard behavior.
+Dragging shows alignment guides and aligns to nearby item centres or room centres. Grid snap remains optional.
+Selected unlocked items have a rotation handle. Item locks prevent movement, properties edits, deletion, number swapping, and renumbering.
+One-second automatic saving preserves valid layouts. Unfinished invalid layouts remain in a validated device draft and recover after refresh.
+The status reports Saving, Saved, or Offline, kept on this device. Offline recovery keeps the same draft.
+Automatic saves retain the selection and history. They do not add repeated activity messages or notifications.
+Resetting the sample workspace also clears its device layout drafts. Confirmed agreement layouts remain locked.

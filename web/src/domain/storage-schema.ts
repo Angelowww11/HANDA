@@ -24,6 +24,7 @@ export const placementSchema = z
       .optional(),
     chairCount: z.number().int().min(0).max(10).optional(),
     tableNumber: z.number().int().min(1).max(9999).optional(),
+    locked: z.boolean().optional(),
     finish: z.enum(finishNames).optional(),
     legacyFootprint: z.boolean().optional(),
   })

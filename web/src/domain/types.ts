@@ -12,6 +12,7 @@ export type Placement = {
   cushionColor?: string;
   chairCount?: number;
   tableNumber?: number;
+  locked?: boolean;
   finish?:
     | 'Ivory'
     | 'Sage'

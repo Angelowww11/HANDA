@@ -30,7 +30,10 @@ type Props = {
   event: EventRecord;
   placements: Placement[];
   selected: string | null;
-  onSelect: (id: string | null) => void;
+  onSelect: (id: string | null, additive?: boolean) => void;
+  selectedIds?: string[];
+  onChangeMany?: (patches: { id: string; patch: Partial<Placement> }[]) => void;
+  onScale?: (scale: number) => void;
   onChange: (id: string, patch: Partial<Placement>) => void;
   onDuplicate?: (id: string) => void;
   onRemove?: (id: string) => void;
@@ -55,6 +58,9 @@ export function RoomCanvas({
   placements,
   selected,
   onSelect,
+  selectedIds,
+  onChangeMany,
+  onScale,
   onChange,
   onDuplicate,
   onRemove,
@@ -84,6 +90,10 @@ export function RoomCanvas({
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; number?: boolean } | null>(null);
   const [measureHover, setMeasureHover] = useState<Point | null>(null);
   const [camera, setCamera] = useState<Point>({ x: 0, y: 0 });
+  const selection = selectedIds ?? (selected ? [selected] : []);
+  const dragging = useRef<Placement[]>([]);
+  const guide = useRef<{ x?: number; y?: number }>({});
+  const guideX = useRef<Konva.Line>(null), guideY = useRef<Konva.Line>(null);
   const longPress = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
   const cancelLongPress = () => {
     if (longPress.current) clearTimeout(longPress.current.timer);
@@ -286,7 +296,8 @@ export function RoomCanvas({
     host.addEventListener('wheel', wheel, { passive: false });
     return () => host.removeEventListener('wheel', wheel);
   }, [menu, zoom, onZoom, camera, scale, ox, oy, sw, sh, canvasWidth, viewHeight, event.width, event.height]);
-  const target = advanced && tool === 'move' && !locked && selected;
+  useLayoutEffect(() => { onScale?.(scale); }, [scale, onScale]);
+  const target = tool === 'move' && !locked && !placements.find(p => p.id === selected)?.locked && selected;
   useLayoutEffect(() => {
     if (!tr.current) return;
     const node = stage.current?.findOne((n: Konva.Node) => n.getAttr('placementId') === target);
@@ -523,7 +534,7 @@ export function RoomCanvas({
                     x={ox + p.x * scale}
                     y={oy + p.y * scale}
                     rotation={p.rotation}
-                    draggable={!locked && tool === 'move'}
+                    draggable={!locked && !p.locked && tool === 'move'}
                     listening={tool === 'move'}
                     onPointerDown={(e) => {
                       if (e.evt.pointerType !== 'touch' || locked) return;
@@ -536,7 +547,7 @@ export function RoomCanvas({
                         cancelLongPress();
                       }, 500) };
                     }}
-                    onClick={() => onSelect(p.id)}
+                    onClick={(e) => onSelect(p.id, e.evt.shiftKey || e.evt.ctrlKey || e.evt.metaKey)}
                     onTap={() => {
                       onSelect(p.id);
                       if (locked || tool !== 'move') return;
@@ -556,13 +567,36 @@ export function RoomCanvas({
                       if (locked || tool !== 'move') return;
                       setMenu({ id: p.id, x: e.evt.clientX, y: e.evt.clientY });
                     }}
-                    onDragStart={() => onSelect(p.id)}
+                    onDragStart={() => {
+                      const ids = selection.includes(p.id) ? selection : [p.id];
+                      if (!selection.includes(p.id)) onSelect(p.id);
+                      dragging.current = placements.filter(value => ids.includes(value.id) && !value.locked);
+                    }}
+                    onDragMove={(e) => {
+                      const node = e.target;
+                      const x = (node.x() - ox) / scale, y = (node.y() - oy) / scale;
+                      const others = placements.filter(value => !dragging.current.some(entry => entry.id === value.id));
+                      const nearest = (value: number, values: number[]) => values.sort((a,b) => Math.abs(a-value)-Math.abs(b-value)).find(n => Math.abs(n-value)*scale <= 5);
+                      guide.current = {x:nearest(x,[event.width/2,...others.map(value=>value.x)]),y:nearest(y,[event.height/2,...others.map(value=>value.y)])};
+                      const nx = guide.current.x ?? x, ny = guide.current.y ?? y;
+                      node.position({x:ox+nx*scale,y:oy+ny*scale});
+                      for (const item of dragging.current) {
+                        if (item.id === p.id) continue;
+                        stage.current?.findOne((n: Konva.Node) => n.getAttr('placementId') === item.id)?.position({x:ox+(item.x+nx-p.x)*scale,y:oy+(item.y+ny-p.y)*scale});
+                      }
+                      guideX.current?.setAttrs({visible:guide.current.x !== undefined, points:[ox+nx*scale,oy,ox+nx*scale,sh-oy]});
+                      guideY.current?.setAttrs({visible:guide.current.y !== undefined, points:[ox,oy+ny*scale,sw-ox,oy+ny*scale]});
+                    }}
                     onDragEnd={(e) => {
                       const next = {
-                        x: snapValue((e.target.x() - ox) / scale, snap ? grid : 0),
-                        y: snapValue((e.target.y() - oy) / scale, snap ? grid : 0),
+                        x: guide.current.x ?? snapValue((e.target.x() - ox) / scale, snap ? grid : 0),
+                        y: guide.current.y ?? snapValue((e.target.y() - oy) / scale, snap ? grid : 0),
                       };
-                      onChange(p.id, next);
+                      if (onChangeMany && dragging.current.length > 1) onChangeMany(dragging.current.map(item=>({id:item.id,patch:{x:item.x+next.x-p.x,y:item.y+next.y-p.y}})));
+                      else onChange(p.id, next);
+                      dragging.current = [];
+                      guide.current = {};
+                      guideX.current?.hide(); guideY.current?.hide();
                     }}
                     onTransformEnd={(e) =>
                       onChange(p.id, {
@@ -576,7 +610,7 @@ export function RoomCanvas({
                       <Circle
                         radius={w / 2}
                         fill="rgba(0,0,0,0)"
-                        stroke={selected === p.id ? '#507053' : undefined}
+                        stroke={selection.includes(p.id) ? '#507053' : undefined}
                         strokeWidth={1.7}
                         dash={[4, 3]}
                       />
@@ -587,7 +621,7 @@ export function RoomCanvas({
                         width={w}
                         height={h}
                         fill="rgba(0,0,0,0)"
-                        stroke={selected === p.id ? '#507053' : undefined}
+                        stroke={selection.includes(p.id) ? '#507053' : undefined}
                         strokeWidth={1.7}
                         dash={[4, 3]}
                       />
@@ -623,6 +657,8 @@ export function RoomCanvas({
                   </Group>
                 );
               })}
+              <Line ref={guideX} visible={false} stroke="#9c743e" strokeWidth={1} dash={[5,4]} listening={false} />
+              <Line ref={guideY} visible={false} stroke="#9c743e" strokeWidth={1} dash={[5,4]} listening={false} />
               {target && (
                 <Transformer
                   ref={tr}
@@ -719,6 +755,8 @@ export function RoomCanvas({
                   ×
                 </button>
               </div>
+              <button type="button" className="button small secondary" onClick={() => action(() => onChange(menu.id, {locked: !menuPlacement.locked}))}>{menuPlacement.locked ? 'Unlock item' : 'Lock item'}</button>
+              <fieldset disabled={menuPlacement.locked}>
               {isDiningTable(menuPlacement.itemId) && (
                 <TablePlacementControls
                   placement={menuPlacement}
@@ -854,6 +892,7 @@ export function RoomCanvas({
                   </div>
                 </div>
               )}
+              </fieldset>
             </div>,
             document.body,
           )}

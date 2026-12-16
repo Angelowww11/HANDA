@@ -457,6 +457,11 @@ test('number swaps and spatial renumbering remain atomic and preserve item order
   assert.deepEqual(renumbered.map(p => p.id), original.map(p => p.id));
   const ordered = renumbered.filter(p => p.tableNumber !== undefined).sort((a,b) => a.x-b.x || a.y-b.y);
   assert.deepEqual(ordered.map(p => p.tableNumber), ordered.map((_,i) => i+1));
+  const locked = original.map((p,i) => i === 0 ? {...p,locked:true,tableNumber:42} : p);
+  assert.equal(swapTableNumbers(locked, locked[1].id, 42), locked);
+  const kept = renumberTables(locked);
+  assert.equal(kept[0].tableNumber, 42);
+  assert.equal(new Set(kept.filter(p => p.tableNumber !== undefined).map(p => p.tableNumber)).size, 8);
 });
 
 test('chairs move evenly and removed chairs fade without changing the physical footprint', () => {

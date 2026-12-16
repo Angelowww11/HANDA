@@ -276,7 +276,7 @@ function Workspace() {
           ? {
               ...updated,
               agreement: !updated.quote && !updated.baseline ? undefined : updated.agreement,
-              activity: [{ text: message, at: new Date().toISOString() }, ...e.activity].slice(
+              activity: (message ? [{ text: message, at: new Date().toISOString() }, ...e.activity] : e.activity).slice(
                 0,
                 100,
               ),
@@ -284,7 +284,7 @@ function Workspace() {
           : e,
       ),
     }));
-    notify(message);
+    if (message) notify(message);
   }
   const filtered = state.events.filter(
     (e) =>

@@ -1,6 +1,7 @@
 import { initialState } from '../domain/seed';
 import type { AppState } from '../domain/types';
 import { workspaceSchema } from '../domain/storage-schema';
+import { clearPlanDrafts } from './planDraft';
 const KEY = 'handa.prototype.v1';
 export interface WorkspaceRepository {
   load(): AppState;
@@ -46,6 +47,7 @@ export const localRepository: WorkspaceRepository = {
   reset() {
     try {
       localStorage.removeItem(KEY);
+      clearPlanDrafts();
     } catch {
       /* Reset still restores the in-memory workspace if browser storage is unavailable. */
     }

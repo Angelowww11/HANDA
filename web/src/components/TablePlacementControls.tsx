@@ -37,8 +37,9 @@ export function TablePlacementControls({
       setError('number', 'Choose a table number from 1 to 9999.');
       return;
     }
-    if (placements.some((p) => p.id !== placement.id && p.tableNumber === value)) {
-      setError('number', `Table ${value} is already in use. Choose another number.`);
+    const conflict = placements.find((p) => p.id !== placement.id && p.tableNumber === value);
+    if (conflict) {
+      setError('number', `Table ${value} is already in use. ${conflict.locked ? 'Unlock that table before swapping.' : 'Choose another number or swap.'}`);
       return;
     }
     setError('number');
@@ -123,7 +124,7 @@ export function TablePlacementControls({
         <p id={id + '-number-error'} className="table-editor-error" role="alert">
           {errors.number}
           {onSwap && placements.some(p => p.id !== placement.id && p.tableNumber === Number(number)) && (
-            <button className="text-button" type="button" onClick={() => onSwap(Number(number))}>Swap with table {number}</button>
+            <button className="text-button" type="button" disabled={placements.some(p => p.tableNumber === Number(number) && p.locked)} onClick={() => onSwap(Number(number))}>Swap with table {number}</button>
           )}
         </p>
       )}
