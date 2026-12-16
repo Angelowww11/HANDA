@@ -19,7 +19,9 @@ export function TablePlacementControls({
   const seats = placementSeats(placement);
   const previousSeats = useRef(seats);
   const direction = seats >= previousSeats.current ? 1 : -1;
-  useEffect(() => { previousSeats.current = seats; }, [seats]);
+  useEffect(() => {
+    previousSeats.current = seats;
+  }, [seats]);
   const maximum = itemById(placement.itemId).seats;
   const [number, setNumber] = useState(String(placement.tableNumber ?? ''));
   const [count, setCount] = useState(String(seats));
@@ -39,7 +41,10 @@ export function TablePlacementControls({
     }
     const conflict = placements.find((p) => p.id !== placement.id && p.tableNumber === value);
     if (conflict) {
-      setError('number', `Table ${value} is already in use. ${conflict.locked ? 'Unlock that table before swapping.' : 'Choose another number or swap.'}`);
+      setError(
+        'number',
+        `Table ${value} is already in use. ${conflict.locked ? 'Unlock that table before swapping.' : 'Choose another number or swap.'}`,
+      );
       return;
     }
     setError('number');
@@ -113,9 +118,32 @@ export function TablePlacementControls({
         </label>
       </div>
       <div className="chair-stepper" aria-label="Adjust included chairs">
-        <button type="button" aria-label="Remove one chair" disabled={seats === 0} onClick={() => applyCount(String(seats - 1))}>−</button>
-        <span className="chair-count-window"><output key={seats} style={{ '--chair-direction': direction } as React.CSSProperties} className="chair-count-roll" aria-live="polite">{seats}</output></span>
-        <button type="button" aria-label="Add one chair" disabled={seats === maximum} onClick={() => applyCount(String(seats + 1))}>+</button>
+        <button
+          type="button"
+          aria-label="Remove one chair"
+          disabled={seats === 0}
+          onClick={() => applyCount(String(seats - 1))}
+        >
+          −
+        </button>
+        <span className="chair-count-window">
+          <output
+            key={seats}
+            style={{ '--chair-direction': direction } as React.CSSProperties}
+            className="chair-count-roll"
+            aria-live="polite"
+          >
+            {seats}
+          </output>
+        </span>
+        <button
+          type="button"
+          aria-label="Add one chair"
+          disabled={seats === maximum}
+          onClick={() => applyCount(String(seats + 1))}
+        >
+          +
+        </button>
       </div>
       <p id={id + '-capacity'} className="table-capacity-note">
         0–{maximum} chairs · The table footprint stays reserved.
@@ -123,9 +151,17 @@ export function TablePlacementControls({
       {errors.number && (
         <p id={id + '-number-error'} className="table-editor-error" role="alert">
           {errors.number}
-          {onSwap && placements.some(p => p.id !== placement.id && p.tableNumber === Number(number)) && (
-            <button className="text-button" type="button" disabled={placements.some(p => p.tableNumber === Number(number) && p.locked)} onClick={() => onSwap(Number(number))}>Swap with table {number}</button>
-          )}
+          {onSwap &&
+            placements.some((p) => p.id !== placement.id && p.tableNumber === Number(number)) && (
+              <button
+                className="text-button"
+                type="button"
+                disabled={placements.some((p) => p.tableNumber === Number(number) && p.locked)}
+                onClick={() => onSwap(Number(number))}
+              >
+                Swap with table {number}
+              </button>
+            )}
         </p>
       )}
       {errors.count && (

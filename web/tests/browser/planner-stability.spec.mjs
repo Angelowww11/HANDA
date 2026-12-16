@@ -59,6 +59,7 @@ test('adding tables cannot create a canvas resize loop, including fractional wid
     .click();
   await page.getByRole('button', { name: /Add to floor plan/ }).click();
   await expectSteadyCanvas(page);
+  await page.getByRole('button', { name: 'Tools', exact: true }).click();
   await page.getByRole('button', { name: 'Measure', exact: true }).click();
   await expectSteadyCanvas(page);
   expect(errors).toEqual([]);

@@ -149,6 +149,10 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
                 guidance={guidance}
                 catalogRequest={request}
                 onUpdate={onUpdate}
+                onEditBrief={(step) => {
+                  sessionStorage.setItem('handa.brief-step-intent', String(step));
+                  changeTab('brief');
+                }}
                 onQuote={onQuote}
                 notify={notify}
               />

@@ -70,15 +70,15 @@ test('invalid layouts recover after refresh and the offline state keeps the devi
 });
 test('undo retains fifty edits across automatic saves', async ({page}) => {
   await open(page); await select(page,1); await canvasFocus(page);
-  for (let i=0;i<55;i++) await page.keyboard.press('ArrowRight');
+  for (let i=0;i<55;i++) await page.keyboard.press('ArrowUp');
   await expect(page.locator('.plan-save-status')).toHaveText('Saved');
-  const end = (await saved(page))[0].x;
+  const end = (await saved(page))[0].y;
   for (let i=0;i<50;i++) await page.keyboard.press('Control+z');
   await expect(page.getByRole('button',{name:'Undo placement'})).toBeDisabled();
-  await expect.poll(async () => (await saved(page))[0].x).toBeLessThan(end);
+  await expect.poll(async () => (await saved(page))[0].y).toBeGreaterThan(end);
   const b=await page.locator('.room-canvas .konvajs-content').boundingBox();
   const scale=Math.min((b.width-56)/22,(b.height-56)/15);
-  expect(((await saved(page))[0].x-3)*scale).toBeCloseTo(5,2);
+  expect((5-(await saved(page))[0].y)*scale).toBeCloseTo(5,2);
 });
 test('dragging aligns to the room centre with grid snap disabled', async ({page}) => {
   await open(page); await select(page,1);

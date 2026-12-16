@@ -87,14 +87,19 @@ export function RoomCanvas({
   const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const [width, setWidth] = useState(0),
     [points, setPoints] = useState<Point[]>([]);
-  const [menu, setMenu] = useState<{ id: string; x: number; y: number; number?: boolean } | null>(null);
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number; number?: boolean } | null>(
+    null,
+  );
   const [measureHover, setMeasureHover] = useState<Point | null>(null);
   const [camera, setCamera] = useState<Point>({ x: 0, y: 0 });
   const selection = selectedIds ?? (selected ? [selected] : []);
   const dragging = useRef<Placement[]>([]);
   const guide = useRef<{ x?: number; y?: number }>({});
-  const guideX = useRef<Konva.Line>(null), guideY = useRef<Konva.Line>(null);
-  const longPress = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
+  const guideX = useRef<Konva.Line>(null),
+    guideY = useRef<Konva.Line>(null);
+  const longPress = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(
+    null,
+  );
   const cancelLongPress = () => {
     if (longPress.current) clearTimeout(longPress.current.timer);
     longPress.current = null;
@@ -109,6 +114,7 @@ export function RoomCanvas({
     >(),
   );
   const objectTweens = useRef<gsap.core.Tween[]>([]);
+  const placedIds = useRef(new Set(placements.map((p) => p.id)));
   const finishObjects = () => {
     objectTweens.current.forEach((tween) => tween.kill());
     objectTweens.current = [];
@@ -236,7 +242,9 @@ export function RoomCanvas({
     };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', escape);
-    menuRef.current?.querySelector<HTMLElement>(menu.number ? 'input' : 'button')?.focus({ preventScroll: true });
+    menuRef.current
+      ?.querySelector<HTMLElement>(menu.number ? 'input' : 'button')
+      ?.focus({ preventScroll: true });
     return () => {
       release();
       document.removeEventListener('pointerdown', close);
@@ -267,6 +275,44 @@ export function RoomCanvas({
     sh = zoom <= 1 ? viewHeight : Math.max(viewHeight, event.height * scale + 2 * pad);
   const ox = (sw - event.width * scale) / 2,
     oy = (sh - event.height * scale) / 2;
+  useLayoutEffect(() => {
+    const fresh = placements.filter((p) => !placedIds.current.has(p.id));
+    placedIds.current = new Set(placements.map((p) => p.id));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    fresh.forEach((p) => {
+      const node = stage.current?.findOne((n: Konva.Node) => n.getAttr('placementId') === p.id);
+      if (!node) return;
+      const attributes = {
+        x: node.x(),
+        y: node.y(),
+        scaleX: node.scaleX(),
+        scaleY: node.scaleY(),
+        opacity: node.opacity(),
+      };
+      arriving.current.set(node, attributes);
+      const value = { progress: 0 };
+      objectTweens.current.push(
+        gsap.to(value, {
+          progress: 1,
+          duration: 0.5,
+          ease: 'power3.out',
+          onUpdate: () => {
+            node.setAttrs({
+              y: attributes.y - 16 * (1 - value.progress),
+              scaleX: 1.03 - 0.03 * value.progress,
+              scaleY: 1.03 - 0.03 * value.progress,
+              opacity: value.progress,
+            });
+            node.getLayer()?.batchDraw();
+          },
+          onComplete: () => {
+            node.setAttrs(attributes);
+            arriving.current.delete(node);
+          },
+        }),
+      );
+    });
+  }, [placements]);
   useEffect(() => {
     const host = wrap.current;
     if (!host) return;
@@ -278,26 +324,54 @@ export function RoomCanvas({
         const next = Math.max(0.5, Math.min(3, zoom * Math.exp(-e.deltaY * factor * 0.005)));
         const bounds = host.getBoundingClientRect();
         const pointer = { x: e.clientX - bounds.left, y: e.clientY - bounds.top };
-        const nextScale = scale * next / zoom;
-        const nextWidth = next <= 1 ? canvasWidth : Math.max(canvasWidth, event.width * nextScale + 2 * pad);
-        const nextHeight = next <= 1 ? viewHeight : Math.max(viewHeight, event.height * nextScale + 2 * pad);
+        const nextScale = (scale * next) / zoom;
+        const nextWidth =
+          next <= 1 ? canvasWidth : Math.max(canvasWidth, event.width * nextScale + 2 * pad);
+        const nextHeight =
+          next <= 1 ? viewHeight : Math.max(viewHeight, event.height * nextScale + 2 * pad);
         setCamera({
-          x: pointer.x - (nextWidth - event.width * nextScale) / 2 - (pointer.x - camera.x - ox) * next / zoom,
-          y: pointer.y - (nextHeight - event.height * nextScale) / 2 - (pointer.y - camera.y - oy) * next / zoom,
+          x:
+            pointer.x -
+            (nextWidth - event.width * nextScale) / 2 -
+            ((pointer.x - camera.x - ox) * next) / zoom,
+          y:
+            pointer.y -
+            (nextHeight - event.height * nextScale) / 2 -
+            ((pointer.y - camera.y - oy) * next) / zoom,
         });
         onZoom(next);
       } else {
         setCamera((p) => ({
-          x: Math.max(-sw, Math.min(canvasWidth, p.x - (e.shiftKey ? e.deltaY : e.deltaX) * factor)),
+          x: Math.max(
+            -sw,
+            Math.min(canvasWidth, p.x - (e.shiftKey ? e.deltaY : e.deltaX) * factor),
+          ),
           y: Math.max(-sh, Math.min(viewHeight, p.y - (e.shiftKey ? e.deltaX : e.deltaY) * factor)),
         }));
       }
     };
     host.addEventListener('wheel', wheel, { passive: false });
     return () => host.removeEventListener('wheel', wheel);
-  }, [menu, zoom, onZoom, camera, scale, ox, oy, sw, sh, canvasWidth, viewHeight, event.width, event.height]);
-  useLayoutEffect(() => { onScale?.(scale); }, [scale, onScale]);
-  const target = tool === 'move' && !locked && !placements.find(p => p.id === selected)?.locked && selected;
+  }, [
+    menu,
+    zoom,
+    onZoom,
+    camera,
+    scale,
+    ox,
+    oy,
+    sw,
+    sh,
+    canvasWidth,
+    viewHeight,
+    event.width,
+    event.height,
+  ]);
+  useLayoutEffect(() => {
+    onScale?.(scale);
+  }, [scale, onScale]);
+  const target =
+    tool === 'move' && !locked && !placements.find((p) => p.id === selected)?.locked && selected;
   useLayoutEffect(() => {
     if (!tr.current) return;
     const node = stage.current?.findOne((n: Konva.Node) => n.getAttr('placementId') === target);
@@ -310,6 +384,7 @@ export function RoomCanvas({
     return { x: (p.x - camera.x - ox) / scale, y: (p.y - camera.y - oy) / scale };
   };
   const onPress = (e: Konva.KonvaEventObject<PointerEvent>) => {
+    if (arriving.current.size) finishObjects();
     if (e.evt.button !== 0) return;
     if (tool === 'measure') {
       const p = readPoint();
@@ -401,7 +476,14 @@ export function RoomCanvas({
             height={sh}
             onPointerDown={onPress}
             onPointerMove={(e) => {
-              if (longPress.current && Math.hypot(e.evt.clientX - longPress.current.x, e.evt.clientY - longPress.current.y) > 8) cancelLongPress();
+              if (
+                longPress.current &&
+                Math.hypot(
+                  e.evt.clientX - longPress.current.x,
+                  e.evt.clientY - longPress.current.y,
+                ) > 8
+              )
+                cancelLongPress();
               if (tool === 'measure' && points.length === 1) {
                 const p = readPoint();
                 if (p)
@@ -411,7 +493,10 @@ export function RoomCanvas({
                   });
               }
               if (pan.current && wrap.current) {
-                setCamera({ x: pan.current.left + e.evt.clientX - pan.current.x, y: pan.current.top + e.evt.clientY - pan.current.y });
+                setCamera({
+                  x: pan.current.left + e.evt.clientX - pan.current.x,
+                  y: pan.current.top + e.evt.clientY - pan.current.y,
+                });
               }
             }}
             onPointerUp={(e) => {
@@ -540,14 +625,20 @@ export function RoomCanvas({
                       if (e.evt.pointerType !== 'touch' || locked) return;
                       cancelLongPress();
                       const { clientX: x, clientY: y } = e.evt;
-                      longPress.current = { x, y, timer: setTimeout(() => {
-                        e.target.stopDrag();
-                        onSelect(p.id);
-                        setMenu({ id: p.id, x, y });
-                        cancelLongPress();
-                      }, 500) };
+                      longPress.current = {
+                        x,
+                        y,
+                        timer: setTimeout(() => {
+                          e.target.stopDrag();
+                          onSelect(p.id);
+                          setMenu({ id: p.id, x, y });
+                          cancelLongPress();
+                        }, 500),
+                      };
                     }}
-                    onClick={(e) => onSelect(p.id, e.evt.shiftKey || e.evt.ctrlKey || e.evt.metaKey)}
+                    onClick={(e) =>
+                      onSelect(p.id, e.evt.shiftKey || e.evt.ctrlKey || e.evt.metaKey)
+                    }
                     onTap={() => {
                       onSelect(p.id);
                       if (locked || tool !== 'move') return;
@@ -570,33 +661,67 @@ export function RoomCanvas({
                     onDragStart={() => {
                       const ids = selection.includes(p.id) ? selection : [p.id];
                       if (!selection.includes(p.id)) onSelect(p.id);
-                      dragging.current = placements.filter(value => ids.includes(value.id) && !value.locked);
+                      dragging.current = placements.filter(
+                        (value) => ids.includes(value.id) && !value.locked,
+                      );
                     }}
                     onDragMove={(e) => {
                       const node = e.target;
-                      const x = (node.x() - ox) / scale, y = (node.y() - oy) / scale;
-                      const others = placements.filter(value => !dragging.current.some(entry => entry.id === value.id));
-                      const nearest = (value: number, values: number[]) => values.sort((a,b) => Math.abs(a-value)-Math.abs(b-value)).find(n => Math.abs(n-value)*scale <= 5);
-                      guide.current = {x:nearest(x,[event.width/2,...others.map(value=>value.x)]),y:nearest(y,[event.height/2,...others.map(value=>value.y)])};
-                      const nx = guide.current.x ?? x, ny = guide.current.y ?? y;
-                      node.position({x:ox+nx*scale,y:oy+ny*scale});
+                      const x = (node.x() - ox) / scale,
+                        y = (node.y() - oy) / scale;
+                      const others = placements.filter(
+                        (value) => !dragging.current.some((entry) => entry.id === value.id),
+                      );
+                      const nearest = (value: number, values: number[]) =>
+                        values
+                          .sort((a, b) => Math.abs(a - value) - Math.abs(b - value))
+                          .find((n) => Math.abs(n - value) * scale <= 5);
+                      guide.current = {
+                        x: nearest(x, [event.width / 2, ...others.map((value) => value.x)]),
+                        y: nearest(y, [event.height / 2, ...others.map((value) => value.y)]),
+                      };
+                      const nx = guide.current.x ?? x,
+                        ny = guide.current.y ?? y;
+                      node.position({ x: ox + nx * scale, y: oy + ny * scale });
                       for (const item of dragging.current) {
                         if (item.id === p.id) continue;
-                        stage.current?.findOne((n: Konva.Node) => n.getAttr('placementId') === item.id)?.position({x:ox+(item.x+nx-p.x)*scale,y:oy+(item.y+ny-p.y)*scale});
+                        stage.current
+                          ?.findOne((n: Konva.Node) => n.getAttr('placementId') === item.id)
+                          ?.position({
+                            x: ox + (item.x + nx - p.x) * scale,
+                            y: oy + (item.y + ny - p.y) * scale,
+                          });
                       }
-                      guideX.current?.setAttrs({visible:guide.current.x !== undefined, points:[ox+nx*scale,oy,ox+nx*scale,sh-oy]});
-                      guideY.current?.setAttrs({visible:guide.current.y !== undefined, points:[ox,oy+ny*scale,sw-ox,oy+ny*scale]});
+                      guideX.current?.setAttrs({
+                        visible: guide.current.x !== undefined,
+                        points: [ox + nx * scale, oy, ox + nx * scale, sh - oy],
+                      });
+                      guideY.current?.setAttrs({
+                        visible: guide.current.y !== undefined,
+                        points: [ox, oy + ny * scale, sw - ox, oy + ny * scale],
+                      });
                     }}
                     onDragEnd={(e) => {
                       const next = {
-                        x: guide.current.x ?? snapValue((e.target.x() - ox) / scale, snap ? grid : 0),
-                        y: guide.current.y ?? snapValue((e.target.y() - oy) / scale, snap ? grid : 0),
+                        x:
+                          guide.current.x ??
+                          snapValue((e.target.x() - ox) / scale, snap ? grid : 0),
+                        y:
+                          guide.current.y ??
+                          snapValue((e.target.y() - oy) / scale, snap ? grid : 0),
                       };
-                      if (onChangeMany && dragging.current.length > 1) onChangeMany(dragging.current.map(item=>({id:item.id,patch:{x:item.x+next.x-p.x,y:item.y+next.y-p.y}})));
+                      if (onChangeMany && dragging.current.length > 1)
+                        onChangeMany(
+                          dragging.current.map((item) => ({
+                            id: item.id,
+                            patch: { x: item.x + next.x - p.x, y: item.y + next.y - p.y },
+                          })),
+                        );
                       else onChange(p.id, next);
                       dragging.current = [];
                       guide.current = {};
-                      guideX.current?.hide(); guideY.current?.hide();
+                      guideX.current?.hide();
+                      guideY.current?.hide();
                     }}
                     onTransformEnd={(e) =>
                       onChange(p.id, {
@@ -628,10 +753,14 @@ export function RoomCanvas({
                     )}
                     <AnimatedFurniture placement={p} width={w} height={h} scale={scale} />
                     {p.tableNumber !== undefined && (
-                      <Group rotation={-p.rotation} onDblClick={(e) => {
-                        e.cancelBubble = true;
-                        if (!locked) setMenu({ id: p.id, x: e.evt.clientX, y: e.evt.clientY, number: true });
-                      }}>
+                      <Group
+                        rotation={-p.rotation}
+                        onDblClick={(e) => {
+                          e.cancelBubble = true;
+                          if (!locked)
+                            setMenu({ id: p.id, x: e.evt.clientX, y: e.evt.clientY, number: true });
+                        }}
+                      >
                         <Rect
                           x={-Math.max(18, String(p.tableNumber).length * 7 + 8) / 2}
                           y={-8}
@@ -657,8 +786,22 @@ export function RoomCanvas({
                   </Group>
                 );
               })}
-              <Line ref={guideX} visible={false} stroke="#9c743e" strokeWidth={1} dash={[5,4]} listening={false} />
-              <Line ref={guideY} visible={false} stroke="#9c743e" strokeWidth={1} dash={[5,4]} listening={false} />
+              <Line
+                ref={guideX}
+                visible={false}
+                stroke="#9c743e"
+                strokeWidth={1}
+                dash={[5, 4]}
+                listening={false}
+              />
+              <Line
+                ref={guideY}
+                visible={false}
+                stroke="#9c743e"
+                strokeWidth={1}
+                dash={[5, 4]}
+                listening={false}
+              />
               {target && (
                 <Transformer
                   ref={tr}
@@ -755,121 +898,133 @@ export function RoomCanvas({
                   ×
                 </button>
               </div>
-              <button type="button" className="button small secondary" onClick={() => action(() => onChange(menu.id, {locked: !menuPlacement.locked}))}>{menuPlacement.locked ? 'Unlock item' : 'Lock item'}</button>
+              <button
+                type="button"
+                className="button small secondary"
+                onClick={() => action(() => onChange(menu.id, { locked: !menuPlacement.locked }))}
+              >
+                {menuPlacement.locked ? 'Unlock item' : 'Lock item'}
+              </button>
               <fieldset disabled={menuPlacement.locked}>
-              {isDiningTable(menuPlacement.itemId) && (
-                <TablePlacementControls
-                  placement={menuPlacement}
-                  placements={placements}
-                  onChange={(patch) => onChange(menu.id, patch)}
-                  onSwap={onSwapNumber ? (number) => onSwapNumber(menu.id, number) : undefined}
-                />
-              )}
-              <span>Quick actions</span>
-              <div className="context-actions" role="menu" aria-label="Item actions">
-                <button
-                  role="menuitem"
-                  onClick={() =>
-                    action(() =>
-                      onChange(menu.id, { rotation: normalizeAngle(menuPlacement.rotation - 90) }),
-                    )
-                  }
-                >
-                  ↶ Rotate left
-                </button>
-                <button
-                  role="menuitem"
-                  onClick={() =>
-                    action(() =>
-                      onChange(menu.id, { rotation: normalizeAngle(menuPlacement.rotation + 90) }),
-                    )
-                  }
-                >
-                  ↷ Rotate right
-                </button>
-                {onDuplicate && (
-                  <button role="menuitem" onClick={() => action(() => onDuplicate(menu.id))}>
-                    ＋ Duplicate
+                {isDiningTable(menuPlacement.itemId) && (
+                  <TablePlacementControls
+                    placement={menuPlacement}
+                    placements={placements}
+                    onChange={(patch) => onChange(menu.id, patch)}
+                    onSwap={onSwapNumber ? (number) => onSwapNumber(menu.id, number) : undefined}
+                  />
+                )}
+                <span>Quick actions</span>
+                <div className="context-actions" role="menu" aria-label="Item actions">
+                  <button
+                    role="menuitem"
+                    onClick={() =>
+                      action(() =>
+                        onChange(menu.id, {
+                          rotation: normalizeAngle(menuPlacement.rotation - 90),
+                        }),
+                      )
+                    }
+                  >
+                    ↶ Rotate left
                   </button>
-                )}
-                {onRemove && (
-                  <button role="menuitem" onClick={() => action(() => onRemove(menu.id))}>
-                    × Remove
+                  <button
+                    role="menuitem"
+                    onClick={() =>
+                      action(() =>
+                        onChange(menu.id, {
+                          rotation: normalizeAngle(menuPlacement.rotation + 90),
+                        }),
+                      )
+                    }
+                  >
+                    ↷ Rotate right
                   </button>
-                )}
-                {onArrange && (
-                  <>
-                    <button
-                      role="menuitem"
-                      disabled={placements.at(-1)?.id === menu.id}
-                      onClick={() => action(() => onArrange(menu.id, 'front'))}
-                    >
-                      Bring to front
-                    </button>
-                    <button
-                      role="menuitem"
-                      disabled={placements[0]?.id === menu.id}
-                      onClick={() => action(() => onArrange(menu.id, 'back'))}
-                    >
-                      Send to back
-                    </button>
-                    <button
-                      role="menuitem"
-                      disabled={placements.at(-1)?.id === menu.id}
-                      onClick={() => action(() => onArrange(menu.id, 'forward'))}
-                    >
-                      Move forward
-                    </button>
-                    <button
-                      role="menuitem"
-                      disabled={placements[0]?.id === menu.id}
-                      onClick={() => action(() => onArrange(menu.id, 'backward'))}
-                    >
-                      Move backward
-                    </button>
-                  </>
-                )}
-              </div>
-              {hasChairs(menuPlacement.itemId) && (
-                <div className="context-finishes" role="menu" aria-label="Chair colors">
-                  <span>Chair colors</span>
-                  <div>
-                    {chairPresets.map((preset) => (
-                      <button
-                        key={preset.name}
-                        role="menuitemradio"
-                        aria-label={`Use ${preset.name} chairs`}
-                        aria-checked={
-                          (menuPlacement.chairColor ?? chairPresets[0].frame) === preset.frame &&
-                          (menuPlacement.cushionColor ?? chairPresets[0].cushion) === preset.cushion
-                        }
-                        onClick={() =>
-                          action(() =>
-                            onChange(menu.id, {
-                              chairColor: preset.frame,
-                              cushionColor: preset.cushion,
-                            }),
-                          )
-                        }
-                      >
-                        <i style={{ background: preset.frame }} />
-                        {preset.name}
-                      </button>
-                    ))}
-                  </div>
-                  {onEditChairColors && (
-                    <button role="menuitem" onClick={() => action(onEditChairColors)}>
-                      Custom chair colors…
+                  {onDuplicate && (
+                    <button role="menuitem" onClick={() => action(() => onDuplicate(menu.id))}>
+                      ＋ Duplicate
                     </button>
                   )}
+                  {onRemove && (
+                    <button role="menuitem" onClick={() => action(() => onRemove(menu.id))}>
+                      × Remove
+                    </button>
+                  )}
+                  {onArrange && (
+                    <>
+                      <button
+                        role="menuitem"
+                        disabled={placements.at(-1)?.id === menu.id}
+                        onClick={() => action(() => onArrange(menu.id, 'front'))}
+                      >
+                        Bring to front
+                      </button>
+                      <button
+                        role="menuitem"
+                        disabled={placements[0]?.id === menu.id}
+                        onClick={() => action(() => onArrange(menu.id, 'back'))}
+                      >
+                        Send to back
+                      </button>
+                      <button
+                        role="menuitem"
+                        disabled={placements.at(-1)?.id === menu.id}
+                        onClick={() => action(() => onArrange(menu.id, 'forward'))}
+                      >
+                        Move forward
+                      </button>
+                      <button
+                        role="menuitem"
+                        disabled={placements[0]?.id === menu.id}
+                        onClick={() => action(() => onArrange(menu.id, 'backward'))}
+                      >
+                        Move backward
+                      </button>
+                    </>
+                  )}
                 </div>
-              )}
-              {hasFabric(menuPlacement.itemId) && (
-                <div className="context-finishes" role="menu" aria-label="Fabric colors">
-                  <span>Fabric color</span>
-                  <div>
-                    {(Object.entries(finishes) as [NonNullable<Placement['finish']>, string][]).map(
-                      ([name, color]) => (
+                {hasChairs(menuPlacement.itemId) && (
+                  <div className="context-finishes" role="menu" aria-label="Chair colors">
+                    <span>Chair colors</span>
+                    <div>
+                      {chairPresets.map((preset) => (
+                        <button
+                          key={preset.name}
+                          role="menuitemradio"
+                          aria-label={`Use ${preset.name} chairs`}
+                          aria-checked={
+                            (menuPlacement.chairColor ?? chairPresets[0].frame) === preset.frame &&
+                            (menuPlacement.cushionColor ?? chairPresets[0].cushion) ===
+                              preset.cushion
+                          }
+                          onClick={() =>
+                            action(() =>
+                              onChange(menu.id, {
+                                chairColor: preset.frame,
+                                cushionColor: preset.cushion,
+                              }),
+                            )
+                          }
+                        >
+                          <i style={{ background: preset.frame }} />
+                          {preset.name}
+                        </button>
+                      ))}
+                    </div>
+                    {onEditChairColors && (
+                      <button role="menuitem" onClick={() => action(onEditChairColors)}>
+                        Custom chair colors…
+                      </button>
+                    )}
+                  </div>
+                )}
+                {hasFabric(menuPlacement.itemId) && (
+                  <div className="context-finishes" role="menu" aria-label="Fabric colors">
+                    <span>Fabric color</span>
+                    <div>
+                      {(
+                        Object.entries(finishes) as [NonNullable<Placement['finish']>, string][]
+                      ).map(([name, color]) => (
                         <button
                           key={name}
                           role="menuitemradio"
@@ -887,11 +1042,10 @@ export function RoomCanvas({
                           <i style={{ backgroundColor: color }} />
                           {name}
                         </button>
-                      ),
-                    )}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
               </fieldset>
             </div>,
             document.body,

@@ -27,7 +27,7 @@ Mobile places the number beside the label. The redesign needs explicit clearance
 - [x] 3. Add scroll-linked process steps, six icons, direct links, and lining numerals.
 - [x] 4. Refine the header, hero, occasions, gallery, closing section, footer, and loader.
 - [x] 5. Add the room-to-plan entrance and repeat-visit behavior.
-- [ ] 6. Complete editor scrolling, context menu, chairs, numbers, keyboard tools, history, and autosave.
+- [x] 6. Complete editor scrolling, context menu, chairs, numbers, keyboard tools, history, and autosave.
 - [ ] 7. Add server validation, private storage, login, staff review, and server tests.
 - [ ] A. Add the layered hall scene and capture instructions.
 - [ ] B. Add the circular theme change.
@@ -123,3 +123,17 @@ One-second automatic saving preserves valid layouts. Unfinished invalid layouts 
 The status reports Saving, Saved, or Offline, kept on this device. Offline recovery keeps the same draft.
 Automatic saves retain the selection and history. They do not add repeated activity messages or notifications.
 Resetting the sample workspace also clears its device layout drafts. Confirmed agreement layouts remain locked.
+
+Stage 6d checks: 42 domain checks and 27 distinct browser checks pass across the final editor source. The production build passes.
+Desktop uses a left catalog, centre canvas, and right properties panel. The side panels have separate scrollports.
+At 768px and 390px, Tools and Properties open bottom sheets. Opening either sheet keeps the same canvas node and frame width.
+The top controls include six brief stages, undo, redo, saving status, and Review. Stage links preserve the mounted floor plan.
+The library retains all ten catalog items. The head-table action uses the existing banquet set and its existing sample price.
+Dance-floor and protected-area editing opens Venue. The existing physical entrance remains fixed and clearly marked.
+Empty plans show a dotted table and Wedding, Debut, and Dinner starters. Each suggestion uses the guest count and shared fit and inventory checks.
+Small rooms receive only the items that fit. Existing seat warnings identify any shortfall. New items settle within 500ms and remain interruptible.
+The fifty-edit browser scenario now moves upward, where all intermediate layouts fit the narrower canvas. Invalid positions still remain recoverable locally.
+Responsive screenshots are in `design/dec17/stage6-*`. The remaining planner review composition belongs to the full brief and submission work in stage 7.
+
+Firebase setup: project `handa-bd618` has billing disabled. The Firestore, Identity Toolkit, Secure Token, and IAM APIs are enabled.
+The Authentication configuration does not exist yet. No paid plan or Identity Platform upgrade has been enabled.

@@ -85,11 +85,13 @@ export function Modal({
   children,
   onClose,
   wide = false,
+  sheet = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
+  sheet?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
@@ -168,7 +170,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`modal ${wide ? 'wide' : ''}`}
+        className={`modal ${wide ? 'wide' : ''}${sheet ? ' modal--sheet' : ''}`}
       >
         <div className="modal-title">
           <h2>{title}</h2>

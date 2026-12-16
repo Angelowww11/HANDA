@@ -9,12 +9,16 @@ export function readPlanDraft(event: EventRecord): Placement[] {
       const result = placementsSchema.safeParse(draft.placements);
       if (result.success) return withTableNumbers(result.data);
     }
-  } catch { /* Keep the saved event when a device draft is unavailable. */ }
+  } catch {
+    /* Keep the saved event when a device draft is unavailable. */
+  }
   return withTableNumbers(event.placements);
 }
 export function writePlanDraft(event: EventRecord, placements: Placement[]) {
   localStorage.setItem(key(event.id), JSON.stringify({ version: event.designVersion, placements }));
 }
 export function clearPlanDrafts() {
-  Object.keys(localStorage).filter(value => value.startsWith('handa.plan-draft.v1.')).forEach(value => localStorage.removeItem(value));
+  Object.keys(localStorage)
+    .filter((value) => value.startsWith('handa.plan-draft.v1.'))
+    .forEach((value) => localStorage.removeItem(value));
 }

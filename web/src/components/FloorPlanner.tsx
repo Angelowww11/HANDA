@@ -48,6 +48,8 @@ import { TablePlacementControls } from './TablePlacementControls';
 import { renumberTables, swapTableNumbers } from '../domain/tableNumbers';
 import { placementsSchema } from '../domain/storage-schema';
 import { readPlanDraft, writePlanDraft } from '../services/planDraft';
+import { useMedia } from '../services/useMedia';
+import { starterLayout, type StarterLayout } from '../domain/starterLayouts';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
 
 type Props = {
@@ -61,6 +63,7 @@ type Props = {
   notify: (s: string) => void;
   active?: boolean;
   arrivalController?: RefObject<RoomArrivalHandle | null>;
+  onEditBrief?: (step: number) => void;
 };
 function NumberEdit({
   label,
@@ -107,6 +110,7 @@ export default function FloorPlanner({
   notify,
   active = true,
   arrivalController,
+  onEditBrief,
 }: Props) {
   const [past, setPast] = useState<Placement[][]>([]),
     [placements, setPlacements] = useState(() => readPlanDraft(event)),
@@ -117,11 +121,19 @@ export default function FloorPlanner({
   const setSelected = (id: string | null) => setSelectedIds(id ? [id] : []);
   const select = (id: string | null, additive = false) => {
     if (!id || !additive) setSelected(id);
-    else setSelectedIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
+    else
+      setSelectedIds((ids) =>
+        ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id],
+      );
   };
   const canvasScale = useRef(1);
   const [online, setOnline] = useState(navigator.onLine);
   const [saveStatus, setSaveStatus] = useState('Saved');
+  const mobile = useMedia('(max-width: 780px)');
+  const [mobileSheet, setMobileSheet] = useState<'tools' | 'properties' | null>(null);
+  useEffect(() => {
+    if (!mobile) setMobileSheet(null);
+  }, [mobile]);
   const [advanced, setAdvanced] = useState(false),
     [zoom, setZoom] = useState(1),
     [fitKey, setFitKey] = useState(0);
@@ -174,20 +186,39 @@ export default function FloorPlanner({
     const connection = () => setOnline(navigator.onLine);
     window.addEventListener('online', connection);
     window.addEventListener('offline', connection);
-    return () => { window.removeEventListener('online', connection); window.removeEventListener('offline', connection); };
+    return () => {
+      window.removeEventListener('online', connection);
+      window.removeEventListener('offline', connection);
+    };
   }, []);
   useEffect(() => {
-    if (locked || !dirty) { setSaveStatus(online ? 'Saved' : 'Offline, kept on this device'); return; }
-    try { writePlanDraft(event, placements); }
-    catch { setSaveStatus('Device storage is full. Save or export the layout.'); return; }
+    if (locked || !dirty) {
+      setSaveStatus(online ? 'Saved' : 'Offline, kept on this device');
+      return;
+    }
+    try {
+      writePlanDraft(event, placements);
+    } catch {
+      setSaveStatus('Device storage is full. Save or export the layout.');
+      return;
+    }
     setSaveStatus(online ? 'Saving' : 'Offline, kept on this device');
     const timer = setTimeout(() => {
       // Invalid arrangements stay recoverable locally, but cannot become a quotation.
       if (!issues.length) {
-        const next = { ...event, placements: structuredClone(placements), designVersion: event.designVersion + 1, agreement: undefined };
+        const next = {
+          ...event,
+          placements: structuredClone(placements),
+          designVersion: event.designVersion + 1,
+          agreement: undefined,
+        };
         priorVersion.current = next.designVersion;
         onUpdate(next, '');
-        try { writePlanDraft(next, placements); } catch { /* The workspace also keeps a saved copy. */ }
+        try {
+          writePlanDraft(next, placements);
+        } catch {
+          /* The workspace also keeps a saved copy. */
+        }
       }
       setSaveStatus(online ? 'Saved' : 'Offline, kept on this device');
     }, 1000);
@@ -205,31 +236,37 @@ export default function FloorPlanner({
     setFuture([]);
   }
   function change(id: string, patch: Partial<Placement>) {
-    if (placements.find(p => p.id === id)?.locked && patch.locked !== false) return;
+    if (placements.find((p) => p.id === id)?.locked && patch.locked !== false) return;
     commit(placements.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   }
   function changeMany(patches: { id: string; patch: Partial<Placement> }[]) {
-    commit(placements.map(p => {
-      const edit = patches.find(value => value.id === p.id);
-      return edit && !p.locked ? { ...p, ...edit.patch } : p;
-    }));
+    commit(
+      placements.map((p) => {
+        const edit = patches.find((value) => value.id === p.id);
+        return edit && !p.locked ? { ...p, ...edit.patch } : p;
+      }),
+    );
   }
   function removeSelection() {
-    commit(placements.filter(p => !selectedIds.includes(p.id) || p.locked));
+    commit(placements.filter((p) => !selectedIds.includes(p.id) || p.locked));
     setSelected(null);
   }
   function duplicateSelection() {
     try {
       let next = placements;
-      for (const p of placements.filter(value => selectedIds.includes(value.id))) {
+      for (const p of placements.filter((value) => selectedIds.includes(value.id))) {
         next = addToPlan(event, next, [p.itemId], p.finish, p.rotation, {
-          ...(isDiningTable(p.itemId) ? {chairCount: placementSeats(p)} : {}),
-          chairColor: p.chairColor, cushionColor: p.cushionColor, customColor: p.customColor,
+          ...(isDiningTable(p.itemId) ? { chairCount: placementSeats(p) } : {}),
+          chairColor: p.chairColor,
+          cushionColor: p.cushionColor,
+          customColor: p.customColor,
         });
       }
       commit(next);
-      setSelectedIds(next.slice(placements.length).map(p => p.id));
-    } catch (error) { notify((error as Error).message); }
+      setSelectedIds(next.slice(placements.length).map((p) => p.id));
+    } catch (error) {
+      notify((error as Error).message);
+    }
   }
   function undo() {
     if (!locked && past.length) {
@@ -271,7 +308,7 @@ export default function FloorPlanner({
     }
   }
   function arrange(id: string, direction: 'front' | 'back' | 'forward' | 'backward') {
-    if (placements.find(p => p.id === id)?.locked) return;
+    if (placements.find((p) => p.id === id)?.locked) return;
     const index = placements.findIndex((p) => p.id === id);
     if (index < 0) return;
     const next = [...placements];
@@ -358,29 +395,376 @@ export default function FloorPlanner({
       notify((e as Error).message);
     }
   }
-  const sideChoices = ['round-set', 'long-set', 'chair', 'drape'];
+  const sideChoices = ['round-set', 'long-set', 'chair', 'stage', 'buffet', 'drape'];
   useEffect(() => {
     const keyboard = (e: KeyboardEvent) => {
       if (!active || locked || document.querySelector('[role="dialog"]')) return;
-      if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
+      if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]'))
+        return;
       const command = e.ctrlKey || e.metaKey;
-      if (command && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
-      if (command && e.key.toLowerCase() === 'd' && selectedIds.length) { e.preventDefault(); duplicateSelection(); return; }
-      if (command && e.key.toLowerCase() === 'a' && (e.target as HTMLElement).closest('.drawing-workspace')) { e.preventDefault(); setSelectedIds(placements.map(p => p.id)); return; }
+      if (command && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (command && e.key.toLowerCase() === 'd' && selectedIds.length) {
+        e.preventDefault();
+        duplicateSelection();
+        return;
+      }
+      if (
+        command &&
+        e.key.toLowerCase() === 'a' &&
+        (e.target as HTMLElement).closest('.drawing-workspace')
+      ) {
+        e.preventDefault();
+        setSelectedIds(placements.map((p) => p.id));
+        return;
+      }
       if (!selectedIds.length) return;
-      if (['Delete', 'Backspace'].includes(e.key)) { e.preventDefault(); removeSelection(); return; }
-      const direction: Record<string, [number, number]> = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+      if (['Delete', 'Backspace'].includes(e.key)) {
+        e.preventDefault();
+        removeSelection();
+        return;
+      }
+      const direction: Record<string, [number, number]> = {
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+      };
       if (direction[e.key]) {
         e.preventDefault();
-        const [x,y] = direction[e.key], distance = (e.shiftKey ? 10 : 1) / canvasScale.current;
-        changeMany(placements.filter(p => selectedIds.includes(p.id)).map(p => ({id:p.id,patch:{x:p.x+x*distance,y:p.y+y*distance}})));
+        const [x, y] = direction[e.key],
+          distance = (e.shiftKey ? 10 : 1) / canvasScale.current;
+        changeMany(
+          placements
+            .filter((p) => selectedIds.includes(p.id))
+            .map((p) => ({ id: p.id, patch: { x: p.x + x * distance, y: p.y + y * distance } })),
+        );
       }
     };
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);
   });
+  const toolbar = (
+    <div className="editor-tool-content">
+      <div className="plan-toolbar">
+        <span>
+          <Grid2X2 size={15} />
+          Floor plan
+        </span>
+        <div className="tool-modes">
+          {(
+            [
+              { v: 'move', name: 'Move', Icon: MousePointer2 },
+              { v: 'pan', name: 'Pan', Icon: Hand },
+              { v: 'measure', name: 'Measure', Icon: Ruler },
+            ] as const
+          ).map(({ v, name, Icon }) => (
+            <button
+              key={v}
+              aria-pressed={tool === v}
+              onClick={() => {
+                setTool(v);
+                setMobileSheet(null);
+              }}
+            >
+              <Icon size={14} />
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="toolbar-group">
+          <button
+            className="icon-button"
+            aria-label="Undo placement"
+            title="Undo"
+            onClick={undo}
+            disabled={!past.length || locked}
+          >
+            <Undo2 size={16} />
+          </button>
+          <button
+            className="icon-button"
+            aria-label="Redo placement"
+            title="Redo"
+            onClick={redo}
+            disabled={!future.length || locked}
+          >
+            <Redo2 size={16} />
+          </button>
+          <i />
+          <button
+            className="icon-button"
+            aria-label="Zoom out"
+            onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+            disabled={zoom <= 0.5}
+          >
+            <Minus size={15} />
+          </button>
+          <small>{Math.round(zoom * 100)}%</small>
+          <button
+            className="icon-button"
+            aria-label="Zoom in"
+            onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
+            disabled={zoom >= 3}
+          >
+            <Plus size={15} />
+          </button>
+          <button
+            className="icon-button"
+            aria-label="Fit room to view"
+            title="Fit room to view"
+            onClick={() => {
+              setZoom(1);
+              setFitKey((k) => k + 1);
+            }}
+          >
+            <Maximize size={15} />
+          </button>
+        </div>
+      </div>
+      {advanced && (
+        <div className="precision-panel">
+          <label>
+            Grid spacing
+            <select value={grid} onChange={(e) => setGrid(Number(e.target.value))}>
+              {[0.1, 0.25, 0.5, 1].map((n) => (
+                <option key={n} value={n}>
+                  {distanceText(n, unit)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Display units
+            <select value={unit} onChange={(e) => setUnit(e.target.value as DisplayUnit)}>
+              <option value="m">Metres</option>
+              <option value="ft">Feet</option>
+            </select>
+          </label>
+          <label className="check-field">
+            <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />
+            Snap to grid
+          </label>
+          <label className="check-field">
+            <input
+              type="checkbox"
+              checked={showGrid}
+              onChange={(e) => setShowGrid(e.target.checked)}
+            />
+            Show grid
+          </label>
+        </div>
+      )}
+    </div>
+  );
+  const properties = current ? (
+    <div className="selection-sheet" ref={selectionRef}>
+      <div className="section-heading">
+        <div>
+          <small>Selected item</small>
+          <h3>
+            {current.tableNumber !== undefined ? `Table ${current.tableNumber} · ` : ''}
+            {itemById(current.itemId).name}
+          </h3>
+        </div>
+        <button className="text-button" onClick={() => setSelected(null)}>
+          Deselect
+        </button>
+      </div>
+      <p>
+        {selectedIds.length > 1 &&
+          `${selectedIds.length} items selected. Shift-click adds or removes an item. `}
+        {itemById(current.itemId).specs}
+        {current.legacyFootprint ? ' · Saved legacy footprint' : ''}
+      </p>
+      <button
+        type="button"
+        className="button small secondary"
+        disabled={locked}
+        onClick={() => change(current.id, { locked: !current.locked })}
+      >
+        {current.locked ? 'Unlock item' : 'Lock item'}
+      </button>
+      <fieldset disabled={locked || current.locked}>
+        {isDiningTable(current.itemId) && (
+          <TablePlacementControls
+            placement={current}
+            placements={placements}
+            onChange={(patch) => change(current.id, patch)}
+            onSwap={(number) => commit(swapTableNumbers(placements, current.id, number))}
+          />
+        )}
+        <div className="selection-tools">
+          <button
+            className="button small secondary"
+            onClick={() => change(current.id, { rotation: normalizeAngle(current.rotation + 90) })}
+          >
+            <RotateCw size={15} />
+            Rotate 90°
+          </button>
+          <button className="button small secondary" onClick={duplicateSelection}>
+            <Copy size={14} />
+            Duplicate
+          </button>
+          <button className="button small secondary" onClick={removeSelection}>
+            <Trash2 size={14} />
+            Remove
+          </button>
+        </div>
+        <div className="layer-controls" aria-label="Selected item layer order">
+          <button
+            className="button small secondary"
+            disabled={placements.at(-1)?.id === current.id}
+            onClick={() => arrange(current.id, 'front')}
+          >
+            Bring to front
+          </button>
+          <button
+            className="button small secondary"
+            disabled={placements[0]?.id === current.id}
+            onClick={() => arrange(current.id, 'back')}
+          >
+            Send to back
+          </button>
+          <button
+            className="button small secondary"
+            disabled={placements.at(-1)?.id === current.id}
+            onClick={() => arrange(current.id, 'forward')}
+          >
+            Move forward
+          </button>
+          <button
+            className="button small secondary"
+            disabled={placements[0]?.id === current.id}
+            onClick={() => arrange(current.id, 'backward')}
+          >
+            Move backward
+          </button>
+        </div>
+        {hasFabric(current.itemId) && (
+          <div className="fabric-color-tools">
+            <label className="finish-field">
+              Fabric finish
+              <select
+                value={current.customColor ? 'Custom' : (current.finish ?? 'Ivory')}
+                onChange={(e) =>
+                  change(current.id, {
+                    finish: e.target.value as Placement['finish'],
+                    customColor: undefined,
+                  })
+                }
+              >
+                {current.customColor && (
+                  <option value="Custom">Custom {current.customColor}</option>
+                )}
+                {Object.keys(finishes).map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </select>
+            </label>
+            <div className="custom-fabric">
+              <span>Custom fabric color</span>
+              <ColorInput
+                label="Custom fabric color"
+                value={current.customColor ?? finishes[current.finish ?? 'Ivory']}
+                onChange={(color) => change(current.id, { customColor: color })}
+              />
+            </div>
+            {!!event.palette?.length && (
+              <div className="theme-fabric">
+                <span>Your event palette</span>
+                <div>
+                  {event.palette.map((color, i) => (
+                    <button
+                      key={i}
+                      aria-label={`Use theme color ${color}`}
+                      aria-pressed={current.customColor === color}
+                      style={{ backgroundColor: color }}
+                      onClick={() => change(current.id, { customColor: color })}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {hasChairs(current.itemId) && (
+          <ChairColorControls
+            value={current}
+            palette={event.palette}
+            onChange={(patch) => change(current.id, patch)}
+          />
+        )}
+        {advanced && (
+          <div className="exact-position">
+            <NumberEdit
+              label={'X position (' + unit + ')'}
+              value={Number(inUnit(current.x, unit).toFixed(3))}
+              onChange={(v) =>
+                change(current.id, { x: snapValue(v * (unit === 'ft' ? 0.3048 : 1), 0) })
+              }
+            />
+            <NumberEdit
+              label={'Y position (' + unit + ')'}
+              value={Number(inUnit(current.y, unit).toFixed(3))}
+              onChange={(v) =>
+                change(current.id, { y: snapValue(v * (unit === 'ft' ? 0.3048 : 1), 0) })
+              }
+            />
+            <NumberEdit
+              label="Rotation (degrees)"
+              step={1}
+              value={current.rotation}
+              onChange={(v) => change(current.id, { rotation: normalizeAngle(v) })}
+            />
+            <label>
+              Turn the item
+              <input
+                aria-label="Rotation slider"
+                type="range"
+                min={0}
+                max={360}
+                value={current.rotation}
+                onChange={(e) =>
+                  change(current.id, { rotation: normalizeAngle(Number(e.target.value)) })
+                }
+              />
+            </label>
+          </div>
+        )}
+      </fieldset>
+    </div>
+  ) : (
+    <div className="selection-placeholder">
+      <span className="eyebrow">PROPERTIES</span>
+      <h3>Your room, one detail at a time.</h3>
+      <p>Select an item to change its chairs, number, colours, and position.</p>
+      <p>Shift-click selects more than one item. Arrow keys move the selection.</p>
+    </div>
+  );
   return (
     <div className="drawing-workspace">
+      {onEditBrief && (
+        <nav className="planner-brief-progress" aria-label="Event brief stages">
+          {['Occasion', 'Style', 'Venue', 'Inspiration', 'Contact', 'Review'].map(
+            (label, index) => (
+              <button
+                key={label}
+                type="button"
+                aria-current={index === 2 ? 'step' : undefined}
+                onClick={() => onEditBrief(index)}
+              >
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                {label}
+              </button>
+            ),
+          )}
+        </nav>
+      )}
       {!owner && !locked && <CustomerOption event={event} dirty={dirty} onUpdate={onUpdate} />}
       <div className="plan-topline">
         <div>
@@ -405,6 +789,7 @@ export default function FloorPlanner({
             aria-expanded={advanced}
             onClick={() => {
               setAdvanced(!advanced);
+              if (mobile) setMobileSheet('tools');
             }}
           >
             <SlidersHorizontal size={16} />
@@ -418,115 +803,49 @@ export default function FloorPlanner({
             <Save size={15} />
             Save layout
           </button>
+          <button
+            className="button primary"
+            disabled={
+              !event.briefConfirmed || !!issues.length || seats < event.guests || !placements.length
+            }
+            onClick={() => save(true)}
+          >
+            Review <ArrowRight size={15} />
+          </button>
         </div>
       </div>
       <div className="workbench">
         <section className="drawing-column">
           <div className="plan-board">
-            <div className="plan-toolbar">
-              <span>
-                <Grid2X2 size={15} />
-                Floor plan
-              </span>
-              <div className="tool-modes">
-                {(
-                  [
-                    { v: 'move', name: 'Move', Icon: MousePointer2 },
-                    { v: 'pan', name: 'Pan', Icon: Hand },
-                    { v: 'measure', name: 'Measure', Icon: Ruler },
-                  ] as const
-                ).map(({ v, name, Icon }) => (
-                  <button key={v} aria-pressed={tool === v} onClick={() => setTool(v)}>
-                    <Icon size={14} />
-                    {name}
-                  </button>
-                ))}
-              </div>
-              <div className="toolbar-group">
-                <button
-                  className="icon-button"
-                  aria-label="Undo placement"
-                  title="Undo"
-                  onClick={undo}
-                  disabled={!past.length || locked}
-                >
-                  <Undo2 size={16} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label="Redo placement"
-                  title="Redo"
-                  onClick={redo}
-                  disabled={!future.length || locked}
-                >
-                  <Redo2 size={16} />
-                </button>
-                <i />
-                <button
-                  className="icon-button"
-                  aria-label="Zoom out"
-                  onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-                  disabled={zoom <= 0.5}
-                >
-                  <Minus size={15} />
-                </button>
-                <small>{Math.round(zoom * 100)}%</small>
-                <button
-                  className="icon-button"
-                  aria-label="Zoom in"
-                  onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
-                  disabled={zoom >= 3}
-                >
-                  <Plus size={15} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label="Fit room to view"
-                  title="Fit room to view"
-                  onClick={() => {
-                    setZoom(1);
-                    setFitKey((k) => k + 1);
-                  }}
-                >
-                  <Maximize size={15} />
-                </button>
-              </div>
-            </div>
-            {advanced && (
-              <div className="precision-panel">
-                <label>
-                  Grid spacing
-                  <select value={grid} onChange={(e) => setGrid(Number(e.target.value))}>
-                    {[0.1, 0.25, 0.5, 1].map((n) => (
-                      <option key={n} value={n}>
-                        {distanceText(n, unit)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Display units
-                  <select value={unit} onChange={(e) => setUnit(e.target.value as DisplayUnit)}>
-                    <option value="m">Metres</option>
-                    <option value="ft">Feet</option>
-                  </select>
-                </label>
-                <label className="check-field">
-                  <input
-                    type="checkbox"
-                    checked={snap}
-                    onChange={(e) => setSnap(e.target.checked)}
-                  />
-                  Snap to grid
-                </label>
-                <label className="check-field">
-                  <input
-                    type="checkbox"
-                    checked={showGrid}
-                    onChange={(e) => setShowGrid(e.target.checked)}
-                  />
-                  Show grid
-                </label>
+            {!mobile && toolbar}
+            {!placements.length && (
+              <div className="planner-empty">
+                <svg viewBox="0 0 80 70" aria-hidden="true">
+                  <circle cx="40" cy="35" r="22" />
+                  <path d="M32 5h16M32 65h16M9 27v16M71 27v16" />
+                </svg>
+                <h3>Add your first table</h3>
+                <p>
+                  Choose a sample starting layout for {event.guests} guests. Review the fit and
+                  seats before you continue.
+                </p>
+                <div>
+                  {(['Wedding', 'Debut', 'Dinner'] as StarterLayout[]).map((kind) => (
+                    <button
+                      key={kind}
+                      className="button secondary"
+                      disabled={locked}
+                      onClick={() => {
+                        commit(starterLayout(event, kind));
+                        notify(
+                          'Sample layout added. Review the seats, entrance, and marked areas.',
+                        );
+                      }}
+                    >
+                      {kind}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             <RoomCanvas
@@ -538,7 +857,9 @@ export default function FloorPlanner({
               onSelect={select}
               selectedIds={selectedIds}
               onChangeMany={changeMany}
-              onScale={(value) => { canvasScale.current = value; }}
+              onScale={(value) => {
+                canvasScale.current = value;
+              }}
               onChange={change}
               onArrange={arrange}
               onSwapNumber={(id, number) => commit(swapTableNumbers(placements, id, number))}
@@ -585,7 +906,10 @@ export default function FloorPlanner({
               </span>
               <span>{showGrid ? 'Grid ' + distanceText(grid, unit) : 'Grid hidden'}</span>
               <span>
-                <output aria-live="polite" className="plan-save-status">{saveStatus}</output> · V{event.designVersion}
+                <output aria-live="polite" className="plan-save-status">
+                  {saveStatus}
+                </output>{' '}
+                · V{event.designVersion}
               </span>
             </div>
           </div>
@@ -632,187 +956,16 @@ export default function FloorPlanner({
               </>
             )}
           </div>
-          {current && (
-            <div className="selection-sheet" ref={selectionRef}>
-              <div className="section-heading">
-                <div>
-                  <small>Selected item</small>
-                  <h3>
-                    {current.tableNumber !== undefined ? `Table ${current.tableNumber} · ` : ''}
-                    {itemById(current.itemId).name}
-                  </h3>
-                </div>
-                <button className="text-button" onClick={() => setSelected(null)}>
-                  Deselect
-                </button>
-              </div>
-              <p>
-                {selectedIds.length > 1 && `${selectedIds.length} items selected. Shift-click adds or removes an item. `}
-                {itemById(current.itemId).specs}
-                {current.legacyFootprint ? ' · Saved legacy footprint' : ''}
-              </p>
-              <button type="button" className="button small secondary" disabled={locked} onClick={() => change(current.id, {locked:!current.locked})}>{current.locked ? 'Unlock item' : 'Lock item'}</button>
-              <fieldset disabled={locked || current.locked}>
-                {isDiningTable(current.itemId) && (
-                  <TablePlacementControls
-                    placement={current}
-                    placements={placements}
-                    onChange={(patch) => change(current.id, patch)}
-                    onSwap={(number) => commit(swapTableNumbers(placements, current.id, number))}
-                  />
-                )}
-                <div className="selection-tools">
-                  <button
-                    className="button small secondary"
-                    onClick={() =>
-                      change(current.id, { rotation: normalizeAngle(current.rotation + 90) })
-                    }
-                  >
-                    <RotateCw size={15} />
-                    Rotate 90°
-                  </button>
-                  <button
-                    className="button small secondary"
-                    onClick={duplicateSelection}
-                  >
-                    <Copy size={14} />
-                    Duplicate
-                  </button>
-                  <button
-                    className="button small secondary"
-                    onClick={removeSelection}
-                  >
-                    <Trash2 size={14} />
-                    Remove
-                  </button>
-                </div>
-                <div className="layer-controls" aria-label="Selected item layer order">
-                  <button
-                    className="button small secondary"
-                    disabled={placements.at(-1)?.id === current.id}
-                    onClick={() => arrange(current.id, 'front')}
-                  >
-                    Bring to front
-                  </button>
-                  <button
-                    className="button small secondary"
-                    disabled={placements[0]?.id === current.id}
-                    onClick={() => arrange(current.id, 'back')}
-                  >
-                    Send to back
-                  </button>
-                  <button
-                    className="button small secondary"
-                    disabled={placements.at(-1)?.id === current.id}
-                    onClick={() => arrange(current.id, 'forward')}
-                  >
-                    Move forward
-                  </button>
-                  <button
-                    className="button small secondary"
-                    disabled={placements[0]?.id === current.id}
-                    onClick={() => arrange(current.id, 'backward')}
-                  >
-                    Move backward
-                  </button>
-                </div>
-                {hasFabric(current.itemId) && (
-                  <div className="fabric-color-tools">
-                    <label className="finish-field">
-                      Fabric finish
-                      <select
-                        value={current.customColor ? 'Custom' : (current.finish ?? 'Ivory')}
-                        onChange={(e) =>
-                          change(current.id, {
-                            finish: e.target.value as Placement['finish'],
-                            customColor: undefined,
-                          })
-                        }
-                      >
-                        {current.customColor && (
-                          <option value="Custom">Custom {current.customColor}</option>
-                        )}
-                        {Object.keys(finishes).map((f) => (
-                          <option key={f}>{f}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <div className="custom-fabric">
-                      <span>Custom fabric color</span>
-                      <ColorInput
-                        label="Custom fabric color"
-                        value={current.customColor ?? finishes[current.finish ?? 'Ivory']}
-                        onChange={(color) => change(current.id, { customColor: color })}
-                      />
-                    </div>
-                    {!!event.palette?.length && (
-                      <div className="theme-fabric">
-                        <span>Your event palette</span>
-                        <div>
-                          {event.palette.map((color, i) => (
-                            <button
-                              key={i}
-                              aria-label={`Use theme color ${color}`}
-                              aria-pressed={current.customColor === color}
-                              style={{ backgroundColor: color }}
-                              onClick={() => change(current.id, { customColor: color })}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {hasChairs(current.itemId) && (
-                  <ChairColorControls
-                    value={current}
-                    palette={event.palette}
-                    onChange={(patch) => change(current.id, patch)}
-                  />
-                )}
-                {advanced && (
-                  <div className="exact-position">
-                    <NumberEdit
-                      label={'X position (' + unit + ')'}
-                      value={Number(inUnit(current.x, unit).toFixed(3))}
-                      onChange={(v) =>
-                        change(current.id, { x: snapValue(v * (unit === 'ft' ? 0.3048 : 1), 0) })
-                      }
-                    />
-                    <NumberEdit
-                      label={'Y position (' + unit + ')'}
-                      value={Number(inUnit(current.y, unit).toFixed(3))}
-                      onChange={(v) =>
-                        change(current.id, { y: snapValue(v * (unit === 'ft' ? 0.3048 : 1), 0) })
-                      }
-                    />
-                    <NumberEdit
-                      label="Rotation (degrees)"
-                      step={1}
-                      value={current.rotation}
-                      onChange={(v) => change(current.id, { rotation: normalizeAngle(v) })}
-                    />
-                    <label>
-                      Turn the item
-                      <input
-                        aria-label="Rotation slider"
-                        type="range"
-                        min={0}
-                        max={360}
-                        value={current.rotation}
-                        onChange={(e) =>
-                          change(current.id, { rotation: normalizeAngle(Number(e.target.value)) })
-                        }
-                      />
-                    </label>
-                  </div>
-                )}
-              </fieldset>
-            </div>
-          )}
           <details className="work-details">
             <summary>Placed items & layers ({placements.length})</summary>
-            <button type="button" className="text-button" disabled={locked} onClick={() => commit(renumberTables(placements))}>Renumber left to right</button>
+            <button
+              type="button"
+              className="text-button"
+              disabled={locked}
+              onClick={() => commit(renumberTables(placements))}
+            >
+              Renumber left to right
+            </button>
             <p className="layer-hint">
               Front to back. Select any item here, including items hidden under other items.
             </p>
@@ -841,6 +994,11 @@ export default function FloorPlanner({
             </div>
           </details>
         </section>
+        {!mobile && (
+          <aside className="planner-inspector" aria-label="Selection properties">
+            {properties}
+          </aside>
+        )}
         <aside className="design-shelf">
           <div className="shelf-caption">
             <span className="eyebrow">ITEM LIBRARY</span>
@@ -859,6 +1017,25 @@ export default function FloorPlanner({
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="text-button"
+            disabled={locked}
+            onClick={() => setKiosk({ id: 'long-set' })}
+          >
+            Head table · banquet set
+          </button>
+          {onEditBrief && (
+            <button
+              type="button"
+              className="text-button"
+              disabled={locked}
+              onClick={() => onEditBrief(2)}
+            >
+              Dance floor &amp; protected areas
+            </button>
+          )}
+          <p>Entrance · keep the marked doorway clear.</p>
           <button className="button dark full" disabled={locked} onClick={() => setKiosk({})}>
             Browse all {catalog.length} items <ArrowRight size={15} />
           </button>
@@ -937,8 +1114,31 @@ export default function FloorPlanner({
           </button>
         </aside>
       </div>
+      {mobile && (
+        <div className="mobile-editor-dock" aria-label="Floor plan controls">
+          <button type="button" className="button dark" onClick={() => setMobileSheet('tools')}>
+            <SlidersHorizontal size={16} /> Tools
+          </button>
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => setMobileSheet('properties')}
+          >
+            Properties {selectedIds.length ? `(${selectedIds.length})` : ''}
+          </button>
+        </div>
+      )}
+      {mobile && mobileSheet && (
+        <Modal
+          sheet
+          title={mobileSheet === 'tools' ? 'Floor plan tools' : 'Item properties'}
+          onClose={() => setMobileSheet(null)}
+        >
+          {mobileSheet === 'tools' ? toolbar : properties}
+        </Modal>
+      )}
       {kiosk && (
-        <Modal title="Item catalog" wide onClose={closeKiosk}>
+        <Modal title="Item catalog" wide sheet={mobile} onClose={closeKiosk}>
           <CatalogKiosk
             initialItem={kiosk.id}
             initialFinish={kiosk.finish}

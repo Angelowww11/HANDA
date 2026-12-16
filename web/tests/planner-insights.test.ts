@@ -18,6 +18,7 @@ import {
 import { footprint, layoutIssues, snapValue } from '../src/domain/geometry';
 import { addToPlan, planChecks } from '../src/domain/planning';
 import { renumberTables, swapTableNumbers } from '../src/domain/tableNumbers';
+import { starterLayout } from '../src/domain/starterLayouts';
 import { blendChairs, diningChairPoses } from '../src/components/furniture-art';
 import { createEvent, initialState } from '../src/domain/seed';
 import {
@@ -473,6 +474,19 @@ test('chairs move evenly and removed chairs fade without changing the physical f
   assert.equal(middle[7].opacity, 0.5);
   assert.notEqual(middle[1].angle, from[1].angle);
   assert.deepEqual(footprint({...p, chairCount:0}), footprint({...p, chairCount:10}));
+});
+test('starter layouts use catalog seats and stop before a room or stock violation', () => {
+  const event = initialState().events[0];
+  for (const kind of ['Wedding','Debut','Dinner'] as const) {
+    const plan = starterLayout(event,kind);
+    assert.deepEqual(layoutIssues(plan,event.width,event.height,event.zones),[]);
+    assert.deepEqual(stockShortages(plan),[]);
+    assert.ok(seatCount(plan) >= event.guests);
+  }
+  const smaller = {...event,width:6,height:6,guests:300};
+  const limited = starterLayout(smaller,'Wedding');
+  assert.deepEqual(layoutIssues(limited,6,6),[]);
+  assert.ok(seatCount(limited) < smaller.guests);
 });
 
 test('saved quote sheets freeze table numbers and chair counts and identify later setup differences', () => {
