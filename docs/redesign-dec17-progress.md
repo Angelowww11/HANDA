@@ -278,3 +278,7 @@ The dialog returns focus to Preview room in WebKit, Chrome, and Firefox. All nin
 WebKit route repair: native shared-image transitions remain active for carried photographs. Other routes fade the existing surface.
 A WebKit crash occurred when a tall page snapshot changed to a canvas workspace. The existing fade avoids that snapshot.
 All 39 route, brief, picture, and process checks pass across Chrome, Firefox, and WebKit.
+
+Picture compatibility repair: new IndexedDB records store image bytes as array buffers. Existing Blob records remain readable.
+WebKit rejects Blob/File writes in this environment. Array-buffer writes retain pictures, metadata, refresh recovery, and ordering.
+The 39 cross-browser checks include picture persistence and complete demo brief creation. The production build passes.

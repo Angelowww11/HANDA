@@ -14,6 +14,19 @@ export type ReferencePhoto = {
 const DATABASE = 'handa-reference-photos';
 const STORE = 'photos';
 
+type StoredPhoto = Omit<ReferencePhoto, 'blob'> & { bytes?: ArrayBuffer; blob?: Blob };
+
+async function storedPhoto({ blob, ...metadata }: ReferencePhoto): Promise<StoredPhoto> {
+  // Array buffers also work in browsers that cannot write Blob/File values to IndexedDB.
+  return { ...metadata, bytes: await blob.arrayBuffer() };
+}
+
+function restoredPhoto({ bytes, blob, ...metadata }: StoredPhoto): ReferencePhoto {
+  if (!blob && !bytes) throw new Error('The saved picture has no image data.');
+  // Existing Blob records remain readable without a database migration.
+  return { ...metadata, blob: blob ?? new Blob([bytes!], { type: metadata.type }) };
+}
+
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) {
@@ -39,12 +52,19 @@ export async function listReferencePhotos(eventId: string): Promise<ReferencePho
     return await new Promise((resolve, reject) => {
       const transaction = database.transaction(STORE, 'readonly');
       const request = transaction.objectStore(STORE).index('eventId').getAll(eventId);
-      request.onsuccess = () =>
-        resolve(
-          (request.result as ReferencePhoto[]).sort(
-            (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.createdAt.localeCompare(b.createdAt),
-          ),
-        );
+      request.onsuccess = () => {
+        try {
+          resolve(
+            (request.result as StoredPhoto[])
+              .map(restoredPhoto)
+              .sort(
+                (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.createdAt.localeCompare(b.createdAt),
+              ),
+          );
+        } catch (error) {
+          reject(error);
+        }
+      };
       request.onerror = () =>
         reject(request.error ?? new Error('The browser could not read the pictures.'));
     });
@@ -70,12 +90,13 @@ export async function addReferencePhotos(
         blob: file,
       }) satisfies ReferencePhoto,
   );
+  const stored = await Promise.all(pictures.map(storedPhoto));
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE, 'readwrite');
       const store = transaction.objectStore(STORE);
-      for (const picture of pictures) store.add(picture);
+      for (const picture of stored) store.add(picture);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () =>
         reject(transaction.error ?? new Error('The browser could not save the pictures.'));
@@ -89,11 +110,12 @@ export async function addReferencePhotos(
 }
 
 export async function putReferencePhoto(picture: ReferencePhoto): Promise<void> {
+  const stored = await storedPhoto(picture);
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE, 'readwrite');
-      transaction.objectStore(STORE).put(picture);
+      transaction.objectStore(STORE).put(stored);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
     });
