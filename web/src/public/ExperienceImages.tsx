@@ -33,7 +33,7 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
           return;
         }
         const animation = layer.animate([{ opacity }, { opacity: target }], {
-          duration: 720,
+          duration: 900,
           easing: 'cubic-bezier(.4,0,.2,1)',
           fill: 'forwards',
         });
@@ -48,9 +48,9 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
         );
         const photograph = layer.querySelector<HTMLElement>('.event-photo img');
         if (photograph && index === active) {
-          const from = opacity > 0.08 ? getComputedStyle(photograph).transform : 'scale(1.07)';
+          const from = opacity > 0.08 ? getComputedStyle(photograph).transform : 'scale(1.1)';
           const camera = photograph.animate([{ transform: from }, { transform: 'scale(1.025)' }], {
-            duration: 1100,
+            duration: 1500,
             easing: motionEase.out,
             fill: 'forwards',
           });

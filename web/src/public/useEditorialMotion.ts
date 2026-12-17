@@ -30,27 +30,6 @@ export function setupEditorialMotion(host: HTMLElement) {
       ),
     );
 
-  query('.venue-faq details').forEach((row, i) => {
-    gsap
-      .timeline({ defaults: { ease: 'power3.out' }, scrollTrigger: replay(row, 'top 94%') })
-      .fromTo(
-        row,
-        { '--question-rule': 0 },
-        { '--question-rule': 1, duration: 0.7, ease: 'sine.inOut' },
-        0,
-      )
-      .fromTo(
-        row.querySelector('summary'),
-        { opacity: 0, y: 8 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.65,
-        },
-        [0, 0.06, 0.1, 0.13][i] ?? 0,
-      );
-  });
-
   const contactHead = host.querySelector('.venue-contact-head');
   if (contactHead)
     gsap.fromTo(

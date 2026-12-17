@@ -22,14 +22,17 @@ export function useExperienceMotion(
         defaults: { ease: 'power3.out' },
         scrollTrigger: {
           trigger: stage,
-          start: 'top 92%',
-          end: 'top 12%',
-          scrub: 0.3,
+          start: 'top 72%',
+          end: 'bottom top',
+          toggleActions: 'play reset play reverse',
+          onLeave: () => {
+            host.dataset.experienceReveal = '0';
+          },
         },
       });
-      // The two printed words open away from the center. The scroll track is
-      // their parent, so entrance and scroll never write the same transform.
-      ['one', 'two'].forEach((side, index) => {
+      // Both side words rise together. A timed entrance remains visible after
+      // a quick scroll, and resets only after this scene leaves the viewport.
+      ['one', 'two'].forEach((side) => {
         entrance.fromTo(
           select(`.venue-experience-word--${side} .experience-letter-window > span`),
           { yPercent: 115, xPercent: 0, rotation: 0, opacity: 0 },
@@ -38,9 +41,9 @@ export function useExperienceMotion(
             xPercent: 0,
             rotation: 0,
             opacity: 1,
-            duration: 1.25,
+            duration: 1.6,
             stagger: 0,
-            ease: 'expo.out',
+            ease: 'power3.out',
           },
           0,
         );
@@ -48,8 +51,8 @@ export function useExperienceMotion(
       entrance
         .fromTo(
           select('.venue-experience-images'),
-          { opacity: 0.35, scale: 1.12 },
-          { opacity: 1, scale: 1, duration: 0.85, ease: 'power2.out' },
+          { opacity: 0.45, scale: 1.1 },
+          { opacity: 1, scale: 1, duration: 2.1, ease: 'power2.out' },
           0,
         )
         .fromTo(
@@ -57,8 +60,8 @@ export function useExperienceMotion(
           { '--link-reveal': 0 },
           {
             '--link-reveal': 1,
-            duration: 1.3,
-            stagger: { amount: 0.11, ease: 'power2.out' },
+            duration: 1.5,
+            stagger: { amount: 0.28, ease: 'power2.out' },
           },
           0,
         )
@@ -67,15 +70,15 @@ export function useExperienceMotion(
           { opacity: 0 },
           {
             opacity: 1,
-            duration: 0.7,
+            duration: 0.9,
           },
-          0.3,
+          0.85,
         );
       entrance.fromTo(
         select('.experience-scene-note'),
         { opacity: 0, y: 16 },
         { opacity: 1, y: 0, duration: 0.55 },
-        0.62,
+        1,
       );
       select('.experience-row-ink').forEach((row: HTMLElement, rowIndex: number) => {
         entrance.fromTo(
@@ -85,13 +88,22 @@ export function useExperienceMotion(
             yPercent: 0,
             rotationX: 0,
             opacity: 1,
-            duration: 1.25,
+            duration: 1.5,
             stagger: 0,
             ease: 'power4.out',
           },
-          [0.12, 0.2, 0.25][rowIndex] ?? 0.12,
+          0.18 + rowIndex * 0.14,
         );
       });
+      entrance.eventCallback('onUpdate', () => {
+        host.dataset.experienceReveal = entrance.progress().toFixed(3);
+      });
+      const focus = () => entrance.progress(1).pause();
+      host.addEventListener('focusin', focus);
+      return () => {
+        host.removeEventListener('focusin', focus);
+        host.removeAttribute('data-experience-reveal');
+      };
     },
     { scope: root, dependencies: [reduced], revertOnUpdate: true },
   );
@@ -161,7 +173,7 @@ export function useExperienceMotion(
               ]
             : [from, { transform: 'none', opacity: 1 }],
           {
-            duration: selected ? 900 : 300,
+            duration: selected ? 1200 : 350,
             delay: 0,
             easing: 'cubic-bezier(.22,.7,.2,1)',
             fill: 'both',

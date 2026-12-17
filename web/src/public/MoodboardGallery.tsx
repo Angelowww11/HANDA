@@ -102,6 +102,24 @@ export function MoodboardGallery({
       if (!host || !ready || reduced) return;
       const cards = [...host.querySelectorAll<HTMLElement>('.constellation-card')];
       const centre = host.querySelector('.constellation-centre');
+      const stage = host.querySelector<HTMLElement>('.constellation-stage');
+      // Scroll adds a reversible turn to the quiet idle orbit. The photographs
+      // counter-rotate in CSS, so their printed faces always stay upright.
+      gsap.fromTo(
+        stage,
+        { '--orbit-scroll': '-38deg' },
+        {
+          '--orbit-scroll': '118deg',
+          ease: 'none',
+          scrollTrigger: {
+            trigger: stage,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: 0.35,
+            invalidateOnRefresh: true,
+          },
+        },
+      );
       const timeline = gsap.timeline({
         scrollTrigger: {
           trigger: host,
@@ -117,8 +135,8 @@ export function MoodboardGallery({
           picture,
           {
             x: 0,
-            y: 36,
-            scale: 0.96,
+            y: 64,
+            scale: 0.76,
             rotation: 0,
             opacity: 0,
           },
@@ -134,7 +152,7 @@ export function MoodboardGallery({
       });
       timeline.fromTo(
         centre,
-        { opacity: 0, y: 18, scale: 1 },
+        { opacity: 0, y: 30, scale: 1 },
         { opacity: 1, y: 0, scale: 1, duration: 0.85, ease: 'power2.out' },
         0.65,
       );

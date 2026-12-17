@@ -1,0 +1,55 @@
+/* Each printed line has its own window. The section keeps its natural height. */
+.venue-faq .faq-heading-line {
+  display: block;
+  overflow: clip;
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+}
+
+.venue-faq .faq-heading-line > span,
+.venue-faq .faq-question-label {
+  display: block;
+}
+
+.venue-faq .faq-question-window {
+  display: block;
+  overflow: clip;
+  padding-block: 3px;
+  margin-block: -3px;
+}
+
+.venue-site .venue-faq .faq-questions details p {
+  animation: none;
+  margin: 0;
+  padding-top: 2px;
+  padding-right: 32px;
+}
+
+.venue-faq .faq-questions summary {
+  padding-block: 28px;
+}
+
+.venue-faq .faq-questions summary:focus-visible {
+  outline-offset: 7px;
+}
+
+/* Progressive enhancement preserves the native open state and keyboard action. */
+@supports (interpolate-size: allow-keywords) {
+  .venue-site .venue-faq .faq-questions details::details-content {
+    transition:
+      height 250ms cubic-bezier(0.22, 1, 0.36, 1),
+      content-visibility 250ms allow-discrete;
+  }
+}
+
+@media (max-width: 650px) {
+  .venue-faq .faq-questions summary {
+    padding-block: 23px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-site .venue-faq .faq-questions details::details-content {
+    transition: none;
+  }
+}

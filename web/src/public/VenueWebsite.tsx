@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, ArrowUpRight, Check, Minus, Plus } from 'lucide-
 import { EventPhoto } from '../components/EventPhoto';
 import { BusinessHistoryCounter, FooterWordmark } from './VenueEditorial';
 import { useVenueMotion } from './useVenueMotion';
+import { useFaqMotion } from './useFaqMotion';
 import { loadEnquiryDraft, saveEnquiryDraft } from '../services/enquiries';
 import { useMotionPreference } from '../services/motionPreference';
 import { ExperienceScene } from './ExperienceScene';
@@ -122,6 +123,7 @@ export function VenueWebsite({
   const [enquiryDraft] = useState(loadEnquiryDraft);
   const [enquiryError, setEnquiryError] = useState('');
   const { jumpGallery, scrollSection } = useVenueMotion(root, reduced, ready);
+  useFaqMotion(root, reduced, ready);
   const firstSection = useRef(true);
   useEffect(() => {
     document.title = 'Alberto’s Banquet Hall · A place to come together';
@@ -638,23 +640,30 @@ export function VenueWebsite({
         <MoodboardGallery reduced={reduced} ready={ready} onPlan={goPlan} />
 
         <section className="venue-faq" aria-labelledby="venue-faq-title">
-          <div data-venue-reveal>
+          <div className="faq-introduction">
             <span className="venue-kicker">BEFORE YOU BEGIN</span>
             <h2 id="venue-faq-title">
-              A few
-              <br />
-              <em>good questions.</em>
+              <span className="faq-heading-line">
+                <span>A few</span>
+              </span>{' '}
+              <span className="faq-heading-line">
+                <span>
+                  <em>good questions.</em>
+                </span>
+              </span>
             </h2>
             <p>
               Catering can be discussed with your event package. The setting and your celebration
               come first.
             </p>
           </div>
-          <div>
+          <div className="faq-questions">
             {faqs.map(([question, answer]) => (
               <details key={question}>
                 <summary>
-                  {question}
+                  <span className="faq-question-window">
+                    <span className="faq-question-label">{question}</span>
+                  </span>
                   <Plus className="faq-plus" size={17} />
                   <Minus className="faq-minus" size={17} />
                 </summary>
