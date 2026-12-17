@@ -89,3 +89,9 @@ In web/src/public/setting-table.css, keep the header in place. Retract only the 
 
 Six navigation checks pass, including downward scrolling and menu clicks at 1440px and 390px. The production build passes. The 70 unit checks, four Sites checks, and native server module checks also pass.
 
+
+## Photograph landing correction
+
+The live older-browser check found a 2.14px landing difference. The destination photograph still moves during its own entrance.
+`web/src/transitions/carryFrame.ts` now reads the destination frame during the short transfer. Both photographs meet at the same position.
+The existing shared photograph effect remains intact. All six transfer checks pass, including interruption and history navigation.

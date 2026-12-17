@@ -111,18 +111,29 @@ export function fallbackCarry(image: HTMLImageElement) {
   let finishMove: (() => void) | undefined;
   return {
     move(target: HTMLImageElement) {
-      const next = target.getBoundingClientRect();
+      const progress = { value: 0 };
+      gsap.set(clone, { transformOrigin: 'top left' });
+      const place = () => {
+        // The destination can still be settling from its own photograph entrance.
+        // Track its live frame so both images meet without a final edge jump.
+        const next = target.getBoundingClientRect();
+        const amount = progress.value;
+        gsap.set(clone, {
+          x: (next.left - box.left) * amount,
+          y: (next.top - box.top) * amount,
+          scaleX: 1 + (next.width / box.width - 1) * amount,
+          scaleY: 1 + (next.height / box.height - 1) * amount,
+        });
+      };
       return new Promise<void>((resolve) => {
         finishMove = resolve;
-        tween = gsap.to(clone, {
-          x: next.left - box.left,
-          y: next.top - box.top,
-          scaleX: next.width / box.width,
-          scaleY: next.height / box.height,
-          transformOrigin: 'top left',
+        tween = gsap.to(progress, {
+          value: 1,
           duration: motionDuration.place / 1000,
           ease: 'power3.out',
+          onUpdate: place,
           onComplete: () => {
+            place();
             clone.remove();
             finishMove = undefined;
             resolve();
