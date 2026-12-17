@@ -12,7 +12,7 @@ for(const [width,height] of [[1837,720],[1440,900],[1024,768],[768,1024],[390,84
  });
  expect(overlap).toEqual({text:false,cards:false});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
- if(width===1837 || width===390)await page.locator('.photo-constellation').screenshot({path:`../design/spacing-symmetry/gallery-${width}.png`});
+ if(width===1837 || width===390)await page.locator('.photo-constellation').screenshot({path:`../design/orbit-gallery/gallery-${width}.png`});
 });
 test('the intro uses a flat overlay and palette choices contain only their colors',async({page})=>{
  await page.goto('./');
@@ -26,7 +26,7 @@ test('the intro uses a flat overlay and palette choices contain only their color
  await expect(page.locator('.theme-choice-ring')).toHaveCount(0);
  const colors=await page.locator('.create-palette-option').evaluateAll(nodes=>nodes.every(n=>n.querySelectorAll('.create-palette-swatches i').length===2));
  expect(colors).toBe(true);
- await page.locator('.create-palette').screenshot({path:'../design/spacing-symmetry/palette.png'});
+ await page.locator('.create-palette').screenshot({path:'../design/orbit-gallery/palette.png'});
 });
 test('experience words rise together without a diagonal letter stagger',async({page})=>{
  await page.goto('./#experience');

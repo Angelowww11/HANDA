@@ -13,6 +13,7 @@ for (const width of [390, 1440])
       ),
     ).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'View weddings inspiration' })).toBeVisible();
+    await page.locator('.constellation-stage').hover({position:{x:1,y:1}});
     await page.getByRole('button', { name: 'View weddings inspiration' }).click();
     await expect(page.locator('.venue-lightbox')).toBeVisible();
     await page.keyboard.press('Escape');

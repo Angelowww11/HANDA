@@ -109,6 +109,7 @@ for (const width of [390, 1440])
     await move(0.35);
     const halfway = await host
       .locator('.process-path path')
+      .first()
       .evaluate((e) => parseFloat(getComputedStyle(e).strokeDashoffset));
     expect(
       await host
@@ -131,6 +132,7 @@ for (const width of [390, 1440])
     expect(
       await host
         .locator('.process-path path')
+        .first()
         .evaluate((e) => parseFloat(getComputedStyle(e).strokeDashoffset)),
     ).toBeGreaterThan(halfway);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -189,6 +191,7 @@ test('moodboard photographs unfold into a constellation while hover targets stay
   expect(await picture.evaluate((e) => getComputedStyle(e).transform)).not.toBe(revealed.transform);
   await scrollFraction(page, '.venue-photo-journal', 0.18);
 
+  await page.locator('.constellation-stage').hover({position:{x:1,y:1}});
   const boxes = await page.locator('.constellation-card').evaluateAll((es) =>
     es.map((e) => {
       const r = e.getBoundingClientRect();
@@ -201,16 +204,16 @@ test('moodboard photographs unfold into a constellation while hover targets stay
     Math.max(...boxes.map((box) => box.width)) - Math.min(...boxes.map((box) => box.width)),
   ).toBeGreaterThan(20);
   const before = await card.boundingBox();
-  const caption = await card.locator('.constellation-label').boundingBox();
+  const caption = await card.locator('.constellation-picture').boundingBox();
   for (let i = 0; i < 4; i++) {
     await page.mouse.move(before.x + before.width * 0.5, before.y + 10);
-    await page.mouse.move(before.x + before.width * 0.5, before.y - 5);
+    await page.mouse.move(before.x + before.width * 0.5, before.y + before.height - 5);
   }
   await page.waitForTimeout(400);
   const after = await card.boundingBox();
   expect(Math.abs(after.y - before.y)).toBeLessThan(1);
   expect(
-    Math.abs((await card.locator('.constellation-label').boundingBox()).y - caption.y),
+    Math.abs((await card.locator('.constellation-picture').boundingBox()).y - caption.y),
   ).toBeLessThan(1);
   await card.click();
   await expect(page.locator('.venue-lightbox')).toBeVisible();

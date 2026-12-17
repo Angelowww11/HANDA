@@ -26,6 +26,7 @@ for (const width of [1440, 768, 390]) {
     });
     await page.locator('.photo-constellation').evaluate(el => el.scrollIntoView({block:'start', behavior:'instant'}));
     await expect(page.locator('.constellation-card')).toHaveCount(8);
+    await page.locator('.constellation-stage').hover({position:{x:1,y:1}});
     const cards = await page.locator('.constellation-card').evaluateAll(nodes => nodes.map(node => {
       const r = node.getBoundingClientRect();
       return {x:r.x, y:r.y, width:r.width, right:r.right};
@@ -33,7 +34,7 @@ for (const width of [1440, 768, 390]) {
     for (const card of cards) {
       expect(card.x).toBeGreaterThanOrEqual(0);
       expect(card.right).toBeLessThanOrEqual(width);
-      expect(card.width).toBeGreaterThan(40);
+      expect(card.width).toBeGreaterThan(30);
     }
     const weddings = page.getByRole('button', {name:'View weddings inspiration',exact:true});
     await weddings.hover();

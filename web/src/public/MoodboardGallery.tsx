@@ -1,4 +1,4 @@
-import { useRef, useState, useLayoutEffect, useEffect } from 'react';
+import { useRef, useState, useLayoutEffect, useEffect, type CSSProperties } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -95,6 +95,7 @@ export function MoodboardGallery({
   const origin = useRef<HTMLButtonElement | null>(null);
   const closing = useRef(false);
   const touchStart = useRef<number | null>(null);
+  const pointerPause = useRef(0);
   useGSAP(
     () => {
       const host = root.current;
@@ -140,6 +141,26 @@ export function MoodboardGallery({
     },
     { scope: root, dependencies: [reduced, ready], revertOnUpdate: true },
   );
+
+  useEffect(() => {
+    const host = root.current;
+    if (!host || !ready || reduced) return;
+    let visible = false;
+    const sync = () => host.toggleAttribute('data-orbit-active', visible && !document.hidden);
+    const observer = new IntersectionObserver((entries) => {
+      visible = entries.some((entry) => entry.isIntersecting);
+      sync();
+    });
+    observer.observe(host);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      host.removeAttribute('data-orbit-active');
+      clearTimeout(pointerPause.current);
+      host.querySelector('.constellation-stage')?.removeAttribute('data-orbit-interacting');
+    };
+  }, [ready, reduced]);
 
   const open = (index: number, button: HTMLButtonElement) => {
     cleanup.current();
@@ -315,7 +336,33 @@ export function MoodboardGallery({
         <span className="venue-kicker">THE MOODBOARD</span>
         <span>Ideas for your occasion</span>
       </div>
-      <div className="constellation-stage">
+      <div
+        className="constellation-stage"
+        onPointerMove={(event) => {
+          if (reduced) return;
+          const stage = event.currentTarget;
+          stage.setAttribute('data-orbit-interacting', '');
+          clearTimeout(pointerPause.current);
+          pointerPause.current = window.setTimeout(
+            () => stage.removeAttribute('data-orbit-interacting'),
+            1200,
+          );
+        }}
+      >
+        <div className="constellation-squares" aria-hidden="true">
+          {[
+            { angle: -145, tone: 3 },
+            { angle: -2, tone: 0 },
+            { angle: 55, tone: 2 },
+            { angle: 180, tone: 1 },
+          ].map(({ angle, tone }) => (
+            <i
+              key={angle}
+              className={`orbit-square orbit-square-${tone}`}
+              style={{ '--orbit-angle': `${angle}deg` } as CSSProperties}
+            />
+          ))}
+        </div>
         <div className="constellation-centre">
           <span className="venue-kicker">YOUR PEOPLE. YOUR PLACE.</span>
           <h2 id="venue-journal-title">
@@ -331,6 +378,12 @@ export function MoodboardGallery({
             type="button"
             key={photo.title}
             className={`constellation-card constellation-card-${i}${photo.detail ? ' is-detail' : ''}`}
+            style={
+              {
+                '--orbit-angle': `${[-102, -80, -35, 25, 78, 100, 148, 220][i]}deg`,
+                '--photo-size': `${[14, 10, 9, 13, 10, 11, 8, 12][i]}cqw`,
+              } as CSSProperties
+            }
             onClick={(e) => open(i, e.currentTarget)}
             aria-label={`View ${photo.title.toLowerCase()} inspiration`}
           >

@@ -4,6 +4,7 @@ for(const width of [1440,390])test(`the photographic collection opens, exchanges
   await page.setViewportSize({width,height:1000});
   await page.goto('./#gallery');
   await expect(page.locator('.constellation-card')).toHaveCount(8);
+  await page.locator('.constellation-stage').hover({position:{x:1,y:1}});
   await page.getByRole('button',{name:'View weddings inspiration',exact:true}).click();
   await expect(page.locator('.constellation-flight')).toHaveCount(1);
   const ratio=await page.locator('.constellation-flight').evaluate(wrapper=>{

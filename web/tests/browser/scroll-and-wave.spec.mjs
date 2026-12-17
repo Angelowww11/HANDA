@@ -6,15 +6,16 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('./#gallery');
     const card = page.locator('.constellation-card').first();
-    await card.scrollIntoViewIfNeeded();
+    await page.locator('.constellation-stage').scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
+    await page.locator('.constellation-stage').hover({position:{x:1,y:1}});
     await card.click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-    await card.scrollIntoViewIfNeeded();
-    await expect(card.locator('.constellation-label')).toBeVisible();
+    await page.locator('.constellation-stage').scrollIntoViewIfNeeded();
+    await expect(card).toHaveAccessibleName('View weddings inspiration');
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,
     );
