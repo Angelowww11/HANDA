@@ -26,7 +26,8 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
       const columns = host.querySelector<HTMLElement>('.venue-detail-columns')!;
       const cards = [...columns.querySelectorAll<HTMLElement>('.process-stage')];
       const svg = columns.querySelector<SVGSVGElement>('.process-path')!;
-      const path = svg.querySelector('path')!;
+      const paths = [...svg.querySelectorAll('path')];
+      let lengths: number[] = [];
       const bodies = cards.map((card) => card.querySelector<HTMLElement>('.process-body')!);
       const numbers = cards.map((card) => card.querySelector<HTMLElement>('.process-number-ink')!);
       let length = 1;
@@ -47,8 +48,16 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         );
         const eased = local * local * (3 - 2 * local);
         const ink = stops[segment] + (stops[segment + 1] - stops[segment]) * eased;
-        path.style.strokeDashoffset = String(length * (1 - ink));
-        path.style.opacity = progress > 0 ? '1' : '0';
+        // SVG restarts its dash pattern at every move command. Separate paths
+        // let the lower row stay completely unpainted until the upper row ends.
+        let travelled = 0;
+        paths.forEach((path, index) => {
+          const distance = gsap.utils.clamp(0, lengths[index], length * ink - travelled);
+          path.style.strokeDashoffset = String(lengths[index] - distance);
+          path.style.opacity = distance > 0 ? '1' : '0';
+          path.dataset.drawProgress = String(lengths[index] ? distance / lengths[index] : 0);
+          travelled += lengths[index];
+        });
         host.dataset.processProgress = progress.toFixed(3);
         thresholds.forEach((threshold, index) => {
           const reveal = reduced ? 1 : gsap.utils.clamp(0, 1, (progress - threshold) / 0.15);
@@ -68,10 +77,11 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         const mobile = matchMedia('(max-width:767px)').matches;
         if (mobile) {
           // A narrow, nearly straight thread sits beside the chapters.
-          path.setAttribute(
+          paths[0].setAttribute(
             'd',
             `M12 0 C5 ${box.height * 0.26} 19 ${box.height * 0.7} 12 ${box.height}`,
           );
+          paths[1].setAttribute('d', '');
         } else {
           // Two open strokes continue the numbered reading order. The row break
           // needs no frame-shaped return around the copy.
@@ -80,16 +90,26 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           const width = box.width;
           const curve = (y: number, sway: number) =>
             `M0 ${y + 12} C${width * 0.28} ${y - sway} ${width * 0.66} ${y + sway} ${width} ${y - 4}`;
-          path.setAttribute('d', `${curve(first, 18)} ${curve(second, -14)}`);
+          paths[0].setAttribute('d', curve(first, 18));
+          paths[1].setAttribute('d', curve(second, -14));
         }
-        length = path.getTotalLength();
-        path.style.strokeDasharray = `${length} ${length}`;
+        lengths = paths.map((path) => path.getTotalLength());
+        length = lengths.reduce((sum, part) => sum + part, 0);
+        paths.forEach((path, index) => {
+          path.style.strokeDasharray = `${lengths[index]} ${lengths[index]}`;
+        });
         // Sampling only during layout measurement keeps the reveal aligned with
         // the actual curves. Scroll updates only write the cached dash position.
-        const samples = Array.from({ length: 361 }, (_, index) => {
-          const at = (index / 360) * length;
-          const point = path.getPointAtLength(at);
-          return { at, x: point.x, y: point.y };
+        let travelled = 0;
+        const samples = paths.flatMap((path, part) => {
+          const start = travelled;
+          travelled += lengths[part];
+          if (!lengths[part]) return [];
+          return Array.from({ length: 181 }, (_, index) => {
+            const at = (index / 180) * lengths[part];
+            const point = path.getPointAtLength(at);
+            return { at: start + at, x: point.x, y: point.y };
+          });
         });
         pathStops = centres.map((point, index) => {
           const nearest = samples.reduce((best, sample) =>
@@ -144,7 +164,10 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         ScrollTrigger.removeEventListener('refreshInit', measure);
         host.removeAttribute('data-process-ready');
         delete host.dataset.processProgress;
-        path.removeAttribute('style');
+        paths.forEach((path) => {
+          path.removeAttribute('style');
+          delete path.dataset.drawProgress;
+        });
       };
     },
     { scope: root, dependencies: [ready, reduced], revertOnUpdate: true },
@@ -169,7 +192,8 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
       <i className="process-top-rule" aria-hidden="true" />
       <div className="venue-detail-columns">
         <svg className="process-path" fill="none" aria-hidden="true" preserveAspectRatio="none">
-          <path />
+          <path data-process-row="first" />
+          <path data-process-row="second" />
         </svg>
         {stages.map(([title, copy], index) => (
           <div className="process-stage" key={title}>

@@ -28,12 +28,16 @@ for (const width of [390, 1440])
     const offset = () =>
       section
         .locator('.process-path > path')
-        .evaluate((e) => parseFloat(getComputedStyle(e).strokeDashoffset));
+        .evaluateAll((paths) =>
+          paths.reduce((sum, path) => sum + parseFloat(getComputedStyle(path).strokeDashoffset), 0),
+        );
     await move(-0.05);
     expect(await offset()).toBeGreaterThan(0);
     expect(
-      await section.locator('.process-path > path').evaluate((e) => getComputedStyle(e).opacity),
-    ).toBe('0');
+      await section
+        .locator('.process-path > path')
+        .evaluateAll((paths) => paths.every((path) => getComputedStyle(path).opacity === '0')),
+    ).toBe(true);
     await move(0.4);
     expect(Number(await progress())).toBeCloseTo(0.4, 1);
     const middle = await offset();
@@ -58,3 +62,59 @@ for (const width of [390, 1440])
     await expect(section.locator('[data-reached="true"]')).toHaveCount(6);
     await expect(section.locator('.process-body').last()).toHaveCSS('opacity', '1');
   });
+
+test('the lower process stroke waits for the upper stroke and retracts before it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('./#venue');
+  await page.evaluate(() => document.fonts.ready);
+  const section = page.locator('.setting-process');
+  await expect(section).toHaveAttribute('data-process-ready', '');
+  const move = async (fraction) => {
+    await section.evaluate((element, fraction) => {
+      const start = scrollY + element.parentElement.getBoundingClientRect().top;
+      scrollTo({ top: start + innerHeight * 2.2 * fraction, behavior: 'instant' });
+    }, fraction);
+    await expect
+      .poll(async () =>
+        Math.abs(Number(await section.getAttribute('data-process-progress')) - fraction),
+      )
+      .toBeLessThan(0.005);
+  };
+  const strokes = () =>
+    section.locator('.process-path > path').evaluateAll((paths) =>
+      paths.map((path) => ({
+        opacity: Number(getComputedStyle(path).opacity),
+        remaining: parseFloat(getComputedStyle(path).strokeDashoffset),
+        length: path.getTotalLength(),
+      })),
+    );
+  await move(0.23);
+  let [upper, lower] = await strokes();
+  expect(upper.remaining).toBeGreaterThan(1);
+  expect(upper.remaining).toBeLessThan(upper.length);
+  expect(upper.opacity).toBe(1);
+  expect(lower.opacity).toBe(0);
+  expect(lower.remaining).toBeCloseTo(lower.length, 1);
+  await expect(section.locator('.process-body').nth(3)).toHaveCSS('opacity', '0');
+  await page.screenshot({ path: '../qa/process-upper-only.png' });
+  await move(0.58);
+  [upper, lower] = await strokes();
+  expect(upper.remaining).toBeLessThan(0.01);
+  expect(lower.opacity).toBe(1);
+  expect(lower.remaining).toBeGreaterThan(1);
+  expect(lower.remaining).toBeLessThan(lower.length);
+  await page.screenshot({ path: '../qa/process-lower-after-upper.png' });
+  await move(0.23);
+  [upper, lower] = await strokes();
+  expect(upper.remaining).toBeGreaterThan(1);
+  expect(lower.opacity).toBe(0);
+  expect(lower.remaining).toBeCloseTo(lower.length, 1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(section).not.toHaveClass(/has-process-pin/);
+  await expect(section.locator('[data-reached="true"]')).toHaveCount(6);
+  expect((await strokes()).every((stroke) => stroke.remaining === 0 && stroke.opacity === 1)).toBe(
+    true,
+  );
+});

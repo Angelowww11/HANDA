@@ -37,12 +37,18 @@ for (const width of [1440, 768, 390]) {
     else await expect(section).not.toHaveClass(/has-process-pin/);
     const before = await section
       .locator('.process-path path')
-      .evaluate((p) => getComputedStyle(p).strokeDashoffset);
+      .evaluateAll((paths) =>
+        paths.map((path) => getComputedStyle(path).strokeDashoffset).join(','),
+      );
     await page.mouse.move(width / 2, 500);
     await page.mouse.wheel(0, width >= 1024 ? 650 : 350);
     await expect
       .poll(() =>
-        section.locator('.process-path path').evaluate((p) => getComputedStyle(p).strokeDashoffset),
+        section
+          .locator('.process-path path')
+          .evaluateAll((paths) =>
+            paths.map((path) => getComputedStyle(path).strokeDashoffset).join(','),
+          ),
       )
       .not.toBe(before);
     await page.screenshot({ path: `../qa/process-steps-${width}.png` });
