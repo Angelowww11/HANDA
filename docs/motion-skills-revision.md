@@ -59,6 +59,8 @@ Two subagents reviewed public motion and planner safety independently. They chan
 - The fallback photograph measures its destination after the outgoing transform ends. Cleanup waits for the actual GSAP completion.
 - History navigation can interrupt the fallback photograph immediately. It removes the temporary image and clears the transition state.
 - The moodboard caches hover bounds until scrolling or resizing changes them. Its captions and pointer targets remain still.
+- Public-to-editor entry leaves the workspace and lazy-loading placeholder stationary. Fixed sheets retain the viewport as their positioning reference.
+- Small page headings supply directional movement. Their scoped duration finishes before each incoming phase ends, including the short Studio exit.
 
 The planner reviewer approves these corrections. The visual reviewer confirms direct line reversal, hidden initial numbers, readable statement text, and reduced-motion behavior.
 
@@ -68,4 +70,8 @@ All 70 unit tests pass. All 20 protected planner, canvas, chair, and photograph-
 
 The first broad browser run reports 160 passes, six environment skips, and two sheet failures. The corrections resolve both sheet failures. A new regression finds a five-pixel fallback landing error. The measurement correction resolves it. Both new fallback regressions pass, including interruption during movement.
 
-The final production browser run and public release checks remain pending at this checkpoint. No frame-rate claim is made.
+The broad production run passes 164 browser checks, with six environment-dependent skips. The workspace-entry correction then passes 25 targeted production checks. All 16 final planner, sheet, photograph, and heading-duration regressions pass after the last correction.
+
+Desktop and mobile captures report no page errors, console errors, or horizontal overflow. The mobile sheet has a zero-pixel bottom gap. Reduced motion shows all six process numbers without pinning. The hover probe reports zero pointer-target displacement. No frame-rate claim is made.
+
+The release captures are in `design/skill-motion-revision/`. Public deployment verification follows publication.

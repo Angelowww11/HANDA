@@ -47,6 +47,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   const animations: Animation[] = [];
   const marked = new Set<HTMLElement>([before]);
   const names = new Map<HTMLElement, string>();
+  const headingTimes = new Map<HTMLElement, string>();
   const photograph =
     !reduced && (kind === 'page' || selector === '.hero')
       ? (takeCarriedImage() ?? (selector === '.hero' ? incomingImage(before) : undefined))
@@ -67,6 +68,10 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     animations.forEach((animation) => animation.cancel());
     carried?.stop();
     names.forEach((name, element) => (element.style.viewTransitionName = name));
+    headingTimes.forEach((time, element) => {
+      if (time) element.style.setProperty('--motion-heading-duration', time);
+      else element.style.removeProperty('--motion-heading-duration');
+    });
     marked.forEach((element) => delete element.dataset.motionPhase);
     if (root.dataset.slideSequence !== String(ticket)) return;
     for (const key of ['slideState', 'slideKind', 'slideEffect', 'slideDirection', 'slideSequence'])
@@ -184,13 +189,20 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     } as const;
     const [dx, dy] = vectors[effect];
     const sign = options.direction === 'back' ? -1 : 1;
-    // Never move a live canvas or the measured workspace frame.
-    const canMove = !reduced && !before.querySelector('.room-canvas');
+    // Fixed controls must keep the viewport as their containing block, including during lazy loading.
+    const canTravel = (surface: HTMLElement) =>
+      !reduced &&
+      !surface.querySelector('.room-canvas') &&
+      !(
+        kind === 'page' &&
+        (surface.closest('.app-shell') || surface.querySelector('.app-shell, .site-loading'))
+      );
+    const canMove = canTravel(before);
     before.dataset.motionPhase = 'out';
     await animate(
       before,
       [
-        { opacity: 1, transform: 'translate(0,0)' },
+        { opacity: 1, transform: canMove ? 'translate(0,0)' : 'none' },
         {
           opacity: 0,
           transform: canMove ? `translate(${-dx * sign * 0.5}px,${-dy * sign * 0.5}px)` : 'none',
@@ -209,9 +221,15 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       ? (options.destinationImage?.() ?? incomingImage(after, photograph?.currentSrc))
       : undefined;
     const landing = nextImage ? carried?.move(nextImage) : undefined;
+    headingTimes.set(after, after.style.getPropertyValue('--motion-heading-duration'));
+    // Leave two frames for the stylesheet entrance before the phase marker is removed.
+    after.style.setProperty(
+      '--motion-heading-duration',
+      `${Math.max(0, Math.min(250, duration * 0.7 - 32))}ms`,
+    );
     after.dataset.motionPhase = 'in';
     document.dispatchEvent(new CustomEvent('handa:motion-enter', { detail: { target: selector } }));
-    const moveIncoming = canMove && !after.querySelector('.room-canvas');
+    const moveIncoming = canTravel(after);
     await Promise.all([
       animate(
         after,

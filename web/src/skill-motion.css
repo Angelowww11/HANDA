@@ -209,6 +209,27 @@ html[data-slide-kind='page'][data-slide-effect='unfold']
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  html[data-slide-kind='page'] {
+    --page-heading-x: 0px;
+    --page-heading-y: 12px;
+    --page-heading-direction: 1;
+  }
+  html[data-slide-kind='page'][data-slide-direction='back'] {
+    --page-heading-direction: -1;
+  }
+  html[data-slide-kind='page'][data-slide-effect='gallery'] {
+    --page-heading-x: 12px;
+    --page-heading-y: 0px;
+  }
+  html[data-slide-kind='page'][data-slide-effect='folio'] {
+    --page-heading-x: -10px;
+    --page-heading-y: 0px;
+  }
+  html[data-slide-kind='page']
+    :is(.app-shell [data-motion-phase='in'], [data-motion-phase='in'] .app-shell .main-content)
+    > .page-heading {
+    animation: skill-page-heading-in var(--motion-heading-duration, 250ms) var(--motion-curve) both;
+  }
   .wizard-fields[data-motion-phase='in'] [data-step]:not([hidden]) .create-section-head {
     animation: skill-field-in 250ms var(--motion-curve) both;
   }
@@ -219,6 +240,17 @@ html[data-slide-kind='page'][data-slide-effect='unfold']
   }
   .app-shell .catalog-item img {
     transition: transform 327ms var(--motion-curve);
+  }
+}
+@keyframes skill-page-heading-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--page-heading-x) * var(--page-heading-direction))
+      calc(var(--page-heading-y) * var(--page-heading-direction));
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
   }
 }
 @keyframes skill-field-in {
