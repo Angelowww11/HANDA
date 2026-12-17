@@ -39,7 +39,6 @@ import type { EventRecord, Placement } from '../domain/types';
 import { starterLayout } from '../domain/starterLayouts';
 import { layoutIssues, seatCount } from '../domain/engine';
 import { MiniPlan } from './MiniPlan';
-import { HallPreview } from './HallPreview';
 const BriefFloorPlanner = lazy(() => import('./FloorPlanner'));
 import { useCloudDraft } from '../services/cloudWorkspace';
 import { BriefReceipt } from './BriefReceipt';
@@ -82,7 +81,6 @@ export function EventForm({
   onBusyChange,
 }: Props) {
   const cloud = useCloudDraft();
-  const themeOrigin = useRef<{ x: number; y: number } | null>(null);
   const draftChanged = useRef(onDraftChange);
   draftChanged.current = onDraftChange;
   const [cached] = useState(() => readFormDraft(event?.id));
@@ -718,12 +716,6 @@ export function EventForm({
 
           <section
             data-step="1"
-            onPointerDownCapture={(e) => {
-              themeOrigin.current = { x: e.clientX, y: e.clientY };
-            }}
-            onKeyDownCapture={() => {
-              themeOrigin.current = null;
-            }}
             hidden={wizard && step !== 1}
             className="create-section"
             aria-labelledby="create-look-heading"
@@ -1376,7 +1368,6 @@ export function EventForm({
         </div>
         {wizard && (
           <aside className="event-preview" aria-label="Your event preview">
-            <HallPreview event={draft} origin={themeOrigin.current} />
             {draft.placements.length > 0 && <MiniPlan event={draft} className="brief-live-plan" />}
             <div className="event-preview-photo" key={previewPicture ?? draft.type}>
               {previewPicture ? (
