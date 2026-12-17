@@ -104,7 +104,7 @@ The existing shared photograph effect remains intact. All six transfer checks pa
 - Rollback: `rollback/before-expressive-motion-20261217`.
 - Twelve final live checks pass. These cover the Menu control, photograph transfers, fallback landing, interruption, and history navigation.
 - The live API rejects an unauthenticated `brief.list` request with HTTP 401.
-- GitHub's complete check passes for `b0bd4dd` (run 50035775656). The two subsequent correction runs remain in progress at this handoff.
+- GitHub's complete check passes for the published source `01244f6` (run 50037050751). The earlier animation revision also passes (run 50035775656).
 - The later corrections pass local production checks and live checks. The source build passes.
 
 Vercel emits existing type-definition diagnostics during its separate function transpilation. The deployment reaches production, and the protected API responds correctly.
