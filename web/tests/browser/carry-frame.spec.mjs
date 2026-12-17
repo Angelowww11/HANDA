@@ -30,7 +30,10 @@ test('a selected photograph carries through sign-in and the brief without cover 
   await watchCarry(page);
   await page.goto('./#occasions');
   await page.getByRole('button', { name: 'Show debuts', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Show debuts', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Show debuts', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.waitForTimeout(900);
   const debut = page.getByRole('article', { name: '2 of 4: Debuts' });
   await debut.getByRole('button', { name: 'Plan this occasion' }).click();
@@ -94,13 +97,78 @@ test('navigation keeps working without the View Transitions API', async ({ page 
   await expect(page.locator('.carried-photograph')).toHaveCount(0);
 });
 
+test('the fallback photograph reaches its smaller destination before removal', async ({ page }) => {
+  await page.addInitScript(() => {
+    document.startViewTransition = undefined;
+    window.fallbackLandings = [];
+    const remove = Element.prototype.remove;
+    Element.prototype.remove = function () {
+      if (this.isConnected && this.matches('.carried-photograph')) {
+        const target = document.querySelector('.venue-auth-image img');
+        if (target) {
+          const box = (element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return { x, y, width, height };
+          };
+          window.fallbackLandings.push({ image: box(this), target: box(target) });
+        }
+      }
+      return remove.call(this);
+    };
+  });
+  await page.goto('./#occasions');
+  await page.getByRole('button', { name: 'Show debuts', exact: true }).click();
+  await page.waitForTimeout(900);
+  await page
+    .getByRole('article', { name: '2 of 4: Debuts' })
+    .getByRole('button', { name: 'Plan this occasion' })
+    .click();
+  await expect(page.locator('.venue-auth-image img')).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+  const landings = await page.evaluate(() => window.fallbackLandings);
+  expect(landings).toHaveLength(1);
+  for (const key of ['x', 'y', 'width', 'height']) {
+    expect(Math.abs(landings[0].image[key] - landings[0].target[key])).toBeLessThan(2);
+  }
+  await expect(page.locator('.carried-photograph')).toHaveCount(0);
+});
+
+test('newer history navigation interrupts the fallback photograph without an overlay', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    document.startViewTransition = undefined;
+    document.addEventListener('handa:motion-enter', () => {
+      if (document.querySelector('.venue-auth-image')) {
+        window.fallbackInterrupted = Boolean(document.querySelector('.carried-photograph'));
+        setTimeout(() => history.back(), 60);
+      }
+    });
+  });
+  await page.goto('./#occasions');
+  await page.getByRole('button', { name: 'Show debuts', exact: true }).click();
+  await page.waitForTimeout(900);
+  await page
+    .getByRole('article', { name: '2 of 4: Debuts' })
+    .getByRole('button', { name: 'Plan this occasion' })
+    .click();
+  await expect.poll(() => page.evaluate(() => window.fallbackInterrupted)).toBe(true);
+  await expect(page).toHaveURL(/#occasions$/);
+  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+  await expect(page.locator('.carried-photograph')).toHaveCount(0);
+  await expect(page.locator('.venue-auth-image')).toHaveCount(0);
+});
+
 test('Back and Forward carry the chosen photograph between its restored card and profile', async ({
   page,
 }) => {
   await watchCarry(page);
   await page.goto('./#occasions');
   await page.getByRole('button', { name: 'Show debuts', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Show debuts', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Show debuts', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.waitForTimeout(900);
   const card = page.getByRole('article', { name: '2 of 4: Debuts' });
   await card.getByRole('button', { name: 'Plan this occasion' }).click();

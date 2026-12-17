@@ -118,8 +118,20 @@ html[data-slide-kind='page'][data-slide-effect='unfold']
   .app-shell .modal {
     animation: skill-dialog-in 327ms var(--motion-curve) both;
   }
-  .app-shell .modal-leaving .modal {
+  .app-shell .modal-backdrop.is-closing .modal {
     animation: skill-dialog-out 150ms ease-in both;
+  }
+  /* Keep the sheet frame on the viewport edge while its title arrives. */
+  .app-shell .modal.modal--sheet {
+    animation: skill-sheet-in 250ms var(--motion-curve) both;
+    translate: none;
+    scale: none;
+  }
+  .app-shell .modal--sheet .modal-title {
+    animation: skill-field-in 250ms var(--motion-curve) both;
+  }
+  .app-shell .modal-backdrop.is-closing .modal--sheet {
+    animation: skill-sheet-out 150ms ease-in both;
   }
   .app-shell .toast {
     animation: skill-notice-in var(--motion-panel) var(--motion-curve) both;
@@ -142,6 +154,19 @@ html[data-slide-kind='page'][data-slide-effect='unfold']
     opacity: 0;
     translate: 0 6px;
     scale: 0.99;
+  }
+}
+@keyframes skill-sheet-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes skill-sheet-out {
+  to {
+    opacity: 0;
   }
 }
 @keyframes skill-notice-in {
@@ -185,7 +210,7 @@ html[data-slide-kind='page'][data-slide-effect='unfold']
 
 @media (prefers-reduced-motion: no-preference) {
   .wizard-fields[data-motion-phase='in'] [data-step]:not([hidden]) .create-section-head {
-    animation: skill-field-in 500ms var(--motion-curve) both;
+    animation: skill-field-in 250ms var(--motion-curve) both;
   }
   .app-shell .catalog-item {
     transition:
@@ -209,4 +234,9 @@ html[data-slide-kind='page'][data-slide-effect='unfold']
 
 .venue-site .setting-process h3 {
   margin-top: 38px;
+}
+
+.setting-process .process-stage:focus-within .process-number-ink {
+  transform: none !important;
+  opacity: 1 !important;
 }

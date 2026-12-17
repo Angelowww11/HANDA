@@ -1,7 +1,8 @@
 import gsap from 'gsap';
 import { motionDuration } from '../services/motionTokens';
 
-let selected: { image: HTMLImageElement; time: number; position?: { x: number; y: number } } | undefined;
+let selected:
+  { image: HTMLImageElement; time: number; position?: { x: number; y: number } } | undefined;
 let lastSource = '';
 const visible = (image: HTMLImageElement) => {
   const box = image.getBoundingClientRect();
@@ -107,23 +108,33 @@ export function fallbackCarry(image: HTMLImageElement) {
   });
   document.body.append(clone);
   let tween: gsap.core.Tween | undefined;
+  let finishMove: (() => void) | undefined;
   return {
     move(target: HTMLImageElement) {
       const next = target.getBoundingClientRect();
-      tween = gsap.to(clone, {
-        x: next.left - box.left,
-        y: next.top - box.top,
-        scaleX: next.width / box.width,
-        scaleY: next.height / box.height,
-        transformOrigin: 'top left',
-        duration: motionDuration.place / 1000,
-        ease: 'power3.out',
-        onComplete: () => clone.remove(),
+      return new Promise<void>((resolve) => {
+        finishMove = resolve;
+        tween = gsap.to(clone, {
+          x: next.left - box.left,
+          y: next.top - box.top,
+          scaleX: next.width / box.width,
+          scaleY: next.height / box.height,
+          transformOrigin: 'top left',
+          duration: motionDuration.place / 1000,
+          ease: 'power3.out',
+          onComplete: () => {
+            clone.remove();
+            finishMove = undefined;
+            resolve();
+          },
+        });
       });
     },
     stop() {
       tween?.kill();
       clone.remove();
+      finishMove?.();
+      finishMove = undefined;
     },
   };
 }

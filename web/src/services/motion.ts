@@ -203,25 +203,29 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     const after = document.querySelector<HTMLElement>(selector);
     if (!after) return;
     marked.add(after);
+    // Measure the destination on its resting surface, after the outgoing transform ends.
+    animations.forEach((animation) => animation.cancel());
     const nextImage = carried
       ? (options.destinationImage?.() ?? incomingImage(after, photograph?.currentSrc))
       : undefined;
-    if (nextImage) carried?.move(nextImage);
+    const landing = nextImage ? carried?.move(nextImage) : undefined;
     after.dataset.motionPhase = 'in';
     document.dispatchEvent(new CustomEvent('handa:motion-enter', { detail: { target: selector } }));
-    animations.forEach((animation) => animation.cancel());
     const moveIncoming = canMove && !after.querySelector('.room-canvas');
-    await animate(
-      after,
-      [
-        {
-          opacity: 0,
-          transform: moveIncoming ? `translate(${dx * sign}px,${dy * sign}px)` : 'none',
-        },
-        { opacity: 1, transform: moveIncoming ? 'translate(0,0)' : 'none' },
-      ],
-      duration * 0.7,
-    );
+    await Promise.all([
+      animate(
+        after,
+        [
+          {
+            opacity: 0,
+            transform: moveIncoming ? `translate(${dx * sign}px,${dy * sign}px)` : 'none',
+          },
+          { opacity: 1, transform: moveIncoming ? 'translate(0,0)' : 'none' },
+        ],
+        duration * 0.7,
+      ),
+      landing,
+    ]);
   } finally {
     finish();
   }

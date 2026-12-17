@@ -449,18 +449,36 @@ export function useVenueMotion(
           if (contextSafe && matchMedia('(hover:hover) and (pointer:fine)').matches) {
             const xTo = gsap.quickTo(photo, 'x', { duration: 0.32, ease: 'power3.out' });
             const yTo = gsap.quickTo(photo, 'y', { duration: 0.32, ease: 'power3.out' });
+            let hitBox: DOMRect | undefined;
+            const reset = () => {
+              hitBox = undefined;
+            };
+            const enter = () => {
+              hitBox = card.getBoundingClientRect();
+            };
             const move = contextSafe((event: PointerEvent) => {
-              const box = card.getBoundingClientRect();
+              if (event.buttons) {
+                reset();
+                return;
+              }
+              const box = hitBox ?? (hitBox = card.getBoundingClientRect());
               xTo(gsap.utils.clamp(-8, 8, (event.clientX - box.left - box.width / 2) * 0.025));
               yTo(gsap.utils.clamp(-8, 8, (event.clientY - box.top - box.height / 2) * 0.025));
             });
             const leave = contextSafe(() => {
+              reset();
               xTo(0);
               yTo(0);
             });
+            card.addEventListener('pointerenter', enter);
+            window.addEventListener('scroll', reset, { passive: true });
+            window.addEventListener('resize', reset);
             card.addEventListener('pointermove', move);
             card.addEventListener('pointerleave', leave);
             pointerCleanup.push(() => {
+              card.removeEventListener('pointerenter', enter);
+              window.removeEventListener('scroll', reset);
+              window.removeEventListener('resize', reset);
               card.removeEventListener('pointermove', move);
               card.removeEventListener('pointerleave', leave);
             });

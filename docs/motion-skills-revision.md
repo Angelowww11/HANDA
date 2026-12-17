@@ -28,7 +28,7 @@ The saved GitHub tag is `rollback/motion-before-door-revision-20261217`, at func
 | Give YOUR / WAY proper movement | The large words rise into their masks. The selected caption rolls upward, returns from below, and settles. The photograph blend remains interruptible. |
 | Improve cards and repair hover | Photographs spread from a gathered fan. Flat card wrappers own pointer input. Nested images move within overscan bounds. Captions and hit areas remain still during hovering. |
 | Overhaul planner motion | Distinct small direction-aware transitions replace the repeated long fade and 24px movement. Outgoing content disappears before incoming content arrives. Headers rise independently. Live canvas ancestors stay still. Dialogs and notices share calibrated timings. |
-| Keep the creative photograph fitting | The carried-photograph code and native snapshot branch remain unchanged. Existing photo carry and editor arrival checks remain active. |
+| Keep the creative photograph fitting | The native snapshot branch stays unchanged. The fallback now completes its measured transfer before cleanup. New checks cover its landing and interruption. |
 | Preserve functionality | No domain, authentication, Firebase, storage, route history, form handlers, or editor controllers change. Only motion orchestration, public presentation, and scoped CSS change. |
 
 ## Reference observations
@@ -44,10 +44,28 @@ Opened Capezzone, Walton, and Prime through the web tools. Viewed the rendered C
 - `web/src/public/useVenueMotion.ts`: introduced fan-to-strip photograph movement and stable bounded hover.
 - `web/src/sections/ProcessSteps.tsx`: hid unreached numbers, extended travel, kept direct reversal, and handled breakpoint changes.
 - `web/src/services/motion.ts`: replaced planner presentation frames; preserved commit, cancellation, focus, route, and photograph handoff logic.
+- `web/src/transitions/carryFrame.ts`: returns the fallback photograph's completion promise. Cancellation resolves that promise immediately. The photograph still uses its original movement and easing.
 - `web/src/skill-motion.css`: scoped typography, panels, interaction timing, and reduced-motion overrides.
 - `web/src/main.jsx`: loads the final scoped motion styles after legacy styles.
 - `web/AGENTS.md`: records the latest user direction above conflicting historical directions.
 
-## Verification so far
+## Independent review corrections
 
-The initial and updated type checks pass. All 70 unit tests pass. All 20 protected planner, canvas, chair, and photograph-carry checks pass. The new scene checks verify actual number bounds, door movement, visible line motion, rising captions, fan movement, and hover geometry. Final production and public checks follow before release.
+Two subagents reviewed public motion and planner safety independently. They changed no website source.
+
+- The sheet frame now uses opacity only. Its title supplies the small entrance movement. Both mobile sizes retain a zero-pixel bottom gap.
+- Dialog exits now use the existing `.modal-backdrop.is-closing` class.
+- The brief header finishes its 250ms entrance within the 280ms incoming phase.
+- The fallback photograph measures its destination after the outgoing transform ends. Cleanup waits for the actual GSAP completion.
+- History navigation can interrupt the fallback photograph immediately. It removes the temporary image and clears the transition state.
+- The moodboard caches hover bounds until scrolling or resizing changes them. Its captions and pointer targets remain still.
+
+The planner reviewer approves these corrections. The visual reviewer confirms direct line reversal, hidden initial numbers, readable statement text, and reduced-motion behavior.
+
+## Verification
+
+All 70 unit tests pass. All 20 protected planner, canvas, chair, and photograph-carry checks pass. The production build, server ESM check, and four Sites packaging checks pass.
+
+The first broad browser run reports 160 passes, six environment skips, and two sheet failures. The corrections resolve both sheet failures. A new regression finds a five-pixel fallback landing error. The measurement correction resolves it. Both new fallback regressions pass, including interruption during movement.
+
+The final production browser run and public release checks remain pending at this checkpoint. No frame-rate claim is made.
