@@ -109,32 +109,28 @@ test('the four occasion photographs uncover reversibly and keep their planning c
   };
   await move(0.1);
   const slide = page.locator('.venue-slide').nth(1);
-  const a = await slide.evaluate((e) => parseFloat(getComputedStyle(e).opacity));
+  const a = await slide.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m42);
   await move(0.3);
-  const b = await slide.evaluate((e) => parseFloat(getComputedStyle(e).opacity));
-  expect(b).toBeGreaterThan(a);
+  const b = await slide.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m42);
+  expect(b).toBeLessThan(a);
   await move(0.1);
-  expect(await slide.evaluate((e) => parseFloat(getComputedStyle(e).opacity))).toBeLessThan(b);
+  expect(
+    await slide.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m42),
+  ).toBeGreaterThan(b);
   await expect(page.getByRole('button', { name: 'Plan this occasion' })).toHaveCount(4);
-  for (let index = 1; index < 4; index++) {
+  for (let index = 1; index < 4; index++)
     for (const phase of [0.25, 0.75]) {
       await move((index - 1 + 0.07 + 0.86 * phase) / 3);
-      const pair = await page
-        .locator('.venue-slide-copy')
-        .evaluateAll(
-          (copies, index) =>
-            copies
-              .slice(index - 1, index + 1)
-              .map((copy) => ({
-                opacity: parseFloat(getComputedStyle(copy).opacity),
-                transform: getComputedStyle(copy).transform,
-              })),
-          index,
+      const cancellation = await page
+        .locator('.venue-slide')
+        .nth(index)
+        .evaluate(
+          (e) =>
+            new DOMMatrix(getComputedStyle(e).transform).m42 +
+            new DOMMatrix(getComputedStyle(e.querySelector('.venue-slide-interior')).transform).m42,
         );
-      expect(pair.every((copy) => copy.transform === 'none')).toBe(true);
-      expect(pair.filter((copy) => copy.opacity > 0.01).length).toBeLessThanOrEqual(1);
+      expect(Math.abs(cancellation)).toBeLessThan(2);
     }
-  }
   await page.screenshot({ path: '../qa/stage1-occasions.png' });
 });
 

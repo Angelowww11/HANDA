@@ -102,7 +102,14 @@ export function IntroSequence({
       if (!alive) return;
       host.dataset.phase = 'handover';
       onReveal();
-      const duration = skipped ? 200 : 1050;
+      const duration = skipped ? 200 : 1350;
+      host.querySelectorAll('.venue-intro-door').forEach((door, index) => {
+        animate(
+          door,
+          [{ transform: 'translateX(0)' }, { transform: `translateX(${index ? 102 : -102}%)` }],
+          { duration: duration * 0.92, easing: motionEase.move },
+        );
+      });
       animate(thread, [{ opacity: 0.7 }, { opacity: 0 }], {
         duration: duration * 0.48,
         easing: motionEase.out,
@@ -126,7 +133,7 @@ export function IntroSequence({
         host,
         [
           { opacity: 1, offset: 0 },
-          { opacity: 1, offset: 0.34, easing: motionEase.move },
+          { opacity: 1, offset: 0.84, easing: motionEase.move },
           { opacity: 0, offset: 1 },
         ],
         { duration, easing: 'linear' },
@@ -230,6 +237,8 @@ export function IntroSequence({
           fetchPriority="high"
         />
       </div>
+      <div className="venue-intro-door venue-intro-door--left" aria-hidden="true" />
+      <div className="venue-intro-door venue-intro-door--right" aria-hidden="true" />
       <svg
         className="venue-intro-thread"
         viewBox="0 0 1200 900"

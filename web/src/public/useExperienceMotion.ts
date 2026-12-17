@@ -32,12 +32,11 @@ export function useExperienceMotion(
       ['one', 'two'].forEach((side, index) => {
         entrance.fromTo(
           select(`.venue-experience-word--${side} .experience-letter-window > span`),
-          { xPercent: index ? -118 : 118, rotationY: index ? -100 : 100, opacity: 0 },
+          { yPercent: 115, opacity: 0 },
           {
-            xPercent: 0,
-            rotationY: 0,
+            yPercent: 0,
             opacity: 1,
-            duration: 1.4,
+            duration: 1.05,
             stagger: { amount: 0.26, from: index ? 'start' : 'end', ease: 'power2.out' },
             ease: 'expo.out',
           },
@@ -140,15 +139,16 @@ export function useExperienceMotion(
             ? [
                 from,
                 {
-                  transform: 'translateY(-18%) rotateX(78deg)',
-                  opacity: 0.25,
-                  offset: 0.3,
+                  transform: 'translateY(-100%)',
+                  opacity: 0,
+                  offset: 0.32,
                 },
+                { transform: 'translateY(100%)', opacity: 0, offset: 0.33 },
                 { transform: 'none', opacity: 1 },
               ]
             : [from, { transform: 'none', opacity: 1 }],
           {
-            duration: selected ? 720 : 220,
+            duration: selected ? 820 : 220,
             delay: selected ? Math.sqrt(index) * 24 : 0,
             easing: 'cubic-bezier(.22,.7,.2,1)',
             fill: 'both',

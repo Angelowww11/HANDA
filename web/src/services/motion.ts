@@ -43,7 +43,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   const kind = options.kind ?? 'panel';
   const duration = reduced
     ? motionDuration.reduced
-    : (options.duration ?? (kind === 'page' ? 500 : 300));
+    : (options.duration ?? (kind === 'page' ? 360 : 400));
   const animations: Animation[] = [];
   const marked = new Set<HTMLElement>([before]);
   const names = new Map<HTMLElement, string>();
@@ -173,20 +173,30 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       return;
     }
     if (photograph) carried = fallbackCarry(photograph);
+    const effect = options.effect ?? 'dissolve';
+    const vectors = {
+      invitation: [0, 12],
+      gallery: [12, 0],
+      unfold: [0, 10],
+      folio: [-10, 0],
+      dissolve: [0, 6],
+      swap: [0, 4],
+    } as const;
+    const [dx, dy] = vectors[effect];
+    const sign = options.direction === 'back' ? -1 : 1;
+    // Never move a live canvas or the measured workspace frame.
+    const canMove = !reduced && !before.querySelector('.room-canvas');
     before.dataset.motionPhase = 'out';
-    // Keep the previous surface visible throughout preparation and interruption.
     await animate(
       before,
-      options.spatial && !reduced
-        ? [
-            { opacity: 1, transform: 'translateX(0)' },
-            {
-              opacity: 0.35,
-              transform: `translateX(${options.direction === 'back' ? 24 : -24}px)`,
-            },
-          ]
-        : [{ opacity: 1 }, { opacity: 0.35 }],
-      duration * 0.375,
+      [
+        { opacity: 1, transform: 'translate(0,0)' },
+        {
+          opacity: 0,
+          transform: canMove ? `translate(${-dx * sign * 0.5}px,${-dy * sign * 0.5}px)` : 'none',
+        },
+      ],
+      duration * 0.3,
     );
     if (finished || ticket !== sequence) return;
     commit();
@@ -200,23 +210,17 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     after.dataset.motionPhase = 'in';
     document.dispatchEvent(new CustomEvent('handa:motion-enter', { detail: { target: selector } }));
     animations.forEach((animation) => animation.cancel());
+    const moveIncoming = canMove && !after.querySelector('.room-canvas');
     await animate(
       after,
-      options.spatial && !reduced
-        ? [
-            {
-              opacity: 0.35,
-              transform: `translateX(${options.direction === 'back' ? -24 : 24}px)`,
-            },
-            { opacity: 1, transform: 'translateX(0)' },
-          ]
-        : reduced || kind === 'panel'
-          ? [{ opacity: 0.35 }, { opacity: 1 }]
-          : [
-              { opacity: 0.35, transform: 'translateY(24px)' },
-              { opacity: 1, transform: 'translateY(0)' },
-            ],
-      duration * 0.625,
+      [
+        {
+          opacity: 0,
+          transform: moveIncoming ? `translate(${dx * sign}px,${dy * sign}px)` : 'none',
+        },
+        { opacity: 1, transform: moveIncoming ? 'translate(0,0)' : 'none' },
+      ],
+      duration * 0.7,
     );
   } finally {
     finish();

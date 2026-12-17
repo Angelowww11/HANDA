@@ -386,47 +386,86 @@ export function useVenueMotion(
       const occasion = setupOccasionMotion(host);
       galleryTrigger.current = occasion.trigger;
 
-      gsap.utils.toArray<HTMLElement>('.venue-journal-grid > button', host).forEach((card) => {
-        const frame = card.querySelector('.venue-journal-frame');
-        const image = card.querySelector('.event-photo img');
-        gsap
-          .timeline({
-            scrollTrigger: {
-              trigger: card,
-              start: 'top 96%',
-              end: 'top 57%',
-              scrub: 0.15,
-              invalidateOnRefresh: true,
-            },
-          })
-          .fromTo(
+      gsap.utils
+        .toArray<HTMLElement>('.venue-journal-grid > button', host)
+        .forEach((card, index) => {
+          const frame = card.querySelector<HTMLElement>('.venue-journal-frame')!;
+          const photo = card.querySelector<HTMLElement>('.event-photo')!;
+          const image = card.querySelector('img');
+          // The flat card owns hit testing. Only its nested image answers the pointer.
+          gsap.fromTo(
             frame,
-            { opacity: 0, y: 18 },
-            { opacity: 1, y: 0, duration: 1, ease: 'power2.out' },
-            0,
-          )
-          .fromTo(image, { scale: 1.06 }, { scale: 1, duration: 1, ease: 'none' }, 0);
-        const photograph = card.querySelector<HTMLElement>('.event-photo');
-        if (photograph && contextSafe && matchMedia('(hover:hover) and (pointer:fine)').matches) {
-          const moveX = gsap.quickTo(photograph, 'x', { duration: 0.35, ease: 'power3.out' });
-          let rect: DOMRect;
-          const enter = () => {
-            rect = card.getBoundingClientRect();
-          };
-          const move = contextSafe((event: PointerEvent) => {
-            if (rect) moveX((event.clientX - rect.left - rect.width / 2) * 0.035);
-          });
-          const leave = contextSafe(() => moveX(0));
-          card.addEventListener('pointerenter', enter);
-          card.addEventListener('pointermove', move);
-          card.addEventListener('pointerleave', leave);
-          pointerCleanup.push(() => {
-            card.removeEventListener('pointerenter', enter);
-            card.removeEventListener('pointermove', move);
-            card.removeEventListener('pointerleave', leave);
-          });
-        }
-      });
+            {
+              x: () => (innerWidth < 768 ? 0.08 : 0.22) * innerWidth * (1.5 - index),
+              y: 70 + index * 14,
+              scale: innerWidth < 768 ? 0.94 : 0.82,
+              rotation: (index - 1.5) * 5,
+              opacity: 0,
+            },
+            {
+              x: 0,
+              y: 0,
+              scale: 1,
+              rotation: 0,
+              opacity: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '.venue-photo-journal',
+                start: 'top 90%',
+                end: 'top 22%',
+                scrub: 0.22,
+                invalidateOnRefresh: true,
+              },
+            },
+          );
+          gsap.fromTo(
+            card.querySelector('.venue-journal-label'),
+            { opacity: 0 },
+            {
+              opacity: 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '.venue-photo-journal',
+                start: 'top 74%',
+                end: 'top 38%',
+                scrub: 0.18,
+              },
+            },
+          );
+          gsap.fromTo(
+            image,
+            { scale: 1.13 },
+            {
+              scale: 1.04,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '.venue-photo-journal',
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 0.25,
+              },
+            },
+          );
+          if (contextSafe && matchMedia('(hover:hover) and (pointer:fine)').matches) {
+            const xTo = gsap.quickTo(photo, 'x', { duration: 0.32, ease: 'power3.out' });
+            const yTo = gsap.quickTo(photo, 'y', { duration: 0.32, ease: 'power3.out' });
+            const move = contextSafe((event: PointerEvent) => {
+              const box = card.getBoundingClientRect();
+              xTo(gsap.utils.clamp(-8, 8, (event.clientX - box.left - box.width / 2) * 0.025));
+              yTo(gsap.utils.clamp(-8, 8, (event.clientY - box.top - box.height / 2) * 0.025));
+            });
+            const leave = contextSafe(() => {
+              xTo(0);
+              yTo(0);
+            });
+            card.addEventListener('pointermove', move);
+            card.addEventListener('pointerleave', leave);
+            pointerCleanup.push(() => {
+              card.removeEventListener('pointermove', move);
+              card.removeEventListener('pointerleave', leave);
+            });
+          }
+        });
       gsap.fromTo(
         '.venue-statement-photo',
         { yPercent: -8 },

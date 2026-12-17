@@ -67,25 +67,19 @@ export function setupOccasionMotion(host: HTMLElement) {
     const duration = travel;
     const ease = 'sine.inOut';
 
-    // Blend the incoming scene over the complete outgoing scene. Copy never travels.
-    gallery.fromTo(slide, { opacity: 0 }, { opacity: 1, duration, ease }, start);
-    // Finish the outgoing caption before revealing the incoming caption.
-    // The photograph blend continues underneath; text never overlaps or travels.
-    gallery.to(
-      slides[index - 1].querySelector('.venue-slide-copy'),
-      { opacity: 0, duration: duration * 0.45, ease: 'sine.inOut' },
+    // A straight photographic sheet rises. Its counter-moving interior keeps
+    // every caption at its final screen position, without dragged or ghosted type.
+    gallery.fromTo(slide, { yPercent: 100 }, { yPercent: 0, duration, ease: 'sine.inOut' }, start);
+    gallery.fromTo(
+      slide.querySelector('.venue-slide-interior'),
+      { yPercent: -100 },
+      { yPercent: 0, duration, ease: 'sine.inOut' },
       start,
     );
     gallery.fromTo(
-      slide.querySelector('.venue-slide-copy'),
-      { opacity: 0 },
-      { opacity: 1, duration: duration * 0.55, ease: 'sine.inOut' },
-      start + duration * 0.45,
-    );
-    gallery.fromTo(
       slide.querySelector('.venue-slide-media'),
-      { xPercent: 3, scale: 1.06 },
-      { xPercent: 0, scale: 1, duration, ease },
+      { yPercent: 4, scale: 1.07 },
+      { yPercent: 0, scale: 1, duration, ease: 'sine.inOut' },
       start,
     );
     gallery.to(

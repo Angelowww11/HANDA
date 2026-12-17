@@ -33,47 +33,20 @@ export function setupEditorialMotion(host: HTMLElement) {
   const statement = host.querySelector('.venue-statement');
   if (statement) {
     query('.invitation-line > span').forEach((line, i) => {
-      splits.push(
-        SplitText.create(line, {
-          type: 'words,chars',
-          charsClass: 'invitation-print-char',
-          aria: 'none',
-          onSplit(self) {
-            return gsap
-              .timeline({
-                scrollTrigger: { trigger: statement, start: 'top 82%', end: 'top 4%', scrub: 0.18 },
-              })
-              .fromTo(
-                self.chars,
-                {
-                  color: 'transparent',
-                  webkitTextStrokeWidth: '.65px',
-                  webkitTextStrokeColor: '#f4f0e8',
-                  opacity: 0,
-                  y: 8,
-                },
-                {
-                  opacity: 1,
-                  y: 0,
-                  duration: 0.7,
-                  ease: 'sine.inOut',
-                  stagger: { amount: 0.3, from: i === 1 ? 'end' : 'start' },
-                },
-                0,
-              )
-              .to(
-                self.chars,
-                {
-                  color: '#f4f0e8',
-                  webkitTextStrokeWidth: '0px',
-                  duration: 0.7,
-                  ease: 'sine.inOut',
-                  stagger: { amount: 0.3, from: i === 1 ? 'end' : 'start' },
-                },
-                0.55,
-              );
+      gsap.fromTo(
+        line,
+        { yPercent: 110, opacity: 0 },
+        {
+          yPercent: 0,
+          opacity: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: statement,
+            start: `top ${85 - i * 12}%`,
+            end: `top ${45 - i * 12}%`,
+            scrub: 0.25,
           },
-        }),
+        },
       );
     });
   }

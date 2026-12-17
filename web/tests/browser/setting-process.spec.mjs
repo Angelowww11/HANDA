@@ -10,7 +10,8 @@ for (const width of [1440, 768, 390]) {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
-    await expect(section).not.toHaveClass(/has-process-pin/);
+    if (width >= 1100) await expect(section).toHaveClass(/has-process-pin/);
+    else await expect(section).not.toHaveClass(/has-process-pin/);
     await page.waitForTimeout(900);
     await section.evaluate((el) =>
       scrollTo({ top: el.getBoundingClientRect().top + scrollY - 180, behavior: 'instant' }),
@@ -23,7 +24,7 @@ for (const width of [1440, 768, 390]) {
         return {
           gap:
             card.querySelector('h3').getBoundingClientRect().top -
-            number.getBoundingClientRect().bottom,
+            card.querySelector('.venue-large-number').getBoundingClientRect().bottom,
           figures: getComputedStyle(number).fontVariantNumeric,
         };
       }),
@@ -32,7 +33,8 @@ for (const width of [1440, 768, 390]) {
       expect(value.gap).toBeGreaterThanOrEqual(24);
       expect(value.figures).toContain('lining-nums');
     }
-    await expect(section).not.toHaveClass(/has-process-pin/);
+    if (width >= 1100) await expect(section).toHaveClass(/has-process-pin/);
+    else await expect(section).not.toHaveClass(/has-process-pin/);
     const before = await section
       .locator('.process-path path')
       .evaluate((p) => getComputedStyle(p).strokeDashoffset);

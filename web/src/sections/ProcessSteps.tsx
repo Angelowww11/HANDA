@@ -42,10 +42,10 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
             : gsap.utils.clamp(
                 0,
                 1,
-                (progress - threshold) / Math.max(0.001, Math.min(0.055, 1 - threshold)),
+                (progress - threshold) / Math.max(0.001, Math.min(0.14, 1 - threshold)),
               );
           gsap.set(bodies[index], { opacity: reveal, y: 10 * (1 - reveal) });
-          gsap.set(numbers[index], { opacity: 0.16 + 0.84 * reveal });
+          gsap.set(numbers[index], { opacity: reveal, y: 0, yPercent: 105 * (1 - reveal) });
           cards[index].dataset.reached = String(reveal === 1);
         });
       };
@@ -58,9 +58,9 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         });
         const mobile = matchMedia('(max-width:767px)').matches;
         if (mobile) {
-          path.setAttribute('d', `M12 0 V${centres[5].y}`);
+          path.setAttribute('d', `M12 0 V${box.height}`);
         } else {
-          const [a, , c, d, , f] = centres;
+          const [a, , c, d] = centres;
           const firstRowBottom = Math.max(
             ...cards.slice(0, 3).map((card) => card.getBoundingClientRect().bottom - box.top),
           );
@@ -73,7 +73,7 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           const radius = Math.min(48, (secondRowTop - firstRowBottom) / 2, (right - c.x) / 2);
           path.setAttribute(
             'd',
-            `M${a.x - 40} ${a.y} H${right - radius} Q${right} ${a.y} ${right} ${a.y + radius} V${bridge - radius} Q${right} ${bridge} ${right - radius} ${bridge} H${left + radius} Q${left} ${bridge} ${left} ${bridge + radius} V${d.y - radius} Q${left} ${d.y} ${left + radius} ${d.y} H${f.x + 40}`,
+            `M${a.x - 40} ${a.y} H${right - radius} Q${right} ${a.y} ${right} ${a.y + radius} V${bridge - radius} Q${right} ${bridge} ${right - radius} ${bridge} H${left + radius} Q${left} ${bridge} ${left} ${bridge + radius} V${d.y - radius} Q${left} ${d.y} ${left + radius} ${d.y} H${right}`,
           );
         }
         length = path.getTotalLength();
@@ -85,7 +85,7 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
             ? point.y / length
             : index < 3
               ? (point.x - centres[0].x + 40) / length
-              : 1 - (centres[5].x + 40 - point.x) / length;
+              : 1 - (box.width - 2 - point.x) / length;
           cards[index].dataset.pathPosition = position.toFixed(4);
           return Math.max(0, position - 0.012);
         });
@@ -95,26 +95,38 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
       measure();
       host.setAttribute('data-process-ready', '');
       ScrollTrigger.addEventListener('refreshInit', measure);
-      const trigger = reduced
-        ? null
-        : ScrollTrigger.create({
-            id: 'planning-steps',
-            trigger: host,
-            start: 'top 72%',
-            end: 'bottom 68%',
-            scrub: true,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              progress = self.progress;
-              draw();
-            },
-            onRefresh: (self) => {
-              progress = self.progress;
-              draw();
-            },
-          });
+      const media = gsap.matchMedia();
+      media.add({ desktop: '(min-width:1100px) and (min-height:850px)', all: 'all' }, (context) => {
+        const pinned = !reduced && !!context.conditions?.desktop;
+        host.classList.toggle('has-process-pin', pinned);
+        measure();
+        const trigger = reduced
+          ? null
+          : ScrollTrigger.create({
+              id: 'planning-steps',
+              trigger: host,
+              start: pinned ? 'top top' : 'top 72%',
+              end: pinned ? '+=160%' : 'bottom 68%',
+              pin: pinned,
+              scrub: true,
+              invalidateOnRefresh: true,
+              onUpdate: (self) => {
+                progress = self.progress;
+                draw();
+              },
+              onRefresh: (self) => {
+                progress = self.progress;
+                draw();
+              },
+            });
+        return () => {
+          trigger?.kill();
+          host.classList.remove('has-process-pin');
+        };
+      });
       return () => {
-        trigger?.kill();
+        media.revert();
+        host.classList.remove('has-process-pin');
         ScrollTrigger.removeEventListener('refreshInit', measure);
         host.removeAttribute('data-process-ready');
         delete host.dataset.processProgress;

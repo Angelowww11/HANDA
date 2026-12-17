@@ -1,0 +1,212 @@
+/* Skill-guided roles: 150ms close, 250ms controls, 400ms panels, 500ms display text. */
+:root {
+  --motion-control: 250ms;
+  --motion-panel: 400ms;
+  --motion-display: 500ms;
+  --motion-curve: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.venue-intro-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(50% + 1px);
+  background: #141815;
+  z-index: 1;
+  pointer-events: none;
+}
+.venue-intro-door--right {
+  left: 50%;
+}
+.venue-site .venue-statement .invitation-lines {
+  font:
+    300 clamp(52px, 7vw, 124px)/1.02 'Cormorant Garamond',
+    serif;
+  letter-spacing: -0.035em;
+  max-width: 15ch;
+  margin: 36px auto 0;
+}
+.venue-site .venue-statement .invitation-line {
+  padding: 0.1em 0.08em;
+  margin: -0.1em -0.08em;
+}
+.venue-site .venue-statement .venue-kicker {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  margin-bottom: 30px;
+}
+.venue-site .setting-process .venue-large-number {
+  overflow: clip;
+  padding: 0.08em 0;
+  margin: -0.08em 0;
+}
+.setting-process .process-number-ink {
+  opacity: 0;
+  transform: translateY(105%);
+}
+.venue-site .setting-process.has-process-pin {
+  padding-block: 56px;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.venue-site .setting-process.has-process-pin .venue-detail-columns {
+  row-gap: 76px;
+  margin-top: 26px;
+}
+.venue-site .setting-process.has-process-pin .process-top-rule {
+  margin-top: 28px;
+}
+.venue-site .venue-experience-list .experience-caption-ink {
+  font-size: inherit;
+}
+.venue-site .venue-experience-list > a {
+  padding-block: 18px;
+}
+.venue-site .venue-journal-grid > button {
+  position: relative;
+}
+.venue-site .venue-journal-grid > button > .venue-journal-frame {
+  overflow: hidden;
+  isolation: isolate;
+}
+.venue-site .venue-journal-frame .event-photo {
+  inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+}
+.venue-site .venue-journal-frame img {
+  transition: none !important;
+}
+.venue-site .venue-journal-frame .venue-image-open {
+  transition:
+    transform var(--motion-control) var(--motion-curve),
+    background-color var(--motion-control) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .venue-site .venue-journal-grid > button:hover .venue-image-open {
+    transform: rotate(90deg);
+    background: #f4f1e826;
+  }
+}
+/* Retire the old planner aperture and repeated photograph zoom. The carried image keeps its own transition. */
+html[data-slide-kind='page']
+  [data-motion-phase='in']
+  :is(.hero-photo, .venue-auth-image, .create-photo-strip > button)
+  img {
+  animation: none;
+}
+html[data-slide-kind='page'][data-slide-effect='unfold']
+  [data-motion-phase='in']
+  .venue-auth-image {
+  animation: none;
+}
+.app-shell .wizard-fields [data-step] {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell :is(.tabs, .insight-tabs, .filter-tabs, .category-tabs) button {
+    transition:
+      color var(--motion-control),
+      background-color var(--motion-control);
+  }
+  .app-shell :is(button, .button, .catalog-card):active {
+    scale: 0.985;
+  }
+  .app-shell .modal {
+    animation: skill-dialog-in 327ms var(--motion-curve) both;
+  }
+  .app-shell .modal-leaving .modal {
+    animation: skill-dialog-out 150ms ease-in both;
+  }
+  .app-shell .toast {
+    animation: skill-notice-in var(--motion-panel) var(--motion-curve) both;
+  }
+}
+@keyframes skill-dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes skill-dialog-out {
+  to {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.99;
+  }
+}
+@keyframes skill-notice-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (max-width: 767px) {
+  .venue-site .venue-statement .invitation-lines {
+    font-size: clamp(44px, 10vw, 70px);
+    max-width: 14ch;
+  }
+  .venue-site .venue-statement {
+    padding-inline: 20px;
+  }
+  .venue-site .venue-experience-list > a {
+    padding-block: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setting-process .process-number-ink {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .venue-intro-door {
+    display: none;
+  }
+  .app-shell * {
+    animation: none !important;
+  }
+  .venue-site .venue-statement .invitation-line > span {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wizard-fields[data-motion-phase='in'] [data-step]:not([hidden]) .create-section-head {
+    animation: skill-field-in 500ms var(--motion-curve) both;
+  }
+  .app-shell .catalog-item {
+    transition:
+      background-color 250ms,
+      color 250ms;
+  }
+  .app-shell .catalog-item img {
+    transition: transform 327ms var(--motion-curve);
+  }
+}
+@keyframes skill-field-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.venue-site .setting-process h3 {
+  margin-top: 38px;
+}
