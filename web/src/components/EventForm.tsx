@@ -46,6 +46,7 @@ import { submittedBriefSchema, toEventBrief } from '../domain/brief';
 import { InspirationPicker, type InspirationHandle } from './InspirationPicker';
 import './brief-planner.css';
 import { DraftRecovery } from './DraftRecovery';
+import { AIEventPreviewPlaceholder } from './AIEventPreviewPlaceholder';
 
 const looks = [
   { name: 'Champagne & ivory', colors: ['#b68b3c', '#f1e7cf'] },
@@ -1014,45 +1015,7 @@ export function EventForm({
               </div>
             </div>
             <div className="form-grid create-fields">
-              <label className="span-2">
-                Inspiration links (one per line)
-                <textarea
-                  {...field('inspirationLinks', 'Inspiration links (one per line)')}
-                  rows={3}
-                  defaultValue={(draft.inspirationLinks ?? []).join('\n')}
-                  onBlur={(input) => {
-                    const links = input.target.value
-                      .split('\n')
-                      .map((link) => link.trim())
-                      .filter(Boolean);
-                    if (
-                      links.length > 8 ||
-                      links.some((link) => {
-                        try {
-                          return !['https:', 'http:'].includes(new URL(link).protocol);
-                        } catch {
-                          return true;
-                        }
-                      })
-                    ) {
-                      input.target.setCustomValidity(
-                        'Add up to eight complete http or https links.',
-                      );
-                      setInvalidField('inspirationLinks');
-                      setError('Add up to eight complete http or https links.');
-                    } else {
-                      input.target.setCustomValidity('');
-                      set('inspirationLinks', links);
-                      if (invalidField === 'inspirationLinks') {
-                        setError('');
-                        setInvalidField('');
-                      }
-                    }
-                  }}
-                  placeholder="https://…"
-                />
-                {fieldError('inspirationLinks')}
-              </label>
+              <AIEventPreviewPlaceholder event={draft} pictureCount={pictures.length} />
               <label className="span-2">
                 What should we notice in your references?
                 <textarea
