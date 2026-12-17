@@ -29,11 +29,12 @@
   z-index: -1;
   pointer-events: none;
   overflow: visible;
-  opacity: 0.68;
+  opacity: 0.58;
 }
 .process-path path {
   stroke: #7d8c70;
-  stroke-width: 0.9;
+  stroke-width: 1.35;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
   opacity: 0;
 }
@@ -47,9 +48,9 @@
   width: max-content;
   align-items: center;
   min-height: 0;
-  padding-inline: 12px;
-  margin-left: -12px;
-  background: #dce2d9;
+  padding: 0;
+  margin: 0;
+  background: transparent;
 }
 .venue-site .setting-process .venue-large-number {
   font-size: clamp(80px, 7.2vw, 112px);
@@ -167,17 +168,11 @@
   margin-top: auto;
 }
 
-/* Leave the thread open at the row break instead of framing the process. */
+/* The uninterrupted curve belongs behind the numbers and the copy. */
 .venue-site .setting-process .process-top-rule {
   background: #9aa57e48;
 }
 .venue-site .setting-process .process-number-wrap {
-  padding-inline: 16px;
-  margin-left: -16px;
-}
-@media (max-width: 767px) {
-  .venue-site .setting-process .process-number-wrap {
-    padding-inline: 0;
-    margin-left: 0;
-  }
+  padding-inline: 0;
+  margin-left: 0;
 }

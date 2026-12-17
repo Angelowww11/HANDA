@@ -75,50 +75,91 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           return { x: b.left - box.left + b.width / 2, y: b.top - box.top + b.height / 2 };
         });
         const mobile = matchMedia('(max-width:767px)').matches;
+        const width = box.width;
+        const stops: number[] = [];
+        // Measure the actual arc at each chapter, rather than the nearest point
+        // on a crossing curve. The return can pass behind the earlier copy
+        // without accidentally revealing an earlier or later chapter.
+        const append = (part: number, command: string, chapter?: number) => {
+          const path = paths[part];
+          path.setAttribute('d', `${path.getAttribute('d') || ''} ${command}`.trim());
+          if (chapter !== undefined)
+            stops[chapter] = paths
+              .slice(0, part + 1)
+              .reduce((sum, p) => sum + p.getTotalLength(), 0);
+        };
+        paths.forEach((path) => path.setAttribute('d', ''));
         if (mobile) {
-          // A narrow, nearly straight thread sits beside the chapters.
-          paths[0].setAttribute(
-            'd',
-            `M12 0 C5 ${box.height * 0.26} 19 ${box.height * 0.7} 12 ${box.height}`,
+          const first = centres[0];
+          append(
+            0,
+            `M${width * 0.38} 0 C${first.x + 24} 4 ${first.x + 10} ${first.y - 22} ${first.x} ${first.y}`,
+            0,
           );
-          paths[1].setAttribute('d', '');
+          centres.slice(1).forEach((point, index) => {
+            const previous = centres[index];
+            const span = point.y - previous.y;
+            // The same quiet thread weaves behind the mobile chapters. Its
+            // control points stay inside the content width at every size.
+            append(
+              0,
+              `C8 ${previous.y + span * 0.32} ${width * 0.94} ${point.y - span * 0.28} ${point.x} ${point.y}`,
+              index + 1,
+            );
+          });
+          const last = centres[5];
+          append(
+            0,
+            `C12 ${last.y + 64} ${width * 0.54} ${box.height - 20} ${width * 0.7} ${box.height}`,
+          );
         } else {
-          // Two open strokes continue the numbered reading order. The row break
-          // needs no frame-shaped return around the copy.
-          const first = centres[0].y;
-          const second = centres[3].y;
-          const width = box.width;
-          const curve = (y: number, sway: number) =>
-            `M0 ${y + 12} C${width * 0.28} ${y - sway} ${width * 0.66} ${y + sway} ${width} ${y - 4}`;
-          paths[0].setAttribute('d', curve(first, 18));
-          paths[1].setAttribute('d', curve(second, -14));
+          const [one, two, three, four, five, six] = centres;
+          const span = four.y - one.y;
+          // Broad, tangent-linked curves replace the two ruled rows. The long
+          // return bends through the gap and the copy, like the heritage thread.
+          append(
+            0,
+            `M0 ${one.y + span * 0.38} C${width * 0.015} ${one.y + span * 0.22} ${one.x - 18} ${one.y + 22} ${one.x} ${one.y}`,
+            0,
+          );
+          append(
+            0,
+            `C${one.x + width * 0.1} ${one.y - span * 0.3} ${two.x - width * 0.12} ${two.y + span * 0.7} ${two.x} ${two.y}`,
+            1,
+          );
+          append(
+            0,
+            `C${two.x + width * 0.12} ${two.y - span * 0.5} ${three.x - width * 0.12} ${three.y + span * 0.28} ${three.x} ${three.y}`,
+            2,
+          );
+          append(
+            0,
+            `C${width * 0.99} ${three.y - span * 0.3} ${width} ${four.y - span * 0.1} ${width * 0.78} ${four.y - span * 0.18} C${width * 0.51} ${four.y - span * 0.28} ${width * 0.2} ${one.y + span * 0.28} ${four.x} ${four.y}`,
+            3,
+          );
+          append(1, `M${four.x} ${four.y}`);
+          append(
+            1,
+            `C${four.x - 28} ${four.y + span * 0.35} ${five.x - width * 0.12} ${five.y + span * 0.65} ${five.x} ${five.y}`,
+            4,
+          );
+          append(
+            1,
+            `C${five.x + width * 0.12} ${five.y - span * 0.65} ${six.x - width * 0.12} ${six.y + span * 0.28} ${six.x} ${six.y}`,
+            5,
+          );
+          append(
+            1,
+            `C${six.x + width * 0.1} ${six.y - span * 0.24} ${width * 0.98} ${six.y + span * 0.3} ${width} ${six.y + span * 0.46}`,
+          );
         }
         lengths = paths.map((path) => path.getTotalLength());
         length = lengths.reduce((sum, part) => sum + part, 0);
         paths.forEach((path, index) => {
           path.style.strokeDasharray = `${lengths[index]} ${lengths[index]}`;
         });
-        // Sampling only during layout measurement keeps the reveal aligned with
-        // the actual curves. Scroll updates only write the cached dash position.
-        let travelled = 0;
-        const samples = paths.flatMap((path, part) => {
-          const start = travelled;
-          travelled += lengths[part];
-          if (!lengths[part]) return [];
-          return Array.from({ length: 181 }, (_, index) => {
-            const at = (index / 180) * lengths[part];
-            const point = path.getPointAtLength(at);
-            return { at: start + at, x: point.x, y: point.y };
-          });
-        });
-        pathStops = centres.map((point, index) => {
-          const nearest = samples.reduce((best, sample) =>
-            Math.hypot(sample.x - (mobile ? 12 : point.x), sample.y - point.y) <
-            Math.hypot(best.x - (mobile ? 12 : point.x), best.y - point.y)
-              ? sample
-              : best,
-          );
-          const position = nearest.at / length;
+        pathStops = stops.map((distance, index) => {
+          const position = distance / length;
           cards[index].dataset.pathPosition = position.toFixed(4);
           return gsap.utils.clamp(0, 1, position);
         });

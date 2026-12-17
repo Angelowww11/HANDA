@@ -57,6 +57,37 @@ for (const width of [390, 1440])
       .locator('.process-stage')
       .evaluateAll((es) => es.map((e) => Number(e.dataset.pathPosition)));
     expect(positions.every((p, i) => i === 0 || p > positions[i - 1])).toBe(true);
+    const geometry = await section.evaluate((host) => {
+      const columns = host.querySelector('.venue-detail-columns').getBoundingClientRect();
+      const paths = [...host.querySelectorAll('.process-path > path')];
+      const lengths = paths.map((path) => path.getTotalLength());
+      const total = lengths.reduce((sum, length) => sum + length, 0);
+      const gaps = [...host.querySelectorAll('.process-stage')].map((card) => {
+        let at = Number(card.dataset.pathPosition) * total;
+        let part = 0;
+        while (part < paths.length - 1 && at > lengths[part]) at -= lengths[part++];
+        const point = paths[part].getPointAtLength(at);
+        const number = card.querySelector('.process-number-wrap').getBoundingClientRect();
+        return Math.hypot(
+          point.x - (number.left - columns.left + number.width / 2),
+          point.y - (number.top - columns.top + number.height / 2),
+        );
+      });
+      const end = paths[0].getPointAtLength(lengths[0]);
+      const start = lengths[1] ? paths[1].getPointAtLength(0) : end;
+      return {
+        gaps,
+        join: Math.hypot(end.x - start.x, end.y - start.y),
+        moveCounts: paths.map((path) => (path.getAttribute('d').match(/M/g) || []).length),
+        backgrounds: [...host.querySelectorAll('.process-number-wrap')].map(
+          (number) => getComputedStyle(number).backgroundColor,
+        ),
+      };
+    });
+    expect(geometry.gaps.every((gap) => gap < 2)).toBe(true);
+    expect(geometry.join).toBeLessThan(0.1);
+    expect(geometry.moveCounts.every((count) => count <= 1)).toBe(true);
+    expect(geometry.backgrounds.every((color) => color === 'rgba(0, 0, 0, 0)')).toBe(true);
     await page.screenshot({ path: `../qa/stage2-process-${width}.png` });
     await move(1.05);
     expect(await offset()).toBeLessThan(1);
