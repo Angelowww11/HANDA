@@ -68,6 +68,22 @@ export function saveFormDraft(value: FormDraft, id?: string) {
 export function removeFormDraft(id?: string) {
   localStorage.removeItem(key(id));
 }
+/** Capture ownership before an asynchronous submission can change the active account. */
+export function prepareDraftCleanup(draftId: string, slotId?: string) {
+  const newKey = key();
+  const prefix = newKey.slice(0, -3);
+  const keys = new Set([prefix + (slotId ?? 'new'), prefix + draftId, newKey]);
+  return () => {
+    for (const storageKey of keys) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+        if (saved?.draft?.id === draftId) localStorage.removeItem(storageKey);
+      } catch {
+        // A device storage failure must not hide a successful server submission.
+      }
+    }
+  };
+}
 export function clearFormDrafts() {
   const prefix = key().slice(0, -3);
   Object.keys(localStorage)

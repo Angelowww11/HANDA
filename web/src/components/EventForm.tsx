@@ -32,7 +32,7 @@ import { createEvent } from '../domain/seed';
 import {
   readFormDraft,
   saveFormDraft,
-  removeFormDraft,
+  prepareDraftCleanup,
   restoreCachedForm,
 } from '../services/formDraft';
 import type { EventRecord, Placement } from '../domain/types';
@@ -385,6 +385,7 @@ export function EventForm({
         zone.y + zone.height > draft.height,
     );
     if (invalidZone) return setError('Place every restricted area inside the room.');
+    const clearSavedDraft = prepareDraftCleanup(draft.id, event?.id);
     setSubmitting(true);
     try {
       const synchronized = (await inspiration.current?.synchronize(draft)) ?? draft;
@@ -412,8 +413,7 @@ export function EventForm({
         setReceipt(submitted);
       } else onSave(saved);
       completed.current = true;
-      removeFormDraft(event?.id);
-      if (isNew) removeFormDraft(draft.id);
+      clearSavedDraft();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'The brief cannot save. Try again.');
       setSubmitting(false);

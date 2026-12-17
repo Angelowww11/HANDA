@@ -37,8 +37,8 @@ The check confirms the changes after refresh and in the drawn review plan.
 
 ## Verification
 
-The production build passes. The domain and API suite passes 66 tests.
-The functionality suite passes 53 tests. Its four optional cloud checks run separately with real Firebase.
+The production build passes. The domain and API suite passes 70 tests.
+The functionality suite passes 54 tests. Its six optional cloud checks run separately with real Firebase.
 The native server module check passes. The Sites packaging suite passes four tests.
 The real account and cloud suite passes six tests. It covers two-device saving, offline edits, private pictures, submission, receipt download, and staff access removal.
 The draft recovery check passes with real Firebase in Chromium, Firefox, and WebKit. It includes a forced device storage failure.
@@ -92,3 +92,16 @@ The form reports its busy state to assistive technology. The update retains the 
 The new browser check holds a submission response. It checks the locked controls, a deliberate 503 failure, restored editing, and a revised real submission.
 This check passes in Chrome, Firefox, and WebKit. Nine related form checks and the production build also pass.
 The functionality configuration includes this additional optional real-cloud check.
+
+## Account and draft cleanup repair
+
+A delayed submission previously removes the next account's active form cache. The real browser test reproduces that loss before the repair.
+Submission now captures its original account before the request starts. Cleanup removes a cache entry only when its draft ID matches the submitted draft.
+The cleanup also preserves a newer draft in the same account. Device storage failures do not hide successful server submissions.
+Four storage regression tests cover account changes, one captured owner, newer drafts, and unavailable storage.
+The real browser test submits for one account, holds the response, signs out, and creates another account's draft.
+It then releases the original response. The second account's answers and draft ID survive cleanup and refresh.
+The account-switch check passes in Chrome, Firefox, and WebKit. The full functionality suite passes 54 checks and skips its six optional cloud checks.
+All 70 domain and storage tests pass. The production build also passes. No style sheet or motion timing changes belong to this repair.
+The repair includes the other chat's completed public release through `dad8724`. The fast-forward preserves both histories and all local functional work.
+The combined build passes 54 functional browser checks and the account-switch check in all three browser engines.

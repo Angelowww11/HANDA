@@ -5,6 +5,7 @@ export default defineConfig({
   ...base,
   outputDir: 'test-results/functional',
   testMatch: [
+    'account-draft-isolation.spec.mjs',
     'brief-flow.spec.mjs',
     'brief-persistence.spec.mjs',
     'cloud-drafts.spec.mjs',
