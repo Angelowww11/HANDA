@@ -15,6 +15,11 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    env:
+      VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
     defaults:
       run:
         working-directory: web
@@ -25,9 +30,20 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - name: Check Firebase client settings
+        run: |
+          node --input-type=module -e '
+            const names = ["VITE_FIREBASE_API_KEY", "VITE_FIREBASE_AUTH_DOMAIN", "VITE_FIREBASE_PROJECT_ID", "VITE_FIREBASE_APP_ID"];
+            const missing = names.filter(name => !process.env[name]);
+            if (missing.length) {
+              console.error("Configure GitHub repository variables: " + missing.join(", "));
+              process.exit(1);
+            }
+          '
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm run test:server-esm
       - run: npm run test:sites
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser

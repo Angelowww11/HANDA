@@ -105,3 +105,17 @@ The account-switch check passes in Chrome, Firefox, and WebKit. The full functio
 All 70 domain and storage tests pass. The production build also passes. No style sheet or motion timing changes belong to this repair.
 The repair includes the other chat's completed public release through `dad8724`. The fast-forward preserves both histories and all local functional work.
 The combined build passes 54 functional browser checks and the account-switch check in all three browser engines.
+
+## GitHub check configuration
+
+The GitHub workflow previously builds without the Firebase client settings. This disables account controls during its browser checks.
+The workflow now reads the four settings used by `firebaseClient.ts` from repository variables:
+
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_APP_ID`
+
+The configured values match the existing Firebase web app. A required settings check identifies missing variable names before installation and build.
+The workflow also runs the native server ES module check. It retains the complete browser suite and the existing artifact upload.
+Optional real-cloud writes remain disabled in the routine GitHub run. The published Firebase checks run separately with temporary QA accounts.
