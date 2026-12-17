@@ -1,5 +1,5 @@
 /** A viewport sibling keeps fixed controls and the live canvas in their own coordinate system. */
-export function pageWave(effect: string, back: boolean) {
+export function pageWave(effect: string, back: boolean, surface?: HTMLElement) {
   const host = document.createElement('div');
   host.className = 'handa-page-wave';
   host.dataset.variant = effect;
@@ -12,6 +12,16 @@ export function pageWave(effect: string, back: boolean) {
     overflow: 'hidden',
     contain: 'strict',
   });
+  if (surface) {
+    const box = surface.getBoundingClientRect();
+    Object.assign(host.style, {
+      inset: 'auto',
+      left: `${box.left}px`,
+      top: `${box.top}px`,
+      width: `${box.width}px`,
+      height: `${Math.min(box.height, innerHeight - box.top)}px`,
+    });
+  }
   const lateral = effect === 'gallery' || effect === 'folio';
   const sign = (back ? -1 : 1) * (effect === 'folio' ? -1 : 1);
   const layers: SVGSVGElement[] = [];
@@ -65,8 +75,8 @@ export function pageWave(effect: string, back: boolean) {
     );
   };
   return {
-    cover: () => travel(-140, 0, 285),
-    uncover: () => travel(0, 140, 355, true),
+    cover: () => travel(-140, 0, surface ? 130 : 285),
+    uncover: () => travel(0, 140, surface ? 190 : 355, true),
     stop() {
       stopped = true;
       animations.forEach((animation) => animation.cancel());

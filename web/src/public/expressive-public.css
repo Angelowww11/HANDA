@@ -1,5 +1,8 @@
 /* Equal photographic panels; movement belongs to the image inside each panel. */
 @media (min-width: 1024px) {
+  .venue-site .venue-photo-journal .gallery-strip-controls {
+    display: none;
+  }
   .venue-site .venue-photo-journal .venue-journal-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -180,8 +180,13 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       }
       return;
     }
-    if (!reduced && !photograph && kind === 'page') {
-      wave = pageWave(options.effect ?? 'dissolve', options.direction === 'back');
+    const composedPanel = selector === '.wizard-fields' || selector === '.studio-panels';
+    if (!reduced && !photograph && (kind === 'page' || composedPanel)) {
+      wave = pageWave(
+        options.effect ?? 'dissolve',
+        options.direction === 'back',
+        composedPanel ? before : undefined,
+      );
       await wave.cover();
       if (finished || ticket !== sequence) return;
       commit();
@@ -189,7 +194,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       if (after) {
         marked.add(after);
         headingTimes.set(after, after.style.getPropertyValue('--motion-heading-duration'));
-        after.style.setProperty('--motion-heading-duration', '250ms');
+        after.style.setProperty('--motion-heading-duration', composedPanel ? '150ms' : '250ms');
         after.dataset.motionPhase = 'in';
       }
       document.dispatchEvent(
