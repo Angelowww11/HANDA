@@ -740,14 +740,6 @@ export function EventForm({
                   key={look.name}
                   onClick={() => chooseColours([...look.colors], look.name)}
                 >
-                  <svg
-                    className="theme-choice-ring"
-                    viewBox="0 0 200 90"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path d="M2 2H198V88H2Z" pathLength="1" />
-                  </svg>
                   <span className="create-palette-swatches" aria-hidden="true">
                     {look.colors.map((color) => (
                       <i key={color} style={{ backgroundColor: color }} />

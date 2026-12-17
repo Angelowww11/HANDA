@@ -115,18 +115,10 @@ export function MoodboardGallery({
         timeline.fromTo(
           picture,
           {
-            x: () => {
-              const r = card.getBoundingClientRect(),
-                b = host.querySelector('.constellation-stage')!.getBoundingClientRect();
-              return (b.left + b.width / 2 - r.left - r.width / 2) * 0.76;
-            },
-            y: () => {
-              const r = card.getBoundingClientRect(),
-                b = host.querySelector('.constellation-stage')!.getBoundingClientRect();
-              return (b.top + b.height / 2 - r.top - r.height / 2) * 0.76;
-            },
-            scale: 0.42,
-            rotation: (i % 2 ? 1 : -1) * 9,
+            x: 0,
+            y: 36,
+            scale: 0.96,
+            rotation: 0,
             opacity: 0,
           },
           { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, duration: 1.3, ease: 'power3.out' },
@@ -141,18 +133,9 @@ export function MoodboardGallery({
       });
       timeline.fromTo(
         centre,
-        { opacity: 0, y: 35, scale: 0.94 },
+        { opacity: 0, y: 18, scale: 1 },
         { opacity: 1, y: 0, scale: 1, duration: 0.85, ease: 'power2.out' },
         0.65,
-      );
-      gsap.fromTo(
-        '.constellation-centre em',
-        { yPercent: 22 },
-        {
-          yPercent: -6,
-          ease: 'none',
-          scrollTrigger: { trigger: host, start: 'top bottom', end: 'bottom top', scrub: 0.5 },
-        },
       );
     },
     { scope: root, dependencies: [reduced, ready], revertOnUpdate: true },
