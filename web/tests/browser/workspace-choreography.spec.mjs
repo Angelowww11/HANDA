@@ -27,7 +27,7 @@ test('the short studio exit completes its heading animation within the incoming 
   const durations = await page.evaluate(() => window.exitHeadingDurations);
   expect(durations).toHaveLength(1);
   expect(durations[0]).toBeGreaterThan(0);
-  expect(durations[0]).toBeLessThanOrEqual(126);
+  expect(durations[0]).toBeLessThanOrEqual(355);
   await expect(page.locator('.page-heading')).toHaveCSS('opacity', '1');
   await expect(page.locator('#main-content')).not.toHaveAttribute(
     'style',

@@ -15,12 +15,16 @@ test('the restored invitation finishes its drawn rail and replays on a fresh hom
   await page.goto('./');
   await expect(page.getByRole('dialog', { name: 'Welcome to Alberto’s' })).toBeVisible();
   await expect(page.locator('.intro-plate,.intro-chair')).toHaveCount(0);
-  await page.waitForTimeout(1200);
-  expect(
-    await page
-      .locator('.intro-thread-ink')
-      .evaluate((e) => parseFloat(getComputedStyle(e).strokeDashoffset)),
-  ).toBeGreaterThan(0.05);
+  const midStroke = await page.locator('.intro-thread-ink').evaluate(ink => {
+    const draw = ink.getAnimations()[0];
+    draw.pause();
+    draw.currentTime = 1000;
+    const offset = parseFloat(getComputedStyle(ink).strokeDashoffset);
+    draw.play();
+    return offset;
+  });
+  expect(midStroke).toBeGreaterThan(0);
+  expect(midStroke).toBeLessThan(1);
   await page.screenshot({ path: '../qa/stage1-invitation.png' });
   await expect(page.locator('.venue-intro')).toHaveCount(0, { timeout: 6500 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

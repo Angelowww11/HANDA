@@ -1,49 +1,23 @@
 import { test, expect } from './auth.fixture.mjs';
-import path from 'node:path';
 async function style(page) {
   await page.goto('./#create');
   await page.getByLabel('Event name', { exact: true }).fill('A palette in the hall');
   await page.getByLabel('Event date', { exact: true }).fill('2027-08-12');
   await page.getByRole('button', { name: 'Continue to style', exact: true }).click();
 }
-test('a theme spreads through linens, chair ties, flowers and accent lines with a circular reveal', async ({
-  page,
-}) => {
+test('theme choices keep the photograph and update the event palette without an illustrated hall', async ({ page }) => {
   await style(page);
   await page.getByRole('button', { name: 'Forest & gold', exact: true }).click();
-  await expect(page.locator('.hall-preview-stage')).toHaveAttribute('data-theme-state', 'painting');
-  const clip = await page
-    .locator('.hall-theme-paint')
-    .evaluate((el) => getComputedStyle(el).clipPath);
-  expect(clip).toContain('circle(');
-  await expect(page.locator('.hall-preview-stage')).toHaveAttribute('data-theme-state', 'ready');
-  const colours = await page.locator('.hall-preview-stage > svg').evaluate((svg) => ({
-    linen: svg.querySelector('.hall-linen').getAttribute('fill'),
-    tie: svg.querySelector('.hall-chair-tie').getAttribute('stroke'),
-    floral: svg.querySelector('.hall-floral').getAttribute('fill'),
-    accent: svg.querySelector('.hall-accent').getAttribute('stroke'),
-  }));
-  expect(colours).toEqual({
-    linen: '#355744',
-    tie: '#bb934e',
-    floral: '#bb934e',
-    accent: '#bb934e',
-  });
-  if (process.env.HANDA_CAPTURE === '1')
-    await page
-      .locator('.hall-preview-stage')
-      .screenshot({ path: path.resolve('../design/dec17/signature-b-theme.png') });
+  await expect(page.locator('.hall-preview-stage')).toHaveCount(0);
+  await expect(page.locator('.event-preview-photo img')).toBeVisible();
+  await expect(page.getByLabel('Exact colors or motif', { exact: true })).toHaveValue('Forest & gold');
+  await expect(page.locator('.preview-palette i').first()).toHaveAttribute('title', '#355744');
   await page.getByRole('button', { name: 'Rose & mauve', exact: true }).click();
   await page.getByRole('button', { name: 'Navy & champagne', exact: true }).click();
-  await expect(page.locator('.hall-preview-stage')).toHaveAttribute('data-theme-state', 'ready');
-  await expect(page.locator('.hall-preview-stage > svg .hall-linen').first()).toHaveAttribute(
-    'fill',
-    '#263c5c',
-  );
-  await expect(page.getByLabel('Exact colors or motif', { exact: true })).toHaveValue(
-    'Navy & champagne',
-  );
+  await expect(page.getByLabel('Exact colors or motif', { exact: true })).toHaveValue('Navy & champagne');
+  await expect(page.locator('.preview-palette i').first()).toHaveAttribute('title', '#263c5c');
 });
+
 test('keyboard colours work at 390px with reduced motion and persist in an existing floor plan', async ({
   page,
 }) => {
@@ -57,7 +31,7 @@ test('keyboard colours work at 390px with reduced motion and persist in an exist
   await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
   await page.getByRole('button', { name: '02 Style', exact: true }).first().click();
   await page.getByRole('button', { name: 'Black & gold', exact: true }).click();
-  await expect(page.locator('.hall-preview-stage')).toHaveAttribute('data-theme-state', 'ready');
+  await expect(page.locator('.hall-preview-stage')).toHaveCount(0);
   await page.getByRole('button', { name: '03 Venue', exact: true }).first().click();
   await page.reload();
   const colours = await page.evaluate(() => {

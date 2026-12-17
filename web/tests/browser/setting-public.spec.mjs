@@ -25,6 +25,7 @@ for (const width of [1440, 768, 390]) {
       path: `${process.env.HANDA_CAPTURE_STAGE ? '../design/dec17' : '../qa'}/stage4-occasions-${width}.png`,
     });
     await page.locator('.venue-journal-viewport').scrollIntoViewIfNeeded();
+    if (width < 1024) {
     await page.getByRole('button', { name: 'Next gallery photograph' }).click();
     await expect(page.locator('.gallery-strip-controls>span').first()).toHaveText('02 / 04');
     await page.getByRole('button', { name: 'Next gallery photograph' }).click();
@@ -35,6 +36,17 @@ for (const width of [1440, 768, 390]) {
     await expect(page.locator('.gallery-strip-controls>span').first()).toHaveText('03 / 04');
     await page.locator('.venue-journal-viewport').press('Home');
     await expect(page.locator('.gallery-strip-controls>span').first()).toHaveText('01 / 04');
+    } else {
+      await expect(page.locator('.gallery-strip-controls')).toBeHidden();
+      const cards = await page.locator('.venue-journal-grid > button').evaluateAll(nodes => nodes.map(node => {
+        const r = node.getBoundingClientRect();
+        return {left:r.left, right:r.right, width:r.width};
+      }));
+      expect(cards).toHaveLength(4);
+      expect(cards[0].left).toBeGreaterThanOrEqual(0);
+      expect(cards[3].right).toBeLessThanOrEqual(width);
+      expect(Math.max(...cards.map(c=>c.width))-Math.min(...cards.map(c=>c.width))).toBeLessThan(1);
+    }
     await page.getByRole('button', { name: 'View weddings inspiration' }).click();
     await expect(page.locator('.venue-lightbox')).toBeVisible();
     await page.keyboard.press('ArrowRight');

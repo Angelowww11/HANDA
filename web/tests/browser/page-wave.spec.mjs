@@ -16,7 +16,8 @@ test('page waves move independently of the fixed workspace and clean up after na
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
 });
 
-test('brief steps use a local wave without illustrated hall objects', async ({ page }) => {
+for (const width of [1440, 390]) test(`brief steps use a local wave without illustrated hall objects at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({width, height:1000});
   await page.goto('./#create');
   await expect(page.locator('.hall-preview')).toHaveCount(0);
   await page.getByLabel('Event name', { exact: true }).fill('An evening together');
@@ -28,8 +29,9 @@ test('brief steps use a local wave without illustrated hall objects', async ({ p
   const box = await wave.boundingBox();
   expect(box.width).toBeLessThan(1440);
   expect(box.width).toBeGreaterThan(100);
-  await page.waitForTimeout(70);
-  await page.screenshot({ path: '../design/expressive-motion/brief-wave-mid.png' });
+  await wave.evaluate(el => el.getAnimations({subtree:true}).forEach(a => { a.pause(); a.currentTime=65; }));
+  await page.screenshot({ path: `../design/expressive-motion/brief-wave-${width}.png` });
+  await wave.evaluate(el => el.getAnimations({subtree:true}).forEach(a => a.play()));
   await expect(wave).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
 });

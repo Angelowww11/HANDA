@@ -1,6 +1,6 @@
 # Expressive motion revision
 
-Status: active. The published website remains the previous revision until this work passes visual and functional checks.
+Status: verification in progress. The public deployment remains unchanged until the release checks finish.
 
 Rollback: `rollback/before-expressive-motion-20261217`, saved before source changes.
 
@@ -35,3 +35,48 @@ Two subagents audit public motion and route orchestration. A third removes the r
 ## Remaining verification
 
 Inspect actual transition frames at desktop and phone widths. Verify reversal, rapid navigation, focus, fixed sheets, image continuity, reduced motion, and console output. Save each completed stage in GitHub. Publish only after the full revision passes.
+
+## Completed presentation changes
+
+| File | Change |
+| --- | --- |
+| `web/src/components/EventForm.tsx` | Remove the illustrated hall. Preserve photographs, customer inspiration, palettes, and the measured plan. |
+| `web/src/transitions/pageWave.ts` | Add layered sage and ivory waves. Use vertical or lateral travel and reverse travel for Back. |
+| `web/src/services/motion.ts` | Connect waves to page changes, brief steps, and Studio panels. Preserve photograph transfers and interruption handling. |
+| `web/src/public/IntroSequence.tsx` | Match the loader photograph to the hero camera during the door opening. |
+| `web/src/public/continuity.css` | Paint the reserved scrollbar edge dark during loading. |
+| `web/src/public/useExperienceMotion.ts` | Connect the word entrance, photograph scale, and label reveal to reversible scrolling. |
+| `web/src/public/useVenueMotion.ts` | Raise the moodboard photographs together. Keep captions and pointer targets stationary. |
+| `web/src/public/expressive-public.css` | Fit four equal photographs on desktop. Preserve the phone gallery strip. |
+| `web/src/skill-motion.css` | Import the photographic layout rules. |
+| `web/src/sections/useGalleryStrip.ts` | Disable dragging when all photographs fit. Restore dragging when the strip overflows. |
+| `web/src/sections/ProcessSteps.tsx` | Give each stage equal scroll time. Coordinate the line, numbers, and copy without delayed reversal. |
+
+The waves contain no decorative icons. Existing functional navigation controls remain available.
+No Firebase, authentication, route definitions, domain models, or backend files change.
+
+## Visual evidence
+
+Frames are saved in `design/expressive-motion/`. They include the opening doors, public scenes, desktop planner, phone sheet, and wave transitions.
+The phone sheet remains attached to the viewport with a measured zero-pixel gap.
+Captured desktop and phone views have no horizontal overflow or browser errors.
+Reduced motion displays all six process stages without a pinned scene.
+
+Capezzone was also opened in an actual browser. Its photograph-led loader and editorial title informed the visual hierarchy.
+The other reference pages were reopened for research. Their extracted text does not establish their animation timing.
+This revision uses original curves and the existing HANDA palette rather than copied reference assets.
+
+## Test revisions
+
+The removed hall illustration had dedicated tests. Those tests now check the photograph, palette selection, keyboard access, and saved plan colors.
+The desktop gallery test now checks four equal visible columns. Tablet and phone tests retain strip navigation and lightbox checks.
+The loader test samples an animation time directly. A wall-clock delay produced an unreliable intermediate-frame assertion under concurrent tests.
+The heading test now allows the 355 ms wave uncover period. The heading finishes within that period.
+New wave checks cover stationary workspace geometry, cleanup, reduced-motion interruption, and desktop and phone brief panels.
+
+## Release checks
+
+The production build passes. The broad browser run reports 162 passes, six skips, and six failures. All six failures are resolved by the final targeted checks: 12 passes, 21 passes, and four wave checks. The skipped checks require external integration fixtures.
+
+The build remains unchanged during the final checks. Palette persistence, room arrival, shared photographs, rapid navigation, and reduced motion pass. Visual captures report no console errors or horizontal overflow.
+
