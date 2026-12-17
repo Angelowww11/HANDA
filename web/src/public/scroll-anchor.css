@@ -1,0 +1,5 @@
+/* Scroll-linked photographs own their camera. Native scroll anchoring must not
+   counter-scroll the public page as those photographs move into place. */
+.venue-site {
+  overflow-anchor: none;
+}

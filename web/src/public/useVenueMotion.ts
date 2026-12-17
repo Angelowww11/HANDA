@@ -10,6 +10,7 @@ import { setupOccasionMotion } from './useOccasionMotion';
 import { setupEditorialMotion } from './useEditorialMotion';
 import './public-motion-v2.css';
 import './crafted-motion.css';
+import './scroll-anchor.css';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
 ScrollTrigger.config({ ignoreMobileResize: true });

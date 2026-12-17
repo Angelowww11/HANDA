@@ -53,3 +53,13 @@ The broader planner check reports 23 passes; its intermediate room-frame timing 
 Two new viewer checks pass on desktop and phone. They verify proportional scaling, rapid changes, cleanup, focus return, and reduced motion.
 The initial viewer test exposed lost keyboard focus during photo changes. Keeping the controls mounted fixes that problem.
 Twenty-eight other production checks pass. The two initial viewer failures pass after the focus correction.
+
+## Scroll alignment correction
+
+Browser instrumentation identifies native scroll anchoring as the remaining jump. It moves the page by 201px after the correct section landing.
+`web/src/public/scroll-anchor.css` disables native anchoring only inside the public website. `useVenueMotion.ts` imports that rule.
+Four repeated checks keep the gallery and occasions aligned through 60 animation frames after landing.
+
+The full browser run reports 177 passes, six integration skips, and one initial scroll-alignment failure. The two affected occasion checks pass on recheck.
+The scoped correction addresses the measured cause. All 70 unit checks, four Sites checks, and native server module checks pass.
+The final production build and live release checks follow this correction.
