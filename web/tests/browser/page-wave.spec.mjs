@@ -1,47 +1,86 @@
 import { test, expect } from './auth.fixture.mjs';
 
-test('page waves move independently of the fixed workspace and clean up after navigation', async ({ page }) => {
+async function recordChanges(page) {
+  await page.addInitScript(() => {
+    window.plannerMotionFrames = [];
+    const sample = () => {
+      if (document.documentElement.dataset.slideState === 'running') {
+        const surface = document.querySelector('.wizard-fields[data-motion-phase], #main-content[data-motion-phase]');
+        if (surface) {
+          const style = getComputedStyle(surface);
+          window.plannerMotionFrames.push({
+            opacity: Number(style.opacity),
+            transform: style.transform,
+            wave: Boolean(document.querySelector('.handa-page-wave')),
+            visibleSteps: surface.querySelectorAll('[data-step]:not([hidden])').length,
+          });
+        }
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+}
+
+const settled = (page) => expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+
+test('planner pages use a short fade while the workspace stays in its resting position', async ({ page }) => {
+  await recordChanges(page);
   await page.goto('./#overview');
+  const before = await page.locator('.sidebar').boundingBox();
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'My events 3', exact: true }).click();
-  const wave = page.locator('body > .handa-page-wave');
-  await expect(wave).toHaveCount(1);
-  await expect(wave).toHaveAttribute('data-variant', 'gallery');
-  await wave.evaluate(el => el.getAnimations({subtree:true}).forEach(a => { a.pause(); a.currentTime=140; }));
-  await page.screenshot({ path: '../design/expressive-motion/planner-wave-mid.png' });
-  await wave.evaluate(el => el.getAnimations({subtree:true}).forEach(a => a.play()));
-  expect(await wave.locator('svg').first().evaluate(el => getComputedStyle(el).transform)).not.toBe('none');
-  await expect(page.locator('#main-content')).toHaveCSS('transform', 'none');
   await expect(page.getByRole('heading', { name: 'Your celebrations, together.' })).toBeVisible();
-  await expect(wave).toHaveCount(0);
-  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+  await settled(page);
+  const frames = await page.evaluate(() => window.plannerMotionFrames);
+  expect(frames.length).toBeGreaterThan(0);
+  expect(frames.some(frame => frame.opacity > 0 && frame.opacity < 1)).toBe(true);
+  expect(frames.every(frame => frame.transform === 'none' && !frame.wave)).toBe(true);
+  expect(await page.locator('.sidebar').boundingBox()).toEqual(before);
+  await expect(page.locator('#main-content')).toHaveCSS('opacity', '1');
+  await expect(page.locator('#main-content')).toHaveCSS('transform', 'none');
 });
 
-for (const width of [1440, 390]) test(`brief steps use a local wave without illustrated hall objects at ${width}px`, async ({ page }) => {
-  await page.setViewportSize({width, height:1000});
+for (const width of [1440, 390]) test(`brief steps fade sequentially without a cover or overlapping sections at ${width}px`, async ({ page }) => {
+  await recordChanges(page);
+  await page.setViewportSize({ width, height: 1000 });
   await page.goto('./#create');
   await expect(page.locator('.hall-preview')).toHaveCount(0);
   await page.getByLabel('Event name', { exact: true }).fill('An evening together');
   await page.getByLabel('Event date', { exact: true }).fill('2027-07-18');
   await page.getByLabel('Estimated guests', { exact: true }).fill('48');
   await page.getByRole('button', { name: 'Continue to style', exact: true }).click();
-  const wave = page.locator('.handa-page-wave');
-  await expect(wave).toHaveCount(1);
-  const box = await wave.boundingBox();
-  expect(box.width).toBeLessThan(1440);
-  expect(box.width).toBeGreaterThan(100);
-  await wave.evaluate(el => el.getAnimations({subtree:true}).forEach(a => { a.pause(); a.currentTime=65; }));
-  await page.screenshot({ path: `../design/expressive-motion/brief-wave-${width}.png` });
-  await wave.evaluate(el => el.getAnimations({subtree:true}).forEach(a => a.play()));
-  await expect(wave).toHaveCount(0);
-  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+  await expect(page.getByRole('heading', { name: 'The look and feel', exact: true })).toBeVisible();
+  await settled(page);
+  const frames = await page.evaluate(() => window.plannerMotionFrames);
+  expect(frames.some(frame => frame.opacity > 0 && frame.opacity < 1)).toBe(true);
+  expect(frames.every(frame => frame.transform === 'none' && !frame.wave && frame.visibleSteps <= 1)).toBe(true);
+  await expect(page.locator('.wizard-fields')).toHaveCSS('opacity', '1');
+  await expect(page.getByLabel('Exact colors or motif', { exact: true })).toBeEditable();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
 
-test('reduced motion immediately releases an active page wave', async ({ page }) => {
+test('newer navigation interrupts a planner fade and keeps the latest destination', async ({ page }) => {
+  await page.goto('./#overview');
+  await expect(page.getByRole('navigation', {name:'Main navigation'})).toBeVisible();
+  await page.evaluate(() => {
+    const nav = document.querySelector('[aria-label="Main navigation"]');
+    for (const label of ['My events', 'Quotations', 'Payments'])
+      [...nav.querySelectorAll('button')].find(button => button.textContent.startsWith(label))?.click();
+  });
+  await expect(page).toHaveURL(/#payments$/);
+  await expect(page.locator('.page-payments')).toBeVisible();
+  await settled(page);
+  await expect(page.locator('.handa-page-wave')).toHaveCount(0);
+  await expect(page.locator('#main-content')).toHaveCSS('opacity', '1');
+});
+
+test('a reduced-motion change releases a planner fade without a cover or disabled controls', async ({ page }) => {
   await page.goto('./#overview');
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'My events 3', exact: true }).click();
-  await expect(page.locator('.handa-page-wave')).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.locator('.handa-page-wave')).toHaveCount(0);
+  await settled(page);
   await expect(page.getByRole('heading', { name: 'Your celebrations, together.' })).toBeVisible();
-  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+  await expect(page.locator('.handa-page-wave')).toHaveCount(0);
+  await expect(page.locator('#main-content')).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('button', {name:'Create an event', exact:true})).toBeEnabled();
 });

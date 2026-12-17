@@ -153,7 +153,7 @@ export function useVenueMotion(
       // A line mask keeps each word inside its own line throughout the turn.
       host
         .querySelectorAll<HTMLElement>(
-          'h2[data-venue-reveal], #venue-journal-title, #venue-contact-title',
+          'h2[data-venue-reveal], #venue-contact-title',
         )
         .forEach((heading) => {
           splitHeadings.push(
@@ -386,119 +386,50 @@ export function useVenueMotion(
       const occasion = setupOccasionMotion(host);
       galleryTrigger.current = occasion.trigger;
 
-      const journalSequence = gsap.timeline({
-        scrollTrigger: {
-          trigger: '.venue-photo-journal',
-          start: 'top 90%',
-          end: 'top 12%',
-          scrub: 0.25,
-          invalidateOnRefresh: true,
-        },
-      });
-      gsap.utils
-        .toArray<HTMLElement>('.venue-journal-grid > button', host)
-        .forEach((card, index) => {
-          const frame = card.querySelector<HTMLElement>('.venue-journal-frame')!;
-          const photo = card.querySelector<HTMLElement>('.event-photo')!;
-          const image = card.querySelector('img');
-          // The flat card owns hit testing. Only its nested image answers the pointer.
-          journalSequence.fromTo(
-            frame,
-            {
-              x: 0,
-              y: 100,
-              scale: 0.88,
-              rotation: 0,
-              opacity: 0,
-            },
-            {
-              x: 0,
-              y: 0,
-              scale: 1,
-              rotation: 0,
-              opacity: 1,
-              ease: 'power2.out',
-              duration: 1,
-            },
-            0,
-          );
-          gsap.fromTo(
-            card.querySelector('.venue-journal-label'),
-            { opacity: 0 },
-            {
-              opacity: 1,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: '.venue-photo-journal',
-                start: 'top 74%',
-                end: 'top 38%',
-                scrub: 0.18,
-              },
-            },
-          );
-          journalSequence.fromTo(
-            image,
-            { scale: 1.24, xPercent: index % 2 ? 9 : -9 },
-            {
-              scale: 1.04,
-              xPercent: 0,
-              duration: 1.2,
-              ease: 'power2.out',
-            },
-            0,
-          );
-          if (contextSafe && matchMedia('(hover:hover) and (pointer:fine)').matches) {
-            const xTo = gsap.quickTo(photo, 'x', { duration: 0.32, ease: 'power3.out' });
-            const yTo = gsap.quickTo(photo, 'y', { duration: 0.32, ease: 'power3.out' });
-            let hitBox: DOMRect | undefined;
-            const reset = () => {
-              hitBox = undefined;
-            };
-            const enter = () => {
-              hitBox = card.getBoundingClientRect();
-            };
-            const move = contextSafe((event: PointerEvent) => {
-              if (event.buttons) {
-                reset();
-                return;
-              }
-              const box = hitBox ?? (hitBox = card.getBoundingClientRect());
-              xTo(gsap.utils.clamp(-8, 8, (event.clientX - box.left - box.width / 2) * 0.025));
-              yTo(gsap.utils.clamp(-8, 8, (event.clientY - box.top - box.height / 2) * 0.025));
-            });
-            const leave = contextSafe(() => {
-              reset();
-              xTo(0);
-              yTo(0);
-            });
-            card.addEventListener('pointerenter', enter);
-            window.addEventListener('scroll', reset, { passive: true });
-            window.addEventListener('resize', reset);
-            card.addEventListener('pointermove', move);
-            card.addEventListener('pointerleave', leave);
-            pointerCleanup.push(() => {
-              card.removeEventListener('pointerenter', enter);
-              window.removeEventListener('scroll', reset);
-              window.removeEventListener('resize', reset);
-              card.removeEventListener('pointermove', move);
-              card.removeEventListener('pointerleave', leave);
-            });
-          }
-        });
-      gsap.fromTo(
-        '.venue-statement-photo',
-        { yPercent: -8 },
-        {
-          yPercent: 8,
-          ease: 'none',
+      const statement = host.querySelector<HTMLElement>('.venue-statement');
+      if (statement) {
+        const lines = [...statement.querySelectorAll<HTMLElement>('.invitation-line > span')];
+        const invitation = gsap.timeline({
           scrollTrigger: {
-            trigger: '.venue-statement',
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: 0.7,
+            trigger: statement,
+            start: 'top 88%',
+            end: 'top 5%',
+            scrub: 0.28,
           },
-        },
-      );
+        });
+        invitation.fromTo(
+          statement.querySelector('.venue-kicker'),
+          { opacity: 0, y: 18, letterSpacing: '0.28em' },
+          { opacity: 1, y: 0, letterSpacing: '0.18em', duration: 0.7, ease: 'power2.out' },
+          0,
+        );
+        lines.forEach((line, index) => {
+          invitation.fromTo(
+            line,
+            { yPercent: 115, x: index === 2 ? 32 : index ? 16 : -16, rotation: index === 2 ? -2 : 0, opacity: 0 },
+            {
+              yPercent: 0,
+              x: 0,
+              rotation: 0,
+              opacity: 1,
+              duration: index === 2 ? 1.15 : 0.95,
+              ease: 'power3.out',
+            },
+            0.12 + index * 0.22,
+          );
+        });
+        // Text and camera use separate surfaces so their movements never fight.
+        gsap.fromTo(
+          statement.querySelector('.venue-statement-photo'),
+          { yPercent: -6, scale: 1.1 },
+          {
+            yPercent: 6,
+            scale: 1,
+            ease: 'none',
+            scrollTrigger: { trigger: statement, start: 'top bottom', end: 'bottom top', scrub: 0.4 },
+          },
+        );
+      }
       const ambient = new IntersectionObserver((entries) => {
         entries.forEach(({ target, isIntersecting }) => {
           target.toggleAttribute('data-in-view', isIntersecting);

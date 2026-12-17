@@ -3,7 +3,6 @@ import { motionReduced } from './motionPreference';
 import { motionEase, motionDuration } from './motionTokens';
 import { fallbackCarry, incomingImage, takeCarriedImage } from '../transitions/carryFrame';
 import { restorePagePosition } from './routeHistory';
-import { pageWave } from '../transitions/pageWave';
 
 export type MotionEffect = 'gallery' | 'invitation' | 'unfold' | 'folio' | 'dissolve' | 'swap';
 export type SlideOptions = {
@@ -44,7 +43,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   const kind = options.kind ?? 'panel';
   const duration = reduced
     ? motionDuration.reduced
-    : (options.duration ?? (kind === 'page' ? 360 : 400));
+    : (options.duration ?? (kind === 'page' ? 300 : 220));
   const animations: Animation[] = [];
   const marked = new Set<HTMLElement>([before]);
   const names = new Map<HTMLElement, string>();
@@ -55,7 +54,6 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       : undefined;
   let snapshot: ViewTransition | undefined;
   let carried: ReturnType<typeof fallbackCarry> | undefined;
-  let wave: ReturnType<typeof pageWave> | undefined;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   let finished = false;
   root.dataset.slideState = 'running';
@@ -69,7 +67,6 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     preference.removeEventListener('change', reduce);
     animations.forEach((animation) => animation.cancel());
     carried?.stop();
-    wave?.stop();
     names.forEach((name, element) => (element.style.viewTransitionName = name));
     headingTimes.forEach((time, element) => {
       if (time) element.style.setProperty('--motion-heading-duration', time);
@@ -125,7 +122,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
         if (element) name(element, value);
       }
     };
-    // Native snapshots carry photographs. Other routes fade their measured live surface.
+    // Native snapshots carry photographs. Planner routes use a short sequential fade.
     // WebKit can crash when a tall full-page snapshot is replaced by a canvas workspace.
     if (!reduced && photograph && document.startViewTransition) {
       name(root, 'handa-scene');
@@ -180,29 +177,6 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       }
       return;
     }
-    const composedPanel = selector === '.wizard-fields' || selector === '.studio-panels';
-    if (!reduced && !photograph && (kind === 'page' || composedPanel)) {
-      wave = pageWave(
-        options.effect ?? 'dissolve',
-        options.direction === 'back',
-        composedPanel ? before : undefined,
-      );
-      await wave.cover();
-      if (finished || ticket !== sequence) return;
-      commit();
-      const after = document.querySelector<HTMLElement>(selector);
-      if (after) {
-        marked.add(after);
-        headingTimes.set(after, after.style.getPropertyValue('--motion-heading-duration'));
-        after.style.setProperty('--motion-heading-duration', composedPanel ? '150ms' : '250ms');
-        after.dataset.motionPhase = 'in';
-      }
-      document.dispatchEvent(
-        new CustomEvent('handa:motion-enter', { detail: { target: selector } }),
-      );
-      await wave.uncover();
-      return;
-    }
     if (photograph) carried = fallbackCarry(photograph);
     const effect = options.effect ?? 'dissolve';
     const vectors = {
@@ -215,9 +189,10 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     } as const;
     const [dx, dy] = vectors[effect];
     const sign = options.direction === 'back' ? -1 : 1;
-    // Fixed controls must keep the viewport as their containing block, including during lazy loading.
+    // Planner text and fixed controls keep their resting geometry. Only a carried public photograph can travel.
     const canTravel = (surface: HTMLElement) =>
       !reduced &&
+      Boolean(photograph) &&
       !surface.querySelector('.room-canvas') &&
       !(
         kind === 'page' &&

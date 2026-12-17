@@ -30,27 +30,6 @@ export function setupEditorialMotion(host: HTMLElement) {
       ),
     );
 
-  const statement = host.querySelector('.venue-statement');
-  if (statement) {
-    query('.invitation-line > span').forEach((line, i) => {
-      gsap.fromTo(
-        line,
-        { yPercent: 110, opacity: 0 },
-        {
-          yPercent: 0,
-          opacity: 1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: statement,
-            start: `top ${85 - i * 12}%`,
-            end: `top ${45 - i * 12}%`,
-            scrub: 0.25,
-          },
-        },
-      );
-    });
-  }
-
   query('.venue-faq details').forEach((row, i) => {
     gsap
       .timeline({ defaults: { ease: 'power3.out' }, scrollTrigger: replay(row, 'top 94%') })
