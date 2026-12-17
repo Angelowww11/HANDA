@@ -15,8 +15,13 @@ test('the homepage entrance appears once per session and stays complete during n
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   const intro = page.getByRole('dialog', { name: 'Welcome to Alberto’s' });
   await expect(intro).toBeVisible();
-  expect(await intro.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-  await expect(intro.locator('.venue-intro-underlay')).toHaveCSS('background-color', 'rgb(20, 24, 21)');
+  expect(await intro.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    'rgba(0, 0, 0, 0)',
+  );
+  await expect(intro.locator('.venue-intro-underlay')).toHaveCSS(
+    'background-color',
+    'rgb(20, 24, 21)',
+  );
   await expect(page.locator('#site-stage')).toHaveAttribute('inert', '');
   await expect
     .poll(() =>

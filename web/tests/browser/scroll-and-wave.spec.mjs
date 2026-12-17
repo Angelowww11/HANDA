@@ -8,7 +8,7 @@ for (const width of [390, 1440]) {
     const card = page.locator('.constellation-card').first();
     await page.locator('.constellation-stage').scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
-    await page.locator('.constellation-stage').hover({position:{x:1,y:1}});
+    await page.locator('.constellation-stage').hover({ position: { x: 1, y: 1 } });
     await card.click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');

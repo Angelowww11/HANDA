@@ -8,6 +8,14 @@ for (const width of [390, 1440])
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('./#venue');
     await page.evaluate(() => document.fonts.ready);
+    // The initial section placement also waits for two animation frames after fonts.
+    await expect
+      .poll(() =>
+        page
+          .locator('[data-section="venue"]')
+          .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+      )
+      .toBeLessThan(2);
     const section = page.locator('.setting-process');
     await expect(section).toHaveAttribute('data-process-ready', '');
     const move = async (p) => {
@@ -22,7 +30,11 @@ for (const width of [390, 1440])
           : scrollY + e.getBoundingClientRect().bottom - innerHeight * 0.68;
         scrollTo({ top: start + (end - start) * p, behavior: 'instant' });
       }, p);
-      await page.waitForTimeout(100);
+      // Wait for the scroll-linked update rather than a wall-clock delay.
+      // A busy browser can paint the correct frame after the earlier 100ms read.
+      await expect
+        .poll(async () => Number(await section.getAttribute('data-process-progress')))
+        .toBeCloseTo(Math.max(0, Math.min(1, p)), 2);
     };
     const progress = () => section.getAttribute('data-process-progress');
     const offset = () =>
@@ -69,6 +81,13 @@ test('the lower process stroke waits for the upper stroke and retracts before it
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('./#venue');
   await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-section="venue"]')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(2);
   const section = page.locator('.setting-process');
   await expect(section).toHaveAttribute('data-process-ready', '');
   const move = async (fraction) => {
