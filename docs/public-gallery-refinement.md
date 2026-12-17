@@ -1,6 +1,6 @@
 # Public gallery and motion refinement
 
-Status: implementation complete; production verification in progress.
+Status: published and verified on December 17, 2026.
 
 Rollback: `rollback/before-public-gallery-refinement-20261217` at `263684f`.
 
@@ -63,3 +63,20 @@ Four repeated checks keep the gallery and occasions aligned through 60 animation
 The full browser run reports 177 passes, six integration skips, and one initial scroll-alignment failure. The two affected occasion checks pass on recheck.
 The scoped correction addresses the measured cause. All 70 unit checks, four Sites checks, and native server module checks pass.
 The final production build and live release checks follow this correction.
+
+
+## Published release
+
+- Website: https://handa-albertos.vercel.app/
+- Deployment: https://handa-c2xnd5xp7-angelowww11s-projects.vercel.app/
+- Published source: `5b76bdf`.
+- Rollback: `rollback/before-public-gallery-refinement-20261217`.
+- Fifteen final production browser checks pass after the scroll correction.
+- Twelve live checks pass. These cover both gallery sizes, proportional photo travel, keyboard focus, interruption, loading readiness, Menu colors, simplified planner fades, and stable section links.
+- The live protected API rejects an unauthenticated `brief.list` request with HTTP 401.
+- The source build passes. The 70 unit checks, four Sites checks, and native server module checks pass.
+- GitHub runs 50047353123 and 50047686796 remain in progress at this handoff.
+
+Three subagents contribute separate implementation and test stages. The parent reviews the combined code, corrects photograph proportions and keyboard focus, and verifies the live deployment.
+The visual frames are saved in `design/public-refinement/`.
+No Firebase, backend, authentication, domain, or route configuration files change.
