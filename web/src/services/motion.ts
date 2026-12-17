@@ -3,6 +3,7 @@ import { motionReduced } from './motionPreference';
 import { motionEase, motionDuration } from './motionTokens';
 import { fallbackCarry, incomingImage, takeCarriedImage } from '../transitions/carryFrame';
 import { restorePagePosition } from './routeHistory';
+import { pageWave } from '../transitions/pageWave';
 
 export type MotionEffect = 'gallery' | 'invitation' | 'unfold' | 'folio' | 'dissolve' | 'swap';
 export type SlideOptions = {
@@ -54,6 +55,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       : undefined;
   let snapshot: ViewTransition | undefined;
   let carried: ReturnType<typeof fallbackCarry> | undefined;
+  let wave: ReturnType<typeof pageWave> | undefined;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   let finished = false;
   root.dataset.slideState = 'running';
@@ -67,6 +69,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     preference.removeEventListener('change', reduce);
     animations.forEach((animation) => animation.cancel());
     carried?.stop();
+    wave?.stop();
     names.forEach((name, element) => (element.style.viewTransitionName = name));
     headingTimes.forEach((time, element) => {
       if (time) element.style.setProperty('--motion-heading-duration', time);
@@ -175,6 +178,24 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
         snapshot.skipTransition();
         commit();
       }
+      return;
+    }
+    if (!reduced && !photograph && kind === 'page') {
+      wave = pageWave(options.effect ?? 'dissolve', options.direction === 'back');
+      await wave.cover();
+      if (finished || ticket !== sequence) return;
+      commit();
+      const after = document.querySelector<HTMLElement>(selector);
+      if (after) {
+        marked.add(after);
+        headingTimes.set(after, after.style.getPropertyValue('--motion-heading-duration'));
+        after.style.setProperty('--motion-heading-duration', '250ms');
+        after.dataset.motionPhase = 'in';
+      }
+      document.dispatchEvent(
+        new CustomEvent('handa:motion-enter', { detail: { target: selector } }),
+      );
+      await wave.uncover();
       return;
     }
     if (photograph) carried = fallbackCarry(photograph);

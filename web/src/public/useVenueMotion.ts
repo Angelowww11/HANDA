@@ -386,6 +386,15 @@ export function useVenueMotion(
       const occasion = setupOccasionMotion(host);
       galleryTrigger.current = occasion.trigger;
 
+      const journalSequence = gsap.timeline({
+        scrollTrigger: {
+          trigger: '.venue-photo-journal',
+          start: 'top 90%',
+          end: 'top 12%',
+          scrub: 0.25,
+          invalidateOnRefresh: true,
+        },
+      });
       gsap.utils
         .toArray<HTMLElement>('.venue-journal-grid > button', host)
         .forEach((card, index) => {
@@ -393,13 +402,13 @@ export function useVenueMotion(
           const photo = card.querySelector<HTMLElement>('.event-photo')!;
           const image = card.querySelector('img');
           // The flat card owns hit testing. Only its nested image answers the pointer.
-          gsap.fromTo(
+          journalSequence.fromTo(
             frame,
             {
-              x: () => (innerWidth < 768 ? 0.08 : 0.22) * innerWidth * (1.5 - index),
-              y: 70 + index * 14,
-              scale: innerWidth < 768 ? 0.94 : 0.82,
-              rotation: (index - 1.5) * 5,
+              x: 0,
+              y: 100,
+              scale: 0.88,
+              rotation: 0,
               opacity: 0,
             },
             {
@@ -408,15 +417,10 @@ export function useVenueMotion(
               scale: 1,
               rotation: 0,
               opacity: 1,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: '.venue-photo-journal',
-                start: 'top 90%',
-                end: 'top 22%',
-                scrub: 0.22,
-                invalidateOnRefresh: true,
-              },
+              ease: 'power2.out',
+              duration: 1,
             },
+            0,
           );
           gsap.fromTo(
             card.querySelector('.venue-journal-label'),
@@ -432,19 +436,16 @@ export function useVenueMotion(
               },
             },
           );
-          gsap.fromTo(
+          journalSequence.fromTo(
             image,
-            { scale: 1.13 },
+            { scale: 1.24, xPercent: index % 2 ? 9 : -9 },
             {
               scale: 1.04,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: '.venue-photo-journal',
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: 0.25,
-              },
+              xPercent: 0,
+              duration: 1.2,
+              ease: 'power2.out',
             },
+            0,
           );
           if (contextSafe && matchMedia('(hover:hover) and (pointer:fine)').matches) {
             const xTo = gsap.quickTo(photo, 'x', { duration: 0.32, ease: 'power3.out' });

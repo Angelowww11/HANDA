@@ -34,6 +34,15 @@ export function useGalleryStrip(
         }
       };
       const measure = () => {
+        const overflow = track.scrollWidth > viewport.clientWidth + 1;
+        if (overflow) drag.current?.enable();
+        else {
+          drag.current?.tween?.kill();
+          drag.current?.disable();
+          gsap.killTweensOf(track);
+          gsap.set(track, { x: 0 });
+          traveling = false;
+        }
         drag.current?.applyBounds({
           minX: Math.min(0, viewport.clientWidth - track.scrollWidth),
           maxX: 0,

@@ -1,3 +1,4 @@
+@import './public/expressive-public.css';
 /* Skill-guided roles: 150ms close, 250ms controls, 400ms panels, 500ms display text. */
 :root {
   --motion-control: 250ms;

@@ -22,9 +22,9 @@ export function useExperienceMotion(
         defaults: { ease: 'power3.out' },
         scrollTrigger: {
           trigger: stage,
-          start: 'top 82%',
-          end: 'bottom top',
-          toggleActions: 'play reverse play reverse',
+          start: 'top 92%',
+          end: 'top 12%',
+          scrub: 0.3,
         },
       });
       // The two printed words open away from the center. The scroll track is
@@ -46,7 +46,7 @@ export function useExperienceMotion(
       entrance
         .fromTo(
           select('.venue-experience-images'),
-          { opacity: 0, scale: 1.035 },
+          { opacity: 0.35, scale: 1.14 },
           { opacity: 1, scale: 1, duration: 0.85, ease: 'power2.out' },
           0,
         )
@@ -72,7 +72,7 @@ export function useExperienceMotion(
       select('.experience-row-ink').forEach((row: HTMLElement, rowIndex: number) => {
         entrance.fromTo(
           row.querySelectorAll('.experience-caption-ink'),
-          { yPercent: 118, rotationX: -88, opacity: 0 },
+          { yPercent: 118, rotationX: 0, opacity: 0 },
           {
             yPercent: 0,
             rotationX: 0,
@@ -95,16 +95,16 @@ export function useExperienceMotion(
                 trigger: stage,
                 start: 'top bottom',
                 end: 'bottom top',
-                scrub: 0.75,
+                scrub: 0.3,
               },
             })
             .fromTo(
               select(`.venue-experience-word--${side} .experience-word-ink`),
-              { xPercent: i ? 24 : -24 },
+              { xPercent: i ? 35 : -35 },
               { xPercent: 0, duration: 1 },
             )
             .to(select(`.venue-experience-word--${side} .experience-word-ink`), {
-              xPercent: i ? -18 : 18,
+              xPercent: i ? -12 : 12,
               duration: 1,
             });
         });

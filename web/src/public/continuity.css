@@ -29,6 +29,10 @@
 .venue-intro {
   will-change: opacity;
 }
+/* Paint the reserved scrollbar gutter without moving the centered loading content. */
+html:has(.venue-intro), html:has(.site-boot) {
+  background-color: #141815;
+}
 .venue-intro-thread {
   position: absolute;
   inset: 5% 0;

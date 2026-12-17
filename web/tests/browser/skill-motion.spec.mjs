@@ -159,7 +159,7 @@ for (const width of [390, 1440])
     await page.screenshot({ path: `../qa/skill-invitation-${width}.png` });
   });
 
-test('moodboard photographs fan into place while their pointer targets and captions stay steady', async ({
+test('moodboard photographs rise into equal columns while pointer targets and captions stay steady', async ({
   page,
 }) => {
   const errors = pageErrors(page);
@@ -167,11 +167,17 @@ test('moodboard photographs fan into place while their pointer targets and capti
   await scrollFraction(page, '.venue-photo-journal', 0.85);
   const card = page.locator('.venue-journal-grid>button').first();
   const frame = card.locator('.venue-journal-frame');
-  const x = await frame.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m41);
+  const y = await frame.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m42);
   await scrollFraction(page, '.venue-photo-journal', 0.18);
   expect(
-    Math.abs(await frame.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m41)),
-  ).toBeLessThan(Math.abs(x));
+    Math.abs(await frame.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m42)),
+  ).toBeLessThan(Math.abs(y));
+  const boxes = await page.locator('.venue-journal-grid>button').evaluateAll(es => es.map(e => {
+    const r=e.getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width};
+  }));
+  expect(boxes).toHaveLength(4);
+  expect(boxes[3].right).toBeLessThanOrEqual(1440);
+  expect(Math.max(...boxes.map(b=>b.width))-Math.min(...boxes.map(b=>b.width))).toBeLessThan(2);
   const before = await card.boundingBox();
   const caption = await card.locator('.venue-journal-label').boundingBox();
   for (let i = 0; i < 4; i++) {

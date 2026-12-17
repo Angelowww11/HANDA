@@ -31,20 +31,29 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
       const numbers = cards.map((card) => card.querySelector<HTMLElement>('.process-number-ink')!);
       let length = 1;
       let thresholds: number[] = [];
+      let pathStops: number[] = [];
       let progress = 0;
       const draw = () => {
-        path.style.strokeDashoffset = String(length * (1 - progress));
+        // Give each chapter equal scroll time, irrespective of the bridge's length.
+        // The interpolation stays tied to scroll, so reversal has no timed catch-up.
+        const stops = [0, ...pathStops, 1];
+        const times = [0, ...thresholds, 1];
+        let segment = 0;
+        while (segment < times.length - 2 && progress > times[segment + 1]) segment++;
+        const local = gsap.utils.clamp(
+          0,
+          1,
+          (progress - times[segment]) / Math.max(0.001, times[segment + 1] - times[segment]),
+        );
+        const eased = local * local * (3 - 2 * local);
+        const ink = stops[segment] + (stops[segment + 1] - stops[segment]) * eased;
+        path.style.strokeDashoffset = String(length * (1 - ink));
         path.style.opacity = progress > 0 ? '1' : '0';
         host.dataset.processProgress = progress.toFixed(3);
         thresholds.forEach((threshold, index) => {
-          const reveal = reduced
-            ? 1
-            : gsap.utils.clamp(
-                0,
-                1,
-                (progress - threshold) / Math.max(0.001, Math.min(0.14, 1 - threshold)),
-              );
-          gsap.set(bodies[index], { opacity: reveal, y: 10 * (1 - reveal) });
+          const reveal = reduced ? 1 : gsap.utils.clamp(0, 1, (progress - threshold) / 0.12);
+          const settled = 1 - Math.pow(1 - reveal, 3);
+          gsap.set(bodies[index], { opacity: settled, y: 22 * (1 - settled) });
           gsap.set(numbers[index], { opacity: reveal, y: 0, yPercent: 105 * (1 - reveal) });
           cards[index].dataset.reached = String(reveal === 1);
         });
@@ -80,15 +89,16 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         path.style.strokeDasharray = `${length} ${length}`;
         // Each number lies on a straight entry or exit segment. Measure its exact
         // distance from that segment, without expensive per-refresh path sampling.
-        thresholds = centres.map((point, index) => {
+        pathStops = centres.map((point, index) => {
           const position = mobile
             ? point.y / length
             : index < 3
               ? (point.x - centres[0].x + 40) / length
               : 1 - (box.width - 2 - point.x) / length;
           cards[index].dataset.pathPosition = position.toFixed(4);
-          return Math.max(0, position - 0.012);
+          return gsap.utils.clamp(0, 1, position);
         });
+        thresholds = centres.map((_, index) => (index + 0.12) / centres.length);
         if (reduced) progress = 1;
         draw();
       };

@@ -23,6 +23,7 @@ export function IntroSequence({
     let preludeReady = false;
     let finishing = false;
     let skipped = false;
+    let photoFrame = 0;
     let hold: ReturnType<typeof setTimeout>;
     let skipRelease: ReturnType<typeof setTimeout>;
     const photo = host.querySelector<HTMLElement>('.venue-intro-photo')!;
@@ -45,6 +46,13 @@ export function IntroSequence({
       photo.style.height = `${height}px`;
       image.style.objectPosition = getComputedStyle(heroImage).objectPosition;
       image.style.filter = getComputedStyle(heroImage).filter;
+    };
+    const matchHeroFrame = () => {
+      if (!alive) return;
+      const heroFrame = document.querySelector<HTMLElement>('.venue-hero-image');
+      const image = photo.querySelector('img');
+      if (heroFrame && image) image.style.transform = getComputedStyle(heroFrame).transform;
+      photoFrame = requestAnimationFrame(matchHeroFrame);
     };
     alignPhotograph();
     window.addEventListener('resize', alignPhotograph);
@@ -102,6 +110,8 @@ export function IntroSequence({
       if (!alive) return;
       host.dataset.phase = 'handover';
       onReveal();
+      // Both photographs use the hero's live camera during the door handover.
+      matchHeroFrame();
       const duration = skipped ? 200 : 1350;
       host.querySelectorAll('.venue-intro-door').forEach((door, index) => {
         animate(
@@ -215,6 +225,7 @@ export function IntroSequence({
       clearTimeout(hold);
       clearTimeout(skipRelease);
       clearTimeout(assetDeadline);
+      cancelAnimationFrame(photoFrame);
       window.removeEventListener('resize', alignPhotograph);
       animations.forEach((animation) => animation.cancel());
     };
