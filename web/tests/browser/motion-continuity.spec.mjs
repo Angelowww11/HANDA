@@ -158,7 +158,7 @@ test('the loader retains one visible thread and releases the completed page', as
   await expect(page.locator('#site-stage')).not.toHaveAttribute('inert', '');
 });
 
-test('experience words follow the scene and gallery captions stay still on hover', async ({
+test('experience words remain level and gallery photographs pause on hover', async ({
   page,
 }) => {
   await page.goto('./#experience');
@@ -168,14 +168,15 @@ test('experience words follow the scene and gallery captions stay still on hover
   await page.mouse.wheel(0, 220);
   await expect
     .poll(() => ink.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41))
-    .not.toBe(before);
+    .toBe(before);
 
   await page.goto('./#gallery');
   const card = page.locator('.constellation-card').first();
-  await card.scrollIntoViewIfNeeded();
-  const caption = await card.locator('.constellation-label').boundingBox();
+  await page.locator('.constellation-stage').scrollIntoViewIfNeeded();
+  await page.locator('.constellation-stage').hover({position:{x:1,y:1}});
+  const caption = await card.locator('.constellation-picture').boundingBox();
   await card.hover();
-  const after = await card.locator('.constellation-label').boundingBox();
+  const after = await card.locator('.constellation-picture').boundingBox();
   expect(after.y).toBeCloseTo(caption.y, 0);
   await card.click();
   await expect(page.getByRole('dialog')).toBeVisible();

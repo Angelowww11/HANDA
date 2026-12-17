@@ -11,6 +11,7 @@ import { restoredPosition } from '../services/routeHistory';
 import { prepareCarry } from '../transitions/carryFrame';
 import { MoodboardGallery } from './MoodboardGallery';
 import './menu-loader-refinement.css';
+import './handover-refinement.css';
 
 const occasions = [
   {

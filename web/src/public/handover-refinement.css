@@ -1,0 +1,24 @@
+/* The doors reveal the live homepage, rather than an opaque duplicate of it. */
+.venue-intro:has(.venue-intro-underlay) {
+  background: transparent;
+}
+.venue-intro-underlay,
+.venue-intro-photo-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.venue-intro-underlay {
+  background: #141815;
+}
+.venue-intro-photo-veil {
+  background: #151b1566;
+}
+.venue-statement[data-invitation-state='waiting'] .invitation-line > span {
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .venue-statement .invitation-line > span {
+    will-change: auto;
+  }
+}

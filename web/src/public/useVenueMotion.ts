@@ -102,41 +102,35 @@ export function useVenueMotion(
       const splitHeadings: SplitText[] = [];
       const pointerCleanup: (() => void)[] = [];
 
-      // Use one zoom clock for the two aligned photographs during the loader crossfade.
-      const heroPhotographs: Element[] = [
-        ...host.querySelectorAll('.venue-hero-image'),
-        ...document.querySelectorAll('.venue-intro-photo img'),
-      ];
+      // The live hero owns its camera. The loader only samples that camera.
+      const heroPhotographs = host.querySelectorAll('.venue-hero-image');
       const entrance = gsap.timeline({ defaults: { ease: 'expo.out' } });
       entrance
         .fromTo(
           '.venue-hero .venue-line > span',
           {
-            yPercent: 0,
-            color: 'transparent',
-            webkitTextStrokeColor: '#f3eee3',
-            webkitTextStrokeWidth: '0.8px',
+            yPercent: 108,
             opacity: 0,
-            y: 14,
           },
           {
             opacity: 1,
-            y: 0,
-            duration: 1.35,
-            stagger: { amount: 0.11, ease: 'power2.out' },
+            yPercent: 0,
+            duration: 1.25,
+            stagger: { amount: 0.16, ease: 'power2.out' },
           },
-          0.05,
+          0.28,
         )
-        .to(
-          '.venue-hero .venue-line > span',
-          { color: '#f3eee3', webkitTextStrokeWidth: '0px', duration: 1.3, stagger: 0.11 },
-          0.48,
+        .fromTo(
+          '.venue-hero .hero-plan',
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0, duration: 0.85 },
+          0.65,
         )
         .fromTo(
           '.venue-hero .venue-kicker, .venue-hero-foot',
-          { opacity: 0 },
-          { opacity: 1, duration: 0.9, stagger: 0.15 },
-          0.35,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.9, stagger: 0.15 },
+          0.4,
         )
         .fromTo(
           heroPhotographs,
@@ -390,41 +384,43 @@ export function useVenueMotion(
       const statement = host.querySelector<HTMLElement>('.venue-statement');
       if (statement) {
         const lines = [...statement.querySelectorAll<HTMLElement>('.invitation-line > span')];
+        statement.dataset.invitationState = 'waiting';
         const invitation = gsap.timeline({
+          onStart: () => { statement.dataset.invitationState = 'entering'; },
+          onComplete: () => { statement.dataset.invitationState = 'ready'; },
+          onReverseComplete: () => { statement.dataset.invitationState = 'waiting'; },
           scrollTrigger: {
-            trigger: statement,
-            start: 'top 88%',
-            end: 'top 5%',
-            scrub: 0.28,
+            trigger: statement.querySelector('.invitation-lines'),
+            start: 'top 85%',
+            end: 'bottom top',
+            toggleActions: 'restart reverse restart reverse',
           },
         });
         invitation.fromTo(
           statement.querySelector('.venue-kicker'),
-          { opacity: 0, y: 18, letterSpacing: '0.28em' },
-          { opacity: 1, y: 0, letterSpacing: '0.18em', duration: 0.7, ease: 'power2.out' },
+          { opacity: 0, y: 18 },
+          { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out' },
           0,
         );
         lines.forEach((line, index) => {
           invitation.fromTo(
             line,
-            { yPercent: 115, x: index === 2 ? 32 : index ? 16 : -16, rotation: index === 2 ? -2 : 0, opacity: 0 },
+            { yPercent: 108, opacity: 0 },
             {
               yPercent: 0,
-              x: 0,
-              rotation: 0,
               opacity: 1,
-              duration: index === 2 ? 1.15 : 0.95,
+              duration: index === 2 ? 1.25 : 1,
               ease: 'power3.out',
             },
-            0.12 + index * 0.22,
+            0.18 + index * 0.3,
           );
         });
         // Text and camera use separate surfaces so their movements never fight.
         gsap.fromTo(
           statement.querySelector('.venue-statement-photo'),
-          { yPercent: -6, scale: 1.1 },
+          { yPercent: -5, scale: 1.12 },
           {
-            yPercent: 6,
+            yPercent: 5,
             scale: 1,
             ease: 'none',
             scrollTrigger: { trigger: statement, start: 'top bottom', end: 'bottom top', scrub: 0.4 },

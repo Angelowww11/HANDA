@@ -40,12 +40,19 @@ export function IntroSequence({
       const hero = document.querySelector<HTMLElement>('.venue-hero');
       const heroImage = hero?.querySelector<HTMLImageElement>('.venue-hero-image img');
       const image = photo.querySelector('img');
+      const introVeil = photo.querySelector<HTMLElement>('.venue-intro-photo-veil');
+      const heroVeil = hero?.querySelector<HTMLElement>('.venue-hero-veil');
       if (!hero || !heroImage || !image) return;
       const { width, height } = hero.getBoundingClientRect();
       photo.style.width = `${width}px`;
       photo.style.height = `${height}px`;
       image.style.objectPosition = getComputedStyle(heroImage).objectPosition;
       image.style.filter = getComputedStyle(heroImage).filter;
+      if (introVeil && heroVeil) {
+        const veil = getComputedStyle(heroVeil);
+        introVeil.style.backgroundColor = veil.backgroundColor;
+        introVeil.style.opacity = veil.opacity;
+      }
     };
     const matchHeroFrame = () => {
       if (!alive) return;
@@ -146,8 +153,14 @@ export function IntroSequence({
       });
       const currentExposure = getComputedStyle(photo).opacity;
       exposure.cancel();
-      animate(photo, [{ opacity: currentExposure }, { opacity: 1 }], {
-        duration: duration * 0.85,
+      // The live hero appears through the gap while the matching photograph
+      // and its dark backing dissolve. Its title remains visible during entry.
+      animate(photo, [{ opacity: currentExposure }, { opacity: 0 }], {
+        duration: duration * 0.8,
+        easing: 'ease-in-out',
+      });
+      animate(host.querySelector('.venue-intro-underlay')!, [{ opacity: 1 }, { opacity: 0 }], {
+        duration: duration * 0.7,
         easing: motionEase.out,
       });
       [
@@ -259,6 +272,7 @@ export function IntroSequence({
       aria-modal="true"
       aria-label="Welcome to Alberto’s"
     >
+      <div className="venue-intro-underlay" aria-hidden="true" />
       <div className="venue-intro-photo">
         <img
           src="./images/wedding-1440.webp"
@@ -267,6 +281,7 @@ export function IntroSequence({
           alt=""
           fetchPriority="high"
         />
+        <div className="venue-intro-photo-veil" aria-hidden="true" />
       </div>
       <div className="venue-intro-door venue-intro-door--left" aria-hidden="true" />
       <div className="venue-intro-door venue-intro-door--right" aria-hidden="true" />
