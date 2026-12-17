@@ -6,9 +6,30 @@ test('page waves move independently of the fixed workspace and clean up after na
   const wave = page.locator('body > .handa-page-wave');
   await expect(wave).toHaveCount(1);
   await expect(wave).toHaveAttribute('data-variant', 'gallery');
+  await wave.evaluate(el => el.getAnimations({subtree:true}).forEach(a => { a.pause(); a.currentTime=140; }));
+  await page.screenshot({ path: '../design/expressive-motion/planner-wave-mid.png' });
+  await wave.evaluate(el => el.getAnimations({subtree:true}).forEach(a => a.play()));
   expect(await wave.locator('svg').first().evaluate(el => getComputedStyle(el).transform)).not.toBe('none');
   await expect(page.locator('#main-content')).toHaveCSS('transform', 'none');
   await expect(page.getByRole('heading', { name: 'Your celebrations, together.' })).toBeVisible();
+  await expect(wave).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
+});
+
+test('brief steps use a local wave without illustrated hall objects', async ({ page }) => {
+  await page.goto('./#create');
+  await expect(page.locator('.hall-preview')).toHaveCount(0);
+  await page.getByLabel('Event name', { exact: true }).fill('An evening together');
+  await page.getByLabel('Event date', { exact: true }).fill('2027-07-18');
+  await page.getByLabel('Estimated guests', { exact: true }).fill('48');
+  await page.getByRole('button', { name: 'Continue to style', exact: true }).click();
+  const wave = page.locator('.handa-page-wave');
+  await expect(wave).toHaveCount(1);
+  const box = await wave.boundingBox();
+  expect(box.width).toBeLessThan(1440);
+  expect(box.width).toBeGreaterThan(100);
+  await page.waitForTimeout(70);
+  await page.screenshot({ path: '../design/expressive-motion/brief-wave-mid.png' });
   await expect(wave).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
 });
