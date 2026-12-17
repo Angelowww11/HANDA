@@ -80,3 +80,12 @@ The production build passes. The broad browser run reports 162 passes, six skips
 
 The build remains unchanged during the final checks. Palette persistence, room arrival, shared photographs, rapid navigation, and reduced motion pass. Visual captures report no console errors or horizontal overflow.
 
+
+## Persistent Menu correction
+
+The user reports that Menu disappears during downward scrolling. The header previously translated entirely above the viewport.
+
+In web/src/public/setting-table.css, keep the header in place. Retract only the branding and link group. Keep the Menu control interactive.
+
+Six navigation checks pass, including downward scrolling and menu clicks at 1440px and 390px. The production build passes. The 70 unit checks, four Sites checks, and native server module checks also pass.
+

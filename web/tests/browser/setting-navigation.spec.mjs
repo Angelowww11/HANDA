@@ -36,3 +36,22 @@ test('an unknown hash displays the empty-chair page and keeps the way home',asyn
   await page.getByRole('link',{name:'Back to home',exact:true}).click();
   await expect(page.getByRole('heading',{level:1})).toContainText('A PLACE TO');
 });
+
+for (const width of [1440, 390]) test(`the menu remains visible and clickable after scrolling down at ${width}px`, async ({page}) => {
+  await page.setViewportSize({width, height:844});
+  await page.goto('./#home');
+  if (await page.locator('.venue-intro').count()) await page.getByRole('button',{name:'Skip introduction'}).click();
+  await expect(page.locator('.venue-intro')).toHaveCount(0);
+  await page.mouse.move(width / 2, 500);
+  await page.mouse.wheel(0, 1300);
+  await expect(page.locator('.venue-header')).toHaveAttribute('data-hidden','');
+  const menu = page.getByRole('button', {name: width > 1000 ? 'Show website navigation' : 'Open website menu', exact:true});
+  await expect(menu).toBeInViewport();
+  const box=await menu.boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y+box.height).toBeLessThan(110);
+  await menu.click();
+  await expect(page.locator('.venue-mobile-nav')).toHaveClass(/is-open/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.venue-mobile-nav')).not.toHaveClass(/is-open/);
+});

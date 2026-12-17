@@ -64,7 +64,20 @@ body[data-site-mode='signin'] {
   text-wrap: balance;
 }
 .venue-site .venue-header[data-hidden]:not(:focus-within):not(.menu-open) {
-  transform: translateY(-110%);
+  transform: none;
+  pointer-events: none;
+}
+.venue-site .venue-header[data-hidden] :is(.venue-nav-reveal, .venue-menu-toggle) {
+  pointer-events: auto;
+}
+.venue-site .venue-header[data-hidden]:not(:focus-within):not(.menu-open):not(.navigation-open)
+  :is(.venue-brand, .venue-desktop-nav) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.venue-site .venue-header[data-hidden]:not(:focus-within):not(.menu-open):not(.navigation-open)::before {
+  opacity: 0;
 }
 .venue-site .venue-header .venue-brand,
 .venue-site .venue-header[data-solid] .venue-brand {
