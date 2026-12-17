@@ -74,4 +74,19 @@ The broad production run passes 164 browser checks, with six environment-depende
 
 Desktop and mobile captures report no page errors, console errors, or horizontal overflow. The mobile sheet has a zero-pixel bottom gap. Reduced motion shows all six process numbers without pinning. The hover probe reports zero pointer-target displacement. No frame-rate claim is made.
 
-The release captures are in `design/skill-motion-revision/`. Public deployment verification follows publication.
+The release captures are in `design/skill-motion-revision/`. The public capture report is `live-checks.json` in that folder.
+
+## Public release
+
+The published source commit is `cdb7736`. Both `main` and `visual/public-motion-restoration` contain the three implementation stages.
+
+- [Public website](https://handa-albertos.vercel.app/)
+- [Versioned Vercel deployment](https://handa-7yc4donxo-angelowww11s-projects.vercel.app/)
+- [Vercel deployment details](https://vercel.com/angelowww11s-projects/handa/BAGBvoe2piVijsc7oKh5PacoGC2E)
+- [GitHub verification run](https://github.com/Angelowww11/HANDA/actions/runs/50015042292)
+
+All 24 public regression checks pass on the published address. These checks cover doors, reversible photographs, hidden numbers, statement size, card movement, sheets, rapid navigation, and photograph transfer.
+
+The public desktop and phone capture sweep reports no console errors, page errors, or horizontal overflow. The sheet bottom gap is zero. Reduced motion shows every process number without pinning.
+
+The deployed `/api/handa` endpoint returns HTTP 401 for an unsigned `brief.list` request. Authentication and Firebase files remain unchanged from the rollback base.

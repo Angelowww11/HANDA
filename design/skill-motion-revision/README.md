@@ -8,4 +8,6 @@ The statement uses large rising lines. The moodboard spreads its photographs whi
 
 `checks.json` records the capture checks. It reports no console errors or horizontal overflow. The phone sheet remains on the viewport edge. Reduced motion removes process pinning and shows all six numbers.
 
+`live-checks.json` records the same checks against the published Vercel website. All 24 public browser regressions pass on that deployment.
+
 Read `docs/motion-skills-revision.md` for the installation record, file summary, review corrections, and verification results.

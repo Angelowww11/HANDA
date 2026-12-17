@@ -1,0 +1,50 @@
+{
+  "base": "https://handa-albertos.vercel.app/",
+  "checks": [
+    {
+      "name": "doors-opening-1440",
+      "overflow": false
+    },
+    {
+      "name": "home-1440",
+      "overflow": false
+    },
+    {
+      "name": "experience-changing-1440",
+      "overflow": false
+    },
+    {
+      "name": "moodboard-1440",
+      "overflow": false
+    },
+    {
+      "name": "studio-1440",
+      "overflow": false
+    },
+    {
+      "name": "invitation-390",
+      "overflow": false
+    },
+    {
+      "name": "mobile-sheet-anchor",
+      "gap": 0
+    },
+    {
+      "name": "studio-sheet-390",
+      "overflow": false
+    },
+    {
+      "name": "reduced-process",
+      "opacities": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1"
+      ],
+      "pin": false
+    }
+  ],
+  "problems": []
+}
