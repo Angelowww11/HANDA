@@ -1,6 +1,6 @@
 # Expressive motion revision
 
-Status: verification in progress. The public deployment remains unchanged until the release checks finish.
+Status: published and verified on December 17, 2026.
 
 Rollback: `rollback/before-expressive-motion-20261217`, saved before source changes.
 
@@ -95,3 +95,34 @@ Six navigation checks pass, including downward scrolling and menu clicks at 1440
 The live older-browser check found a 2.14px landing difference. The destination photograph still moves during its own entrance.
 `web/src/transitions/carryFrame.ts` now reads the destination frame during the short transfer. Both photographs meet at the same position.
 The existing shared photograph effect remains intact. All six transfer checks pass, including interruption and history navigation.
+
+## Published release
+
+- Website: https://handa-albertos.vercel.app/
+- Deployment: https://handa-kz5ug4hny-angelowww11s-projects.vercel.app/
+- Published source: `01244f6`.
+- Rollback: `rollback/before-expressive-motion-20261217`.
+- Twelve final live checks pass. These cover the Menu control, photograph transfers, fallback landing, interruption, and history navigation.
+- The live API rejects an unauthenticated `brief.list` request with HTTP 401.
+- GitHub's complete check passes for `b0bd4dd` (run 50035775656). The two subsequent correction runs remain in progress at this handoff.
+- The later corrections pass local production checks and live checks. The source build passes.
+
+Vercel emits existing type-definition diagnostics during its separate function transpilation. The deployment reaches production, and the protected API responds correctly.
+No backend configuration changes form part of this revision.
+
+## Objective audit
+
+| Requirement | Evidence |
+| --- | --- |
+| Restore the door opening and remove the loading edge gap | `IntroSequence.tsx`, `continuity.css`, door-opening frame, loader checks |
+| Improve photographic movement and composition | Equal-column moodboard frame, reversible public scene checks, stable hover targets |
+| Animate Celebration / Setting / Story | Scroll-driven entrance, letter rolls, photograph blending; public-scene and experience checks |
+| Repair the process scroll sequence | Six equally timed stages, measured path, reverse-scroll and reduced-motion checks |
+| Add planner transition variants | Page and local panel waves; desktop, phone, cleanup, and interruption checks |
+| Preserve the liked photograph transfer | Six final live transfer checks; three repeated production fallback landing checks |
+| Remove illustrated objects and decorative icons | EventForm render diff; no illustrated hall in the preview; plain wave SVG surfaces |
+| Keep Menu visible during downward scrolling | Final live checks at 1440px and 390px; saved scrolled screenshots |
+| Preserve functionality and Firebase | Source diff excludes backend, Firebase, domain, and route configuration; 70 unit checks pass |
+| Save completed stages and publish | Separate pushed commits, rollback tag, verified production alias |
+
+The visual frames are in `design/expressive-motion/`. The table above identifies the changed files and verification for the next chat.
