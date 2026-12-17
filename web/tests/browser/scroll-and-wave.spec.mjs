@@ -5,7 +5,7 @@ for (const width of [390, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('./#gallery');
-    const card = page.locator('.venue-journal-grid > button').first();
+    const card = page.locator('.constellation-card').first();
     await card.scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
     await card.click();
@@ -14,7 +14,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('dialog')).not.toBeVisible();
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await card.scrollIntoViewIfNeeded();
-    await expect(card.locator('.venue-journal-label')).toBeVisible();
+    await expect(card.locator('.constellation-label')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,
     );

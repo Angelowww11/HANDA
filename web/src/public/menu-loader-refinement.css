@@ -1,0 +1,25 @@
+/* One readable Menu surface, matched to the section beneath its fixed position. */
+.venue-site .venue-header[data-theme='image'] {
+  --header-ink: #f4f1e8;
+  --menu-fill: #232520;
+  --menu-ink: #f4f1e8;
+}
+.venue-site .venue-header[data-theme='paper'],
+.venue-site .venue-header.menu-open {
+  --header-ink: #232520;
+  --menu-fill: #dce2d9;
+  --menu-ink: #232520;
+}
+.venue-site .venue-header :is(.venue-nav-reveal, .venue-menu-toggle) {
+  color: var(--menu-ink, #f4f1e8);
+  background-color: var(--menu-fill, #232520);
+  border-radius: 999px;
+  transition:
+    color 450ms ease,
+    background-color 450ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .venue-site .venue-header :is(.venue-nav-reveal, .venue-menu-toggle) {
+    transition: none;
+  }
+}

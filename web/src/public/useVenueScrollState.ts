@@ -18,13 +18,11 @@ export function useVenueScrollState(
       measuredWidth = innerWidth;
     let sections: Section[] = [],
       images: { start: number; end: number }[] = [];
-    let heroEnd = innerHeight,
-      lastTheme = '',
+    let lastTheme = '',
       lastFill = '';
     let previousY = scrollY;
     let intent = 0;
     let anchor: { element: HTMLElement; progress: number } | undefined;
-    const paper = ['#f3f2ef', '#e6e5de', '#d8ddd2', '#eeece5', '#dce2d7', '#e5ddd3', '#eeece5'];
     const update = () => {
       frame = 0;
       const y = scrollY;
@@ -44,14 +42,14 @@ export function useVenueScrollState(
         previousY = y;
       }
       const image = images.some((area) => y + 38 >= area.start && y + 38 < area.end);
-      const theme = y <= 80 ? 'image' : 'paper';
+      const theme = image ? 'image' : 'paper';
       if (header && theme !== lastTheme) {
         header.dataset.theme = theme;
         lastTheme = theme;
       }
       const index = sections.findIndex((section) => section.start + section.height > y + 85);
       const section = sections[Math.max(0, index)];
-      const fill = '#dce2d9';
+      const fill = image ? '#232520' : '#dce2d9';
       if (header && fill !== lastFill) {
         header.style.setProperty('--header-fill', fill);
         lastFill = fill;
@@ -85,7 +83,6 @@ export function useVenueScrollState(
         }
         return { start: y + rect.top, end: y + rect.bottom };
       });
-      heroEnd = sections[0]?.height ?? innerHeight;
       update();
     };
     const queue = () => {

@@ -32,9 +32,11 @@ export function useExperienceMotion(
       ['one', 'two'].forEach((side, index) => {
         entrance.fromTo(
           select(`.venue-experience-word--${side} .experience-letter-window > span`),
-          { yPercent: 115, opacity: 0 },
+          { yPercent: 115, xPercent: index ? 12 : -12, rotation: index ? 4 : -4, opacity: 0 },
           {
             yPercent: 0,
+            xPercent: 0,
+            rotation: 0,
             opacity: 1,
             duration: 1.05,
             stagger: { amount: 0.26, from: index ? 'start' : 'end', ease: 'power2.out' },
@@ -46,7 +48,7 @@ export function useExperienceMotion(
       entrance
         .fromTo(
           select('.venue-experience-images'),
-          { opacity: 0.35, scale: 1.14 },
+          { opacity: 0.35, scale: 1.12 },
           { opacity: 1, scale: 1, duration: 0.85, ease: 'power2.out' },
           0,
         )
@@ -69,6 +71,12 @@ export function useExperienceMotion(
           },
           0.3,
         );
+      entrance.fromTo(
+        select('.experience-scene-note'),
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.55 },
+        0.62,
+      );
       select('.experience-row-ink').forEach((row: HTMLElement, rowIndex: number) => {
         entrance.fromTo(
           row.querySelectorAll('.experience-caption-ink'),
@@ -121,6 +129,37 @@ export function useExperienceMotion(
     const rows = [...host.querySelectorAll('.venue-experience-list > a')];
     const animations: { node: HTMLElement; animation: Animation }[] = [];
     let alive = true;
+    if (changed && !reduced) {
+      const note = host.querySelector<HTMLElement>('.experience-note-copy');
+      if (note) {
+        const animation = note.animate(
+          [
+            { transform: 'translateY(110%)', opacity: 0 },
+            { transform: 'translateY(0)', opacity: 1 },
+          ],
+          { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' },
+        );
+        animations.push({ node: note, animation });
+      }
+      host.querySelectorAll<HTMLElement>('.experience-word-pose').forEach((node, index) => {
+        const animation = node.animate(
+          [
+            { transform: getComputedStyle(node).transform },
+            { transform: `translateX(${index ? 14 : -14}px)`, offset: 0.45 },
+            { transform: 'translateX(0)' },
+          ],
+          { duration: 1100, easing: 'cubic-bezier(.22,.7,.2,1)', fill: 'both' },
+        );
+        animations.push({ node, animation });
+      });
+    } else {
+      host
+        .querySelectorAll<HTMLElement>('.experience-word-pose, .experience-note-copy')
+        .forEach((node) => {
+          node.style.transform = 'none';
+          node.style.opacity = '1';
+        });
+    }
     rows.forEach((row, rowIndex) => {
       const letters = [...row.querySelectorAll<HTMLElement>('.experience-caption-char')];
       letters.forEach((node, index) => {
@@ -141,15 +180,15 @@ export function useExperienceMotion(
                 {
                   transform: 'translateY(-100%)',
                   opacity: 0,
-                  offset: 0.32,
+                  offset: 0.28,
                 },
-                { transform: 'translateY(100%)', opacity: 0, offset: 0.33 },
+                { transform: 'translateY(100%)', opacity: 0, offset: 0.29 },
                 { transform: 'none', opacity: 1 },
               ]
             : [from, { transform: 'none', opacity: 1 }],
           {
-            duration: selected ? 820 : 220,
-            delay: selected ? Math.sqrt(index) * 24 : 0,
+            duration: selected ? 680 : 220,
+            delay: selected ? Math.sqrt(index) * 20 : 0,
             easing: 'cubic-bezier(.22,.7,.2,1)',
             fill: 'both',
           },

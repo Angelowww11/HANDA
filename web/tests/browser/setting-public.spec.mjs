@@ -24,29 +24,22 @@ for (const width of [1440, 768, 390]) {
     await page.screenshot({
       path: `${process.env.HANDA_CAPTURE_STAGE ? '../design/dec17' : '../qa'}/stage4-occasions-${width}.png`,
     });
-    await page.locator('.venue-journal-viewport').scrollIntoViewIfNeeded();
-    if (width < 1024) {
-    await page.getByRole('button', { name: 'Next gallery photograph' }).click();
-    await expect(page.locator('.gallery-strip-controls>span').first()).toHaveText('02 / 04');
-    await page.getByRole('button', { name: 'Next gallery photograph' }).click();
-    await page.getByRole('button', { name: 'Next gallery photograph' }).click();
-    await expect(page.locator('.gallery-strip-controls>span').first()).toHaveText('04 / 04');
-    await expect(page.getByRole('button', { name: 'Next gallery photograph' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Previous gallery photograph' }).click();
-    await expect(page.locator('.gallery-strip-controls>span').first()).toHaveText('03 / 04');
-    await page.locator('.venue-journal-viewport').press('Home');
-    await expect(page.locator('.gallery-strip-controls>span').first()).toHaveText('01 / 04');
-    } else {
-      await expect(page.locator('.gallery-strip-controls')).toBeHidden();
-      const cards = await page.locator('.venue-journal-grid > button').evaluateAll(nodes => nodes.map(node => {
-        const r = node.getBoundingClientRect();
-        return {left:r.left, right:r.right, width:r.width};
-      }));
-      expect(cards).toHaveLength(4);
-      expect(cards[0].left).toBeGreaterThanOrEqual(0);
-      expect(cards[3].right).toBeLessThanOrEqual(width);
-      expect(Math.max(...cards.map(c=>c.width))-Math.min(...cards.map(c=>c.width))).toBeLessThan(1);
+    await page.locator('.photo-constellation').evaluate(el => el.scrollIntoView({block:'start', behavior:'instant'}));
+    await expect(page.locator('.constellation-card')).toHaveCount(8);
+    const cards = await page.locator('.constellation-card').evaluateAll(nodes => nodes.map(node => {
+      const r = node.getBoundingClientRect();
+      return {x:r.x, y:r.y, width:r.width, right:r.right};
+    }));
+    for (const card of cards) {
+      expect(card.x).toBeGreaterThanOrEqual(0);
+      expect(card.right).toBeLessThanOrEqual(width);
+      expect(card.width).toBeGreaterThan(40);
     }
+    const weddings = page.getByRole('button', {name:'View weddings inspiration',exact:true});
+    await weddings.hover();
+    const hovered = await weddings.boundingBox();
+    expect(Math.abs(hovered.x - cards[0].x)).toBeLessThan(1);
+    expect(Math.abs(hovered.width - cards[0].width)).toBeLessThan(1);
     await page.getByRole('button', { name: 'View weddings inspiration' }).click();
     await expect(page.locator('.venue-lightbox')).toBeVisible();
     await page.keyboard.press('ArrowRight');

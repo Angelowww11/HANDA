@@ -67,34 +67,38 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         });
         const mobile = matchMedia('(max-width:767px)').matches;
         if (mobile) {
-          path.setAttribute('d', `M12 0 V${box.height}`);
-        } else {
-          const [a, , c, d] = centres;
-          const firstRowBottom = Math.max(
-            ...cards.slice(0, 3).map((card) => card.getBoundingClientRect().bottom - box.top),
-          );
-          const secondRowTop = Math.min(
-            ...cards.slice(3).map((card) => card.getBoundingClientRect().top - box.top),
-          );
-          const bridge = (firstRowBottom + secondRowTop) / 2;
-          const right = box.width - 2;
-          const left = 2;
-          const radius = Math.min(48, (secondRowTop - firstRowBottom) / 2, (right - c.x) / 2);
+          // A narrow, nearly straight thread sits beside the chapters.
           path.setAttribute(
             'd',
-            `M${a.x - 40} ${a.y} H${right - radius} Q${right} ${a.y} ${right} ${a.y + radius} V${bridge - radius} Q${right} ${bridge} ${right - radius} ${bridge} H${left + radius} Q${left} ${bridge} ${left} ${bridge + radius} V${d.y - radius} Q${left} ${d.y} ${left + radius} ${d.y} H${right}`,
+            `M12 0 C5 ${box.height * 0.26} 19 ${box.height * 0.7} 12 ${box.height}`,
           );
+        } else {
+          // Two open strokes continue the numbered reading order. The row break
+          // needs no frame-shaped return around the copy.
+          const first = centres[0].y;
+          const second = centres[3].y;
+          const width = box.width;
+          const curve = (y: number, sway: number) =>
+            `M0 ${y + 12} C${width * 0.28} ${y - sway} ${width * 0.66} ${y + sway} ${width} ${y - 4}`;
+          path.setAttribute('d', `${curve(first, 18)} ${curve(second, -14)}`);
         }
         length = path.getTotalLength();
         path.style.strokeDasharray = `${length} ${length}`;
-        // Each number lies on a straight entry or exit segment. Measure its exact
-        // distance from that segment, without expensive per-refresh path sampling.
+        // Sampling only during layout measurement keeps the reveal aligned with
+        // the actual curves. Scroll updates only write the cached dash position.
+        const samples = Array.from({ length: 361 }, (_, index) => {
+          const at = (index / 360) * length;
+          const point = path.getPointAtLength(at);
+          return { at, x: point.x, y: point.y };
+        });
         pathStops = centres.map((point, index) => {
-          const position = mobile
-            ? point.y / length
-            : index < 3
-              ? (point.x - centres[0].x + 40) / length
-              : 1 - (box.width - 2 - point.x) / length;
+          const nearest = samples.reduce((best, sample) =>
+            Math.hypot(sample.x - (mobile ? 12 : point.x), sample.y - point.y) <
+            Math.hypot(best.x - (mobile ? 12 : point.x), best.y - point.y)
+              ? sample
+              : best,
+          );
+          const position = nearest.at / length;
           cards[index].dataset.pathPosition = position.toFixed(4);
           return gsap.utils.clamp(0, 1, position);
         });

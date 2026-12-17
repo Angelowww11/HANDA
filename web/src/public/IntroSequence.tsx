@@ -106,17 +106,37 @@ export function IntroSequence({
       [{ transform: getComputedStyle(rail.current).transform }, { transform: 'scaleX(.88)' }],
       { duration: 2300, easing: 'cubic-bezier(.22,.44,.28,1)' },
     );
+    // Part the doors as the rail fills, then hold a narrow view of the photograph.
+    // The full opening still waits for both the prelude and decoded assets.
+    const doors = [...host.querySelectorAll<HTMLElement>('.venue-intro-door')];
+    host.dataset.doorState = 'parting';
+    const doorPeeks = doors.map((door, index) =>
+      animate(
+        door,
+        [{ transform: 'translateX(0)' }, { transform: `translateX(${index ? 3.8 : -3.8}%)` }],
+        { duration: 2300, easing: 'cubic-bezier(.3,.05,.25,1)' },
+      ),
+    );
+    void Promise.all(doorPeeks.map((animation) => animation.finished)).then(
+      () => {
+        if (alive && host.dataset.phase !== 'handover') host.dataset.doorState = 'held';
+      },
+      () => {},
+    );
     const reveal = () => {
       if (!alive) return;
       host.dataset.phase = 'handover';
+      host.dataset.doorState = 'opening';
       onReveal();
       // Both photographs use the hero's live camera during the door handover.
       matchHeroFrame();
       const duration = skipped ? 200 : 1350;
-      host.querySelectorAll('.venue-intro-door').forEach((door, index) => {
+      doors.forEach((door, index) => {
+        const from = getComputedStyle(door).transform;
+        doorPeeks[index].cancel();
         animate(
           door,
-          [{ transform: 'translateX(0)' }, { transform: `translateX(${index ? 102 : -102}%)` }],
+          [{ transform: from }, { transform: `translateX(${index ? 102 : -102}%)` }],
           { duration: duration * 0.92, easing: motionEase.move },
         );
       });

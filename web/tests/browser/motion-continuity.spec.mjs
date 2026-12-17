@@ -171,11 +171,11 @@ test('experience words follow the scene and gallery captions stay still on hover
     .not.toBe(before);
 
   await page.goto('./#gallery');
-  const card = page.locator('.venue-journal-grid > button').first();
+  const card = page.locator('.constellation-card').first();
   await card.scrollIntoViewIfNeeded();
-  const caption = await card.locator('.venue-journal-label').boundingBox();
+  const caption = await card.locator('.constellation-label').boundingBox();
   await card.hover();
-  const after = await card.locator('.venue-journal-label').boundingBox();
+  const after = await card.locator('.constellation-label').boundingBox();
   expect(after.y).toBeCloseTo(caption.y, 0);
   await card.click();
   await expect(page.getByRole('dialog')).toBeVisible();

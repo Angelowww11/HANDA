@@ -159,27 +159,49 @@ for (const width of [390, 1440])
     await page.screenshot({ path: `../qa/skill-invitation-${width}.png` });
   });
 
-test('moodboard photographs rise into equal columns while pointer targets and captions stay steady', async ({
+test('moodboard photographs unfold into a constellation while hover targets stay steady', async ({
   page,
 }) => {
   const errors = pageErrors(page);
   await page.goto('./#gallery');
   await scrollFraction(page, '.venue-photo-journal', 0.85);
-  const card = page.locator('.venue-journal-grid>button').first();
-  const frame = card.locator('.venue-journal-frame');
-  const y = await frame.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m42);
-  await scrollFraction(page, '.venue-photo-journal', 0.18);
-  expect(
-    Math.abs(await frame.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m42)),
-  ).toBeLessThan(Math.abs(y));
-  const boxes = await page.locator('.venue-journal-grid>button').evaluateAll(es => es.map(e => {
-    const r=e.getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width};
+  const card = page.locator('.constellation-card').first();
+  const picture = card.locator('.constellation-picture');
+  const beforeReveal = await picture.evaluate((e) => ({
+    transform: getComputedStyle(e).transform,
+    opacity: Number(getComputedStyle(e).opacity),
   }));
-  expect(boxes).toHaveLength(4);
-  expect(boxes[3].right).toBeLessThanOrEqual(1440);
-  expect(Math.max(...boxes.map(b=>b.width))-Math.min(...boxes.map(b=>b.width))).toBeLessThan(2);
+  await scrollFraction(page, '.venue-photo-journal', 0.18);
+  await expect
+    .poll(() => picture.evaluate((e) => Number(getComputedStyle(e).opacity)))
+    .toBeGreaterThan(beforeReveal.opacity);
+  expect(await picture.evaluate((e) => getComputedStyle(e).transform)).not.toBe(
+    beforeReveal.transform,
+  );
+  const revealed = await picture.evaluate((e) => ({
+    transform: getComputedStyle(e).transform,
+    opacity: Number(getComputedStyle(e).opacity),
+  }));
+  await scrollFraction(page, '.venue-photo-journal', 0.85);
+  await expect
+    .poll(() => picture.evaluate((e) => Number(getComputedStyle(e).opacity)))
+    .toBeLessThan(revealed.opacity);
+  expect(await picture.evaluate((e) => getComputedStyle(e).transform)).not.toBe(revealed.transform);
+  await scrollFraction(page, '.venue-photo-journal', 0.18);
+
+  const boxes = await page.locator('.constellation-card').evaluateAll((es) =>
+    es.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { left: r.left, right: r.right, width: r.width };
+    }),
+  );
+  expect(boxes).toHaveLength(8);
+  expect(boxes.every((box) => box.left >= 0 && box.right <= 1440)).toBe(true);
+  expect(
+    Math.max(...boxes.map((box) => box.width)) - Math.min(...boxes.map((box) => box.width)),
+  ).toBeGreaterThan(20);
   const before = await card.boundingBox();
-  const caption = await card.locator('.venue-journal-label').boundingBox();
+  const caption = await card.locator('.constellation-label').boundingBox();
   for (let i = 0; i < 4; i++) {
     await page.mouse.move(before.x + before.width * 0.5, before.y + 10);
     await page.mouse.move(before.x + before.width * 0.5, before.y - 5);
@@ -188,10 +210,11 @@ test('moodboard photographs rise into equal columns while pointer targets and ca
   const after = await card.boundingBox();
   expect(Math.abs(after.y - before.y)).toBeLessThan(1);
   expect(
-    Math.abs((await card.locator('.venue-journal-label').boundingBox()).y - caption.y),
+    Math.abs((await card.locator('.constellation-label').boundingBox()).y - caption.y),
   ).toBeLessThan(1);
   await card.click();
   await expect(page.locator('.venue-lightbox')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.locator('.venue-lightbox')).not.toBeVisible();
   expect(errors).toEqual([]);
 });

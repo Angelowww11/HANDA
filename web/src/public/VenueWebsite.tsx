@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Minus,
-  Plus,
-  X,
-} from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, Minus, Plus } from 'lucide-react';
 import { EventPhoto } from '../components/EventPhoto';
 import { BusinessHistoryCounter, FooterWordmark } from './VenueEditorial';
 import { useVenueMotion } from './useVenueMotion';
@@ -17,9 +8,9 @@ import { useMotionPreference } from '../services/motionPreference';
 import { ExperienceScene } from './ExperienceScene';
 import { ProcessSteps } from '../sections/ProcessSteps';
 import { restoredPosition } from '../services/routeHistory';
-import { useGalleryStrip } from '../sections/useGalleryStrip';
-import { slideChange } from '../services/motion';
 import { prepareCarry } from '../transitions/carryFrame';
+import { MoodboardGallery } from './MoodboardGallery';
+import './menu-loader-refinement.css';
 
 const occasions = [
   {
@@ -126,21 +117,6 @@ export function VenueWebsite({
   };
   useEffect(() => () => clearTimeout(headerTimer.current), []);
   const reduced = useMotionPreference();
-  const [lightbox, setLightbox] = useState<number | null>(null);
-  const [galleryIndex, setGalleryIndex] = useState(0);
-  const moveGallery = useGalleryStrip(root, setGalleryIndex);
-  const openLightbox = (index: number) => {
-    prepareCarry(root.current?.querySelectorAll('.venue-journal-grid > button')[index] ?? null);
-    void slideChange(() => setLightbox(index), {
-      target: '.venue-site',
-      kind: 'page',
-      effect: 'gallery',
-      destinationImage: () =>
-        dialog.current?.querySelector<HTMLImageElement>('.venue-lightbox-image img') ?? null,
-    });
-  };
-  const dialog = useRef<HTMLDialogElement>(null);
-  const touchStart = useRef<number | undefined>(undefined);
   const [enquirySaved, setEnquirySaved] = useState(false);
   const [enquiryDraft] = useState(loadEnquiryDraft);
   const [enquiryError, setEnquiryError] = useState('');
@@ -213,11 +189,6 @@ export function VenueWebsite({
       window.removeEventListener('keydown', onKey);
     };
   }, [menuOpen]);
-  useEffect(() => {
-    const box = dialog.current;
-    if (lightbox !== null && !box?.open) box?.showModal();
-    if (lightbox === null && box?.open) box.close();
-  }, [lightbox]);
   return (
     <div
       ref={root}
@@ -663,76 +634,7 @@ export function VenueWebsite({
           </div>
         </section>
 
-        <section
-          className="venue-photo-journal"
-          data-section="gallery"
-          aria-labelledby="venue-journal-title"
-        >
-          <div className="venue-section-top">
-            <div>
-              <span className="venue-kicker">THE MOODBOARD</span>
-              <h2 id="venue-journal-title">
-                A glimpse of <em>what could be.</em>
-              </h2>
-            </div>
-            <span className="venue-subtle">Illustrative settings · tap to explore</span>
-          </div>
-          <div
-            className="venue-journal-viewport"
-            role="region"
-            aria-label="Venue inspiration photographs. Drag or use the arrow keys."
-            tabIndex={0}
-          >
-            <div className="venue-journal-grid">
-              {occasions.map((occasion, i) => (
-                <button
-                  key={occasion.type}
-                  type="button"
-                  onClick={() => openLightbox(i)}
-                  data-venue-reveal
-                  aria-label={`View ${occasion.title.toLowerCase()} inspiration`}
-                >
-                  <div className="venue-journal-frame">
-                    <EventPhoto type={occasion.type} />
-                    <span className="venue-image-open">
-                      <Plus size={24} strokeWidth={1} />
-                    </span>
-                  </div>
-                  <span className="venue-journal-label">
-                    <small>0{i + 1}</small>
-                    <span>{occasion.title}</span>
-                    <ArrowUpRight size={16} />
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="gallery-strip-controls">
-            <span aria-live="polite">
-              {String(galleryIndex + 1).padStart(2, '0')} /{' '}
-              {String(occasions.length).padStart(2, '0')}
-            </span>
-            <span>Drag to discover</span>
-            <button
-              type="button"
-              className="venue-pill"
-              aria-label="Previous gallery photograph"
-              disabled={galleryIndex === 0}
-              onClick={() => moveGallery(galleryIndex - 1)}
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <button
-              type="button"
-              className="venue-pill"
-              aria-label="Next gallery photograph"
-              disabled={galleryIndex === occasions.length - 1}
-              onClick={() => moveGallery(galleryIndex + 1)}
-            >
-              <ArrowRight size={18} />
-            </button>
-          </div>
-        </section>
+        <MoodboardGallery reduced={reduced} ready={ready} onPlan={goPlan} />
 
         <section className="venue-faq" aria-labelledby="venue-faq-title">
           <div data-venue-reveal>
@@ -915,72 +817,6 @@ export function VenueWebsite({
           <small>© {new Date().getFullYear()} Alberto’s Banquet Hall</small>
         </div>
       </footer>
-      <dialog
-        ref={dialog}
-        className="venue-lightbox"
-        aria-labelledby="venue-lightbox-title"
-        onClose={() => setLightbox(null)}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setLightbox(null);
-        }}
-        onKeyDown={(e) => {
-          if (lightbox === null) return;
-          if (e.key === 'ArrowRight') setLightbox((lightbox + 1) % 4);
-          if (e.key === 'ArrowLeft') setLightbox((lightbox + 3) % 4);
-        }}
-        onTouchStart={(event) => {
-          touchStart.current = event.touches[0]?.clientX;
-        }}
-        onTouchEnd={(event) => {
-          const end = event.changedTouches[0]?.clientX;
-          if (
-            lightbox !== null &&
-            touchStart.current !== undefined &&
-            end !== undefined &&
-            Math.abs(end - touchStart.current) > 40
-          )
-            setLightbox((lightbox + (end < touchStart.current ? 1 : 3)) % 4);
-          touchStart.current = undefined;
-        }}
-      >
-        {lightbox !== null && (
-          <>
-            <button
-              className="venue-lightbox-close"
-              onClick={() => setLightbox(null)}
-              aria-label="Close inspiration"
-            >
-              <X />
-            </button>
-            <div className="venue-lightbox-image">
-              <EventPhoto type={occasions[lightbox].type} />
-            </div>
-            <div className="venue-lightbox-copy">
-              <span className="venue-kicker">ILLUSTRATIVE INSPIRATION · {lightbox + 1} / 4</span>
-              <h2 id="venue-lightbox-title">{occasions[lightbox].title}</h2>
-              <p>{occasions[lightbox].description}</p>
-              <div className="venue-lightbox-actions">
-                <button className="venue-pill" onClick={() => goPlan(occasions[lightbox].type)}>
-                  Plan this occasion
-                  <ArrowUpRight size={15} />
-                </button>
-                <button
-                  onClick={() => setLightbox((lightbox + 3) % 4)}
-                  aria-label="Previous inspiration"
-                >
-                  <ArrowLeft />
-                </button>
-                <button
-                  onClick={() => setLightbox((lightbox + 1) % 4)}
-                  aria-label="Next inspiration"
-                >
-                  <ArrowRight />
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </dialog>
     </div>
   );
 }

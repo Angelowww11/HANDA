@@ -29,10 +29,11 @@
   z-index: -1;
   pointer-events: none;
   overflow: visible;
+  opacity: 0.68;
 }
 .process-path path {
-  stroke: #79866c;
-  stroke-width: 1.15;
+  stroke: #7d8c70;
+  stroke-width: 0.9;
   vector-effect: non-scaling-stroke;
   opacity: 0;
 }
@@ -164,4 +165,19 @@
 }
 .setting-process .process-start {
   margin-top: auto;
+}
+
+/* Leave the thread open at the row break instead of framing the process. */
+.venue-site .setting-process .process-top-rule {
+  background: #9aa57e48;
+}
+.venue-site .setting-process .process-number-wrap {
+  padding-inline: 16px;
+  margin-left: -16px;
+}
+@media (max-width: 767px) {
+  .venue-site .setting-process .process-number-wrap {
+    padding-inline: 0;
+    margin-left: 0;
+  }
 }

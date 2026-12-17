@@ -2,17 +2,20 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { ExperienceImages } from './ExperienceImages';
 import { useExperienceMotion } from './useExperienceMotion';
+import './experience-refinement.css';
 
 function MovingWord({ word, side }: { word: string; side: 'one' | 'two' }) {
   return (
     <span className={`venue-experience-word venue-experience-word--${side}`}>
       <span className="sr-only">{word}</span>
       <span className="experience-word-ink" aria-hidden="true">
-        {[...word].map((letter, i) => (
-          <span className="experience-letter-window" key={i}>
-            <span>{letter}</span>
-          </span>
-        ))}
+        <span className="experience-word-pose">
+          {[...word].map((letter, i) => (
+            <span className="experience-letter-window" key={i}>
+              <span>{letter}</span>
+            </span>
+          ))}
+        </span>
       </span>
     </span>
   );
@@ -76,6 +79,20 @@ export const ExperienceScene = memo(function ExperienceScene({ reduced }: { redu
     >
       <div className="venue-experience-stage">
         <ExperienceImages active={active} reduced={reduced} />
+        <div className="experience-scene-note" aria-hidden="true">
+          <span className="experience-note-index">{String(active + 1).padStart(2, '0')} / 03</span>
+          <span className="experience-note-window">
+            <span key={active} className="experience-note-copy">
+              {
+                [
+                  'Together, from the first moment.',
+                  'A setting shaped around you.',
+                  'A story worth gathering for.',
+                ][active]
+              }
+            </span>
+          </span>
+        </div>
         <MovingWord word="YOUR" side="one" />
         <div
           className="venue-experience-list"

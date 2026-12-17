@@ -120,8 +120,8 @@ test('reduced motion shows every occasion without a pinned scroll scene', async 
   await expect(page.locator('.pin-spacer')).toHaveCount(0);
   await expect(page.locator('.venue-slide[inert]')).toHaveCount(0);
   await expect(page.locator('.venue-slide')).toHaveCount(4);
-  await page.locator('.venue-journal-viewport').focus();
-  await page.keyboard.press('End');
+  await page.locator('.photo-constellation').scrollIntoViewIfNeeded();
+  await expect(page.locator('.constellation-card')).toHaveCount(8);
   await page.getByRole('button', { name: 'View gatherings inspiration' }).click();
   await expect(page.getByRole('dialog').getByRole('heading')).toHaveText('Gatherings');
   await page.keyboard.press('Escape');
