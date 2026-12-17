@@ -130,14 +130,14 @@ export function IntroSequence({
       onReveal();
       // Both photographs use the hero's live camera during the door handover.
       matchHeroFrame();
-      const duration = skipped ? 200 : 1350;
+      const duration = skipped ? 200 : 1700;
       doors.forEach((door, index) => {
         const from = getComputedStyle(door).transform;
         doorPeeks[index].cancel();
         animate(
           door,
           [{ transform: from }, { transform: `translateX(${index ? 102 : -102}%)` }],
-          { duration: duration * 0.92, easing: motionEase.move },
+          { duration: duration * 0.92, easing: 'cubic-bezier(.45,0,.2,1)' },
         );
       });
       animate(thread, [{ opacity: 0.7 }, { opacity: 0 }], {

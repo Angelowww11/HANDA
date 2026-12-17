@@ -32,14 +32,14 @@ export function useExperienceMotion(
       ['one', 'two'].forEach((side, index) => {
         entrance.fromTo(
           select(`.venue-experience-word--${side} .experience-letter-window > span`),
-          { yPercent: 115, xPercent: index ? 12 : -12, rotation: index ? 4 : -4, opacity: 0 },
+          { yPercent: 115, xPercent: 0, rotation: 0, opacity: 0 },
           {
             yPercent: 0,
             xPercent: 0,
             rotation: 0,
             opacity: 1,
-            duration: 1.05,
-            stagger: { amount: 0.26, from: index ? 'start' : 'end', ease: 'power2.out' },
+            duration: 1.25,
+            stagger: 0,
             ease: 'expo.out',
           },
           0,
@@ -85,39 +85,13 @@ export function useExperienceMotion(
             yPercent: 0,
             rotationX: 0,
             opacity: 1,
-            duration: 1.05,
-            stagger: { amount: 0.32, ease: 'power2.out' },
+            duration: 1.25,
+            stagger: 0,
             ease: 'power4.out',
           },
           [0.12, 0.2, 0.25][rowIndex] ?? 0.12,
         );
       });
-
-      const media = gsap.matchMedia();
-      media.add('(min-width: 768px) and (min-height: 601px)', () => {
-        ['one', 'two'].forEach((side, i) => {
-          gsap
-            .timeline({
-              defaults: { ease: 'none' },
-              scrollTrigger: {
-                trigger: stage,
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: 0.3,
-              },
-            })
-            .fromTo(
-              select(`.venue-experience-word--${side} .experience-word-ink`),
-              { xPercent: i ? 35 : -35 },
-              { xPercent: 0, duration: 1 },
-            )
-            .to(select(`.venue-experience-word--${side} .experience-word-ink`), {
-              xPercent: i ? -12 : 12,
-              duration: 1,
-            });
-        });
-      });
-      return () => media.revert();
     },
     { scope: root, dependencies: [reduced], revertOnUpdate: true },
   );
@@ -145,7 +119,7 @@ export function useExperienceMotion(
         const animation = node.animate(
           [
             { transform: getComputedStyle(node).transform },
-            { transform: `translateX(${index ? 14 : -14}px)`, offset: 0.45 },
+            { transform: 'scale(1.015)', offset: 0.45 },
             { transform: 'translateX(0)' },
           ],
           { duration: 1100, easing: 'cubic-bezier(.22,.7,.2,1)', fill: 'both' },
@@ -187,8 +161,8 @@ export function useExperienceMotion(
               ]
             : [from, { transform: 'none', opacity: 1 }],
           {
-            duration: selected ? 680 : 220,
-            delay: selected ? Math.sqrt(index) * 20 : 0,
+            duration: selected ? 900 : 300,
+            delay: 0,
             easing: 'cubic-bezier(.22,.7,.2,1)',
             fill: 'both',
           },

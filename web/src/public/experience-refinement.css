@@ -38,7 +38,7 @@
   transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .venue-site .venue-experience .venue-experience-list > a.is-current .experience-row-ink {
-  transform: translateX(5px);
+  transform: none;
 }
 .venue-site .venue-experience .venue-experience-list > a:not(.is-current) .experience-label {
   opacity: 0.65;

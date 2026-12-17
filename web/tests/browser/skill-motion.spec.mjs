@@ -92,7 +92,7 @@ for (const width of [390, 1440])
         const box = (pinned ? e.parentElement : e).getBoundingClientRect();
         const start = scrollY + box.top - (pinned ? 0 : innerHeight * 0.72);
         const end = pinned
-          ? start + innerHeight * 1.6
+          ? start + innerHeight * 2.2
           : scrollY + e.getBoundingClientRect().bottom - innerHeight * 0.68;
         scrollTo({ top: start + (end - start) * f, behavior: 'instant' });
       }, f);

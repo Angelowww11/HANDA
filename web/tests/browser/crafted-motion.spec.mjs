@@ -33,7 +33,7 @@ for (const width of [390, 1440]) {
       const pinned = el.parentElement.classList.contains('pin-spacer');
       const top = scrollY + (pinned ? el.parentElement : el).getBoundingClientRect().top;
       return pinned
-        ? { start: top, end: top + innerHeight * 1.6 }
+        ? { start: top, end: top + innerHeight * 2.2 }
         : { start: top - innerHeight * 0.72, end: top + el.clientHeight - innerHeight * 0.68 };
     });
     for (const fraction of [0.2, 0.8, 0.2]) {

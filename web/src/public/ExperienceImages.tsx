@@ -48,17 +48,17 @@ export function ExperienceImages({ active, reduced }: { active: number; reduced:
         );
         const photograph = layer.querySelector<HTMLElement>('.event-photo img');
         if (photograph && index === active) {
-          const from =
-            opacity > 0.08 ? getComputedStyle(photograph).transform : 'translateX(-3%) scale(1.07)';
-          const camera = photograph.animate(
-            [{ transform: from }, { transform: 'translateX(0) scale(1.025)' }],
-            { duration: 850, easing: motionEase.out, fill: 'forwards' },
-          );
+          const from = opacity > 0.08 ? getComputedStyle(photograph).transform : 'scale(1.07)';
+          const camera = photograph.animate([{ transform: from }, { transform: 'scale(1.025)' }], {
+            duration: 1100,
+            easing: motionEase.out,
+            fill: 'forwards',
+          });
           animations.push({ layer: photograph, animation: camera, property: 'transform' });
           void camera.finished.then(
             () => {
               if (!alive) return;
-              photograph.style.transform = 'translateX(0) scale(1.025)';
+              photograph.style.transform = 'scale(1.025)';
               camera.cancel();
             },
             () => undefined,

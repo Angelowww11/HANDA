@@ -18,7 +18,7 @@ for (const width of [390, 1440])
           (pin ? e.parentElement : e).getBoundingClientRect().top -
           (pin ? 0 : innerHeight * 0.72);
         const end = pin
-          ? start + innerHeight * 1.6
+          ? start + innerHeight * 2.2
           : scrollY + e.getBoundingClientRect().bottom - innerHeight * 0.68;
         scrollTo({ top: start + (end - start) * p, behavior: 'instant' });
       }, p);

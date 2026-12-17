@@ -51,7 +51,7 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         path.style.opacity = progress > 0 ? '1' : '0';
         host.dataset.processProgress = progress.toFixed(3);
         thresholds.forEach((threshold, index) => {
-          const reveal = reduced ? 1 : gsap.utils.clamp(0, 1, (progress - threshold) / 0.12);
+          const reveal = reduced ? 1 : gsap.utils.clamp(0, 1, (progress - threshold) / 0.15);
           const settled = 1 - Math.pow(1 - reveal, 3);
           gsap.set(bodies[index], { opacity: settled, y: 22 * (1 - settled) });
           gsap.set(numbers[index], { opacity: reveal, y: 0, yPercent: 105 * (1 - reveal) });
@@ -102,7 +102,7 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           cards[index].dataset.pathPosition = position.toFixed(4);
           return gsap.utils.clamp(0, 1, position);
         });
-        thresholds = centres.map((_, index) => (index + 0.12) / centres.length);
+        thresholds = centres.map((_, index) => index * 0.145);
         if (reduced) progress = 1;
         draw();
       };
@@ -120,7 +120,7 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
               id: 'planning-steps',
               trigger: host,
               start: pinned ? 'top top' : 'top 72%',
-              end: pinned ? '+=160%' : 'bottom 68%',
+              end: pinned ? '+=220%' : 'bottom 68%',
               pin: pinned,
               scrub: true,
               invalidateOnRefresh: true,
