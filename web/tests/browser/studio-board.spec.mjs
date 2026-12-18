@@ -42,3 +42,23 @@ for (const width of [320, 850, 1366]) {
     },
   );
 }
+
+test('floor plan shortcuts focus this brief without changing the next event', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#studio');
+  for (const [stage, target] of [
+    ['Contact', '[data-step="4"] h2'],
+    ['Review', '.create-actions [type="submit"]'],
+  ]) {
+    await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+    await page.locator('.planner-jump summary').click();
+    await page
+      .locator('.planner-jump')
+      .getByRole('button', { name: new RegExp(stage) })
+      .click();
+    await expect(page.locator(target)).toBeFocused();
+    await expect(page.locator(target)).toBeInViewport();
+    expect(await page.evaluate(() => sessionStorage.getItem('handa.brief-step-intent'))).toBeNull();
+    await page.getByRole('tab', { name: 'Floor plan' }).click();
+  }
+});

@@ -62,8 +62,8 @@ export function SeatingPreview({ event, placements, onApply, onClose }: Props) {
         </div>
       ) : (
         <p>
-          No complete arrangement fits the available space and sample stock. Try moving furniture or
-          adjusting chair counts. Your plan has not changed.
+          We could not fit all the seats with these table options. Try moving furniture or adjusting
+          chair counts. Your plan has not changed.
         </p>
       )}
     </Modal>

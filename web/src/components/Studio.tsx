@@ -1,4 +1,4 @@
-import { useState, useRef, lazy, Suspense } from 'react';
+import { useState, useRef, useLayoutEffect, lazy, Suspense } from 'react';
 import { LayoutGrid, ClipboardList, Palette } from 'lucide-react';
 import { EventForm } from './EventForm';
 import { BriefReceipt } from './BriefReceipt';
@@ -32,6 +32,18 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
     ),
     [opened, setOpened] = useState(event.briefConfirmed);
   const requestedTab = useRef(tab);
+  const panels = useRef<HTMLDivElement>(null);
+  const briefSection = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const step = briefSection.current;
+    if (tab !== 'brief' || step === null) return;
+    briefSection.current = null;
+    // The saved brief is one form. Its final stage is the save action.
+    const selector = step === 5 ? '.create-actions [type="submit"]' : `[data-step="${step}"] h2`;
+    const heading = panels.current?.querySelector<HTMLElement>(selector);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [tab]);
   const arrivalController = useRef<RoomArrivalHandle | null>(null);
   const [request, setRequest] = useState<{
     id: string;
@@ -129,7 +141,7 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
             : 'This agreement is confirmed. Open Agreements to request a change.'}
         </p>
       )}
-      <div className="studio-panels">
+      <div className="studio-panels" ref={panels}>
         {tab === 'brief' && event.submissionReference && <BriefReceipt event={event} />}
         {tab === 'brief' && !event.submissionReference && (
           <div className="brief-layout">
@@ -172,8 +184,9 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
                 catalogRequest={request}
                 onUpdate={onUpdate}
                 onEditBrief={(step) => {
-                  sessionStorage.setItem('handa.brief-step-intent', String(step));
-                  changeTab('brief');
+                  changeTab('brief', () => {
+                    briefSection.current = step;
+                  });
                 }}
                 onQuote={onQuote}
                 notify={notify}
