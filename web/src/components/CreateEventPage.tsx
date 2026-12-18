@@ -49,33 +49,26 @@ export function CreateEventPage({
         <div className="create-intro-copy">
           <span className="eyebrow">YOUR NEXT OCCASION</span>
           <h1>Tell us what you imagine.</h1>
-          <p>A few details. A little inspiration. The start of something beautiful.</p>
-          <span className="create-occasion-hint">Choose a picture to start with an occasion.</span>
+          <p>Choose a picture or select another occasion in the form.</p>
         </div>
         <div className="create-photo-strip" role="group" aria-label="Choose an occasion">
-          {(['Wedding', 'Debut', 'Birthday'] as const).map((type) => (
-            <button
-              type="button"
-              disabled={locked}
-              key={type}
-              aria-pressed={occasion === type}
-              aria-label={`Choose ${type}`}
-              onClick={() => setOccasion(type)}
-            >
-              <EventPhoto type={type} />
-              <span>{type}</span>
-            </button>
-          ))}
+          {(['Wedding', 'Debut', 'Birthday', 'Corporate', 'Family gathering'] as const).map(
+            (type) => (
+              <button
+                type="button"
+                disabled={locked}
+                key={type}
+                aria-pressed={occasion === type}
+                aria-label={`Choose ${type}`}
+                onClick={() => setOccasion(type)}
+              >
+                <EventPhoto type={type} />
+                <span>{type === 'Family gathering' ? 'Family' : type}</span>
+              </button>
+            ),
+          )}
         </div>
       </header>
-      <button
-        type="button"
-        className="text-button create-additional-occasion"
-        disabled={locked}
-        onClick={() => setOccasion('Family gathering')}
-      >
-        Choose Family gathering
-      </button>
       <EventForm
         event={initialEvent}
         onDraftChange={onDraftChange}

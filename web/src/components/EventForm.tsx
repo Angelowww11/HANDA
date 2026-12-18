@@ -119,6 +119,8 @@ export function EventForm({
   );
   const [website, setWebsite] = useState('');
   const [plannerOpened, setPlannerOpened] = useState(draft.placements.length > 0);
+  const plannerRef = useRef<HTMLDivElement>(null);
+  const [editingReview, setEditingReview] = useState(false);
   const updatePlan = useCallback(
     (placements: Placement[]) => setDraft((current) => ({ ...current, placements })),
     [],
@@ -180,6 +182,9 @@ export function EventForm({
     id: `event-${draft.id}-${key}`,
     name: key,
     onBlur: (e: FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+      // Step controls validate on click. Inserting an error during pointer-down
+      // moves the button before pointer-up and cancels the activation.
+      if (e.relatedTarget instanceof Element && e.relatedTarget.closest('.create-actions')) return;
       if (!e.target.checkValidity()) {
         setInvalidField(key);
         setError(
@@ -319,6 +324,7 @@ export function EventForm({
     const apply = () => {
       if (submitting.current) return;
       setStep(next);
+      if (next === 5) setEditingReview(false);
       setError(issue?.message ?? '');
       setInvalidField(issue?.field ?? '');
     };
@@ -514,7 +520,7 @@ export function EventForm({
       {wizard && (
         <nav className="wizard-progress" aria-label="Event creation steps">
           <div className="wizard-progress-caption">
-            <strong>Shape your celebration</strong>
+            <strong>Event brief</strong>
             <span aria-live="polite">
               Step {step + 1} of 6 · {steps[step]}
             </span>
@@ -546,8 +552,9 @@ export function EventForm({
             ))}
           </ol>
           <p className="brief-running-summary">
-            {draft.type} · {draft.date ? dateLabel(draft.date) : 'Date to choose'} · {draft.guests}{' '}
-            guests · {draft.motif || 'Style to choose'}
+            {draft.type} · {draft.date ? dateLabel(draft.date) : 'Choose a date'} · {draft.guests}{' '}
+            {draft.guests === 1 ? 'guest' : 'guests'}
+            {draft.motif && ` · ${draft.motif}`}
           </p>
         </nav>
       )}
@@ -573,7 +580,7 @@ export function EventForm({
                 <h2 id="create-occasion-heading" tabIndex={-1}>
                   The occasion
                 </h2>
-                <p>Start with the details that shape your celebration.</p>
+                <p>Enter a name and date. You can adjust the guest count and budget later.</p>
               </div>
             </div>
             <div className="form-grid create-fields">
@@ -664,7 +671,7 @@ export function EventForm({
                     <span>OPTIONAL</span>
                   </div>
                   <div className="package-options" role="group" aria-label="Premade packages">
-                    {packageTemplates.map((choice, index) => (
+                    {packageTemplates.map((choice) => (
                       <button
                         type="button"
                         key={choice.name}
@@ -672,7 +679,6 @@ export function EventForm({
                         aria-pressed={selectedPackage.name === choice.name}
                         onClick={() => choosePackage(choice)}
                       >
-                        <span className="package-index">{String(index + 1).padStart(2, '0')}</span>
                         <strong>{choice.name}</strong>
                         <small>{choice.lead}</small>
                       </button>
@@ -693,9 +699,7 @@ export function EventForm({
                           </li>
                         ))}
                       </ul>
-                    ) : (
-                      <p>Start with your own ideas and choose items in the design studio.</p>
-                    )}
+                    ) : null}
                     <small>The owner checks the room, stock, and prices before an offer.</small>
                   </div>
                 </div>
@@ -729,7 +733,7 @@ export function EventForm({
                 <h2 id="create-look-heading" tabIndex={-1}>
                   The look and feel
                 </h2>
-                <p>Pick a starting palette, then tell us the exact colors and details you want.</p>
+                <p>Choose a palette or enter your own theme. You can change each color below.</p>
               </div>
             </div>
             <div className="create-palette" role="group" aria-label="Suggested color palettes">
@@ -806,8 +810,8 @@ export function EventForm({
                   The venue
                 </h2>
                 <p>
-                  Use room measurements for the 2D plan. The owner checks them before an official
-                  offer.
+                  Choose the venue and check the room size. The venue team confirms the
+                  measurements.
                 </p>
               </div>
             </div>
@@ -883,31 +887,48 @@ export function EventForm({
               />
             </label>
             {wizard && (
-              <button
-                type="button"
-                className="button primary design-layout-button"
-                onClick={() => {
-                  if (!draft.placements.length) {
-                    const kind =
-                      draft.type === 'Wedding'
-                        ? 'Wedding'
-                        : draft.type === 'Debut'
-                          ? 'Debut'
-                          : 'Dinner';
-                    setDraft((current) => ({
-                      ...current,
-                      placements: starterLayout(current, kind).map((p) => ({
-                        ...p,
-                        customColor: current.palette?.[0],
-                        cushionColor: current.palette?.[1],
-                      })),
-                    }));
-                  }
-                  setPlannerOpened(true);
-                }}
-              >
-                Design my layout <ArrowRight size={16} />
-              </button>
+              <div className="brief-layout-entry">
+                <p id="layout-entry-hint">
+                  {plannerOpened
+                    ? `${seatCount(draft.placements)} seats for ${draft.guests} guests. Your floor plan is below.`
+                    : 'Optional. Start with a sample layout for your guests or continue without a floor plan.'}
+                </p>
+                <button
+                  type="button"
+                  className="button primary design-layout-button"
+                  aria-describedby="layout-entry-hint"
+                  onClick={() => {
+                    if (!plannerOpened && !draft.placements.length) {
+                      const kind =
+                        draft.type === 'Wedding'
+                          ? 'Wedding'
+                          : draft.type === 'Debut'
+                            ? 'Debut'
+                            : 'Dinner';
+                      setDraft((current) => ({
+                        ...current,
+                        placements: starterLayout(current, kind).map((p) => ({
+                          ...p,
+                          customColor: current.palette?.[0],
+                          cushionColor: current.palette?.[1],
+                        })),
+                      }));
+                    }
+                    setPlannerOpened(true);
+                    requestAnimationFrame(() => {
+                      const planner = plannerRef.current;
+                      if (!planner || planner.hidden) return;
+                      planner.focus({ preventScroll: true });
+                      planner.scrollIntoView({
+                        block: 'start',
+                        behavior: motionReduced() ? 'instant' : 'smooth',
+                      });
+                    });
+                  }}
+                >
+                  {plannerOpened ? 'Go to my layout' : 'Design my layout'} <ArrowRight size={16} />
+                </button>
+              </div>
             )}
             <details className="work-details zone-editor create-zone-editor">
               <summary>
@@ -1009,13 +1030,20 @@ export function EventForm({
                 </h2>
                 <p>
                   {cloud
-                    ? 'Add pictures and tell us what you like in them. Only you and the venue team can open submitted pictures.'
-                    : 'Add pictures and tell us what you like in them. Your pictures stay in this browser.'}
+                    ? 'Pictures and notes are optional. Only you and the venue team can open submitted pictures.'
+                    : 'Pictures and notes are optional. Your pictures stay in this browser.'}
                 </p>
               </div>
             </div>
+            <InspirationPicker
+              ref={inspiration}
+              event={draft}
+              permission={picturePermission}
+              onPermission={setPicturePermission}
+              onChange={setDraft}
+              onPictures={setPictures}
+            />
             <div className="form-grid create-fields">
-              <AIEventPreviewPlaceholder event={draft} pictureCount={pictures.length} />
               <label className="span-2">
                 What should we notice in your references?
                 <textarea
@@ -1028,7 +1056,7 @@ export function EventForm({
                 />
               </label>
               <label className="span-2">
-                Confirmed style and item words
+                Style and item keywords
                 <input
                   maxLength={500}
                   value={draft.referenceTags ?? ''}
@@ -1036,15 +1064,8 @@ export function EventForm({
                   placeholder="e.g. round tables, soft florals, warm lights"
                 />
               </label>
+              <AIEventPreviewPlaceholder event={draft} pictureCount={pictures.length} />
             </div>
-            <InspirationPicker
-              ref={inspiration}
-              event={draft}
-              permission={picturePermission}
-              onPermission={setPicturePermission}
-              onChange={setDraft}
-              onPictures={setPictures}
-            />
           </section>
 
           <section
@@ -1061,7 +1082,10 @@ export function EventForm({
                 <h2 id="create-contact-heading" tabIndex={-1}>
                   Your contact details
                 </h2>
-                <p>Keep the event brief and your contact details together.</p>
+                <p>
+                  Enter your name and at least one way to reach you. Choose your preferred method
+                  below.
+                </p>
               </div>
             </div>
             <div className="form-grid create-fields">
@@ -1154,38 +1178,41 @@ export function EventForm({
                   <p>Check your details. You can change each part before submitting the brief.</p>
                 </div>
               </div>
-              <div className="review-mini-plan">
-                <MiniPlan event={draft} />
-                <p>
-                  {seatCount(draft.placements)} seats for {draft.guests} guests ·{' '}
-                  {draft.placements.filter((p) => p.tableNumber !== undefined).length} numbered
-                  tables
-                </p>
-                <p>
-                  {draft.placements
-                    .filter((p) => p.tableNumber !== undefined)
-                    .map((p) => `Table ${p.tableNumber}`)
-                    .join(' · ') || 'No tables added'}
-                </p>
-                {seatCount(draft.placements) < draft.guests && (
-                  <p className="notice">
-                    The plan has fewer seats than guests. The venue team will review your request.
+              {draft.placements.length > 0 && (
+                <div className="review-mini-plan">
+                  <MiniPlan event={draft} />
+                  <p>
+                    {seatCount(draft.placements)} seats for {draft.guests} guests ·{' '}
+                    {draft.placements.filter((p) => p.tableNumber !== undefined).length} numbered
+                    tables
                   </p>
-                )}
-                {layoutIssues(draft.placements, draft.width, draft.height, draft.zones).map(
-                  (issue) => (
-                    <p role="alert" key={issue}>
-                      {issue}
+                  <p>
+                    {draft.placements
+                      .filter((p) => p.tableNumber !== undefined)
+                      .map((p) => `Table ${p.tableNumber}`)
+                      .join(' · ') || 'No tables added'}
+                  </p>
+                  {seatCount(draft.placements) < draft.guests && (
+                    <p className="notice">
+                      The plan has fewer seats than guests. The venue team will review your request.
                     </p>
-                  ),
-                )}
-              </div>
+                  )}
+                  {layoutIssues(draft.placements, draft.width, draft.height, draft.zones).map(
+                    (issue) => (
+                      <p role="alert" key={issue}>
+                        {issue}
+                      </p>
+                    ),
+                  )}
+                </div>
+              )}
               {[
                 {
                   title: 'The occasion',
                   index: 0,
                   rows: [
                     ['Event', draft.name],
+                    ['Occasion', draft.type],
                     ['Date', draft.date ? dateLabel(draft.date) : 'Not set'],
                     ['Guests', String(draft.guests)],
                     ['Budget', money(draft.budget)],
@@ -1197,7 +1224,9 @@ export function EventForm({
                   index: 1,
                   rows: [
                     ['Theme', draft.motif],
+                    ...(palette.length ? [['Colors', palette.join(' · ')]] : []),
                     ['Setup', draft.designRequest || 'To be discussed'],
+                    ...(draft.notes ? [['Notes', draft.notes]] : []),
                   ],
                 },
                 {
@@ -1209,6 +1238,12 @@ export function EventForm({
                       draft.venue === 'External venue' ? (draft.externalVenue ?? '') : draft.venue,
                     ],
                     ['Room', `${draft.width} × ${draft.height} meters`],
+                    ['Branch', draft.branch ?? 'Main branch'],
+                    ...(draft.venueUse ? [['Use', draft.venueUse]] : []),
+                    ...(draft.zones?.length
+                      ? [['Restricted areas', draft.zones.map((zone) => zone.name).join(', ')]]
+                      : []),
+                    ...(!draft.placements.length ? [['Layout', 'No floor plan added']] : []),
                   ],
                 },
                 {
@@ -1217,6 +1252,7 @@ export function EventForm({
                   rows: [
                     ['Pictures', `${pictureCount} reference pictures`],
                     ['Details', draft.referenceNotes || 'No additional notes'],
+                    ...(draft.referenceTags ? [['Keywords', draft.referenceTags]] : []),
                   ],
                 },
                 {
@@ -1228,6 +1264,7 @@ export function EventForm({
                       'Contact',
                       [draft.contactEmail, draft.contactPhone].filter(Boolean).join(' · '),
                     ],
+                    ['Preference', draft.preferredContact ?? 'Either'],
                   ],
                 },
               ].map((group) => (
@@ -1238,7 +1275,10 @@ export function EventForm({
                       className="text-button"
                       type="button"
                       disabled={busy}
-                      onClick={() => goToStep(group.index)}
+                      onClick={() => {
+                        setEditingReview(true);
+                        void goToStep(group.index);
+                      }}
                     >
                       Edit {steps[group.index].toLowerCase()}
                     </button>
@@ -1256,7 +1296,14 @@ export function EventForm({
             </section>
           )}
           {wizard && plannerOpened && (
-            <div className="brief-embedded-planner" hidden={step !== 2}>
+            <div
+              className="brief-embedded-planner"
+              ref={plannerRef}
+              role="region"
+              aria-label="Floor plan editor"
+              tabIndex={-1}
+              hidden={step !== 2}
+            >
               <Suspense fallback={<p role="status">Preparing your room…</p>}>
                 <BriefFloorPlanner
                   event={draft}
@@ -1297,6 +1344,20 @@ export function EventForm({
                 )}
               </div>
             )}
+            {wizard && editingReview && step < 4 && (
+              <button
+                type="button"
+                className="text-button brief-return"
+                disabled={busy}
+                onClick={() => {
+                  const issue = stepError(step);
+                  if (issue) reportStep(step, issue);
+                  else void goToStep(5);
+                }}
+              >
+                Return to review
+              </button>
+            )}
             {wizard && (
               <button
                 className="button secondary"
@@ -1323,7 +1384,9 @@ export function EventForm({
         </div>
         {wizard && (
           <aside className="event-preview" aria-label="Your event preview">
-            {draft.placements.length > 0 && <MiniPlan event={draft} className="brief-live-plan" />}
+            {step !== 5 && draft.placements.length > 0 && (
+              <MiniPlan event={draft} className="brief-live-plan" />
+            )}
             <div className="event-preview-photo" key={previewPicture ?? draft.type}>
               {previewPicture ? (
                 <img src={previewPicture} alt="Your chosen event inspiration" />
@@ -1336,15 +1399,15 @@ export function EventForm({
               <span className="preview-occasion">{draft.type}</span>
               <h2>{draft.name || 'Your next celebration'}</h2>
               <p>
-                {draft.date ? dateLabel(draft.date) : 'A date to look forward to'} · {draft.guests}{' '}
-                guests
+                {draft.date ? dateLabel(draft.date) : 'Choose a date'} · {draft.guests}{' '}
+                {draft.guests === 1 ? 'guest' : 'guests'}
               </p>
               <div className="preview-palette" aria-label="Selected event colors">
                 {palette.map((color, i) => (
                   <i key={i} style={{ backgroundColor: color }} title={color} />
                 ))}
               </div>
-              <p>{draft.motif || 'Your style, your way.'}</p>
+              {draft.motif && <p>{draft.motif}</p>}
               <dl>
                 <div>
                   <dt>Starting package</dt>
@@ -1363,9 +1426,17 @@ export function EventForm({
                   <dd>{money(draft.budget)}</dd>
                 </div>
               </dl>
-              <p className="preview-footnote">
-                Your ideas take shape here as you plan. You can change every detail.
-              </p>
+              {step === 4 && draft.contactName && (
+                <p className="preview-footnote">
+                  Contact · {draft.contactName}
+                  {draft.preferredContact !== 'Phone' &&
+                    draft.contactEmail &&
+                    ` · ${draft.contactEmail}`}
+                  {draft.preferredContact !== 'Email' &&
+                    draft.contactPhone &&
+                    ` · ${draft.contactPhone}`}
+                </p>
+              )}
             </div>
           </aside>
         )}

@@ -43,25 +43,27 @@
 }
 
 .app-shell .event-form--page .wizard-layout {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(380px, 2fr) minmax(0, 3fr);
   gap: 32px;
 }
 .app-shell .event-form--page .wizard-layout--editing {
   grid-template-columns: minmax(0, 1fr);
 }
-.wizard-layout--editing > .event-preview {
+.event-form--page .wizard-layout--editing > .event-preview {
   display: none;
 }
 .brief-embedded-planner {
-  margin-top: 32px;
+  margin-top: 16px;
+  scroll-margin-top: 84px;
 }
 .brief-embedded-planner[hidden] {
   display: none;
 }
 .brief-running-summary {
-  margin: 20px 0 0;
-  font-size: 16px;
-  line-height: 1.6;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
   color: #4c5545;
 }
 .event-preview .hall-preview {
@@ -103,8 +105,23 @@
   line-height: 1.6;
   max-width: 65ch;
 }
-.design-layout-button {
-  margin: 20px 0;
+.brief-layout-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.brief-layout-entry p {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.brief-return {
+  flex-basis: 100%;
+  justify-content: flex-end;
+  min-height: 44px;
 }
 .brief-honeypot {
   position: absolute;
@@ -177,6 +194,218 @@
 }
 .brief-receipt > .text-button {
   margin: 20px;
+}
+/* Keep the brief and its live preview on the same column lines as the photographs. */
+.app-shell .create-event-page .create-intro {
+  grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr);
+  margin: 18px 0;
+  padding-bottom: 20px;
+  gap: 32px;
+}
+.app-shell .create-event-page .create-intro::after {
+  content: none;
+}
+.app-shell .create-event-page .create-intro h1 {
+  margin: 6px 0 8px;
+  font-size: clamp(36px, 3.6vw, 54px);
+  max-width: 14ch;
+}
+.app-shell .create-event-page .create-intro p {
+  max-width: 42ch;
+  margin-block: 0;
+}
+.app-shell .create-event-page .create-intro .create-photo-strip {
+  height: clamp(124px, 12vw, 174px);
+  gap: 6px;
+  width: 100%;
+}
+.app-shell .create-event-page .create-intro .create-photo-strip > button {
+  margin: 0;
+}
+.app-shell .create-event-page .create-photo-strip > button > span {
+  padding: 8px 0;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.app-shell .create-event-page .create-photo-strip > button[aria-pressed='true'] > span {
+  background: var(--plum);
+  color: var(--white);
+}
+.app-shell .create-event-page .create-photo-strip > button[aria-pressed='true']::after {
+  content: none;
+}
+.app-shell .create-event-page .create-photo-strip .event-photo img,
+.app-shell .create-event-page .event-preview .event-photo img {
+  filter: none;
+}
+.app-shell .create-event-page .wizard-progress {
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+}
+.app-shell .create-event-page .wizard-track {
+  margin: 10px 0 6px;
+}
+.app-shell .create-event-page .wizard-progress li button {
+  font-size: 13px;
+  min-height: 44px;
+  gap: 6px;
+}
+.app-shell .create-event-page .wizard-progress li button:disabled {
+  opacity: 1;
+  color: #64695e;
+}
+.app-shell .create-event-page .wizard-progress li button:not([aria-current]) > span {
+  color: #505b4b;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+}
+.app-shell .create-event-page .event-form--page .create-section {
+  min-height: 0;
+  padding-top: 0;
+}
+.event-form--page .create-section .create-section-head {
+  padding-bottom: 0;
+}
+.event-form--page .create-fields label,
+.event-form--page .review-group dl,
+.event-form--page .review-group .text-button {
+  font-size: 14px;
+}
+.event-form--page .package-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.event-form--page .package-options button {
+  min-height: 76px;
+  justify-content: center;
+}
+.event-form--page .package-options button strong {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.event-form--page .package-options button small,
+.event-form--page .package-detail :is(p, ul, small) {
+  font-size: 13px;
+}
+.event-form--page .package-detail {
+  min-height: 0;
+}
+.event-form--page .package-detail:not(:has(ul)) {
+  grid-template-columns: 1fr;
+}
+.event-form--page .inspiration-picker {
+  margin-bottom: 20px;
+}
+.event-form--page .create-palette-option {
+  font-size: 13px;
+}
+.event-form--page .create-palette-swatches i {
+  width: 18px;
+}
+.event-form--page .create-fields input[type='range'] {
+  padding: 0;
+}
+.event-form--page .review-group .text-button {
+  min-height: 44px;
+}
+.event-form--page .event-preview-details {
+  overflow-wrap: anywhere;
+}
+.event-form--page .event-preview-details dl > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+.event-form--page .event-preview-details :is(p, dt) {
+  font-size: 13px;
+}
+@media (min-width: 851px) {
+  .event-form--page .event-preview {
+    top: 84px;
+  }
+  .event-form--page .event-preview-photo .event-photo,
+  .event-form--page .event-preview-photo > img {
+    height: clamp(168px, 32svh, 440px);
+    display: block;
+    width: 100%;
+  }
+  .event-form--page .event-preview:has(.brief-live-plan) .event-preview-photo {
+    display: none;
+  }
+}
+@media (max-width: 1040px) {
+  .app-shell .create-event-page .create-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .app-shell .create-event-page .create-intro h1 {
+    max-width: none;
+  }
+}
+@media (max-width: 700px) {
+  .app-shell .create-event-page .create-intro {
+    padding-bottom: 14px;
+  }
+  .app-shell .create-event-page .create-intro .eyebrow {
+    display: none;
+  }
+  .app-shell .create-event-page .create-intro p {
+    margin-inline: auto;
+  }
+  .app-shell .create-event-page .create-intro .create-photo-strip {
+    height: 108px;
+    gap: 3px;
+  }
+  .app-shell .create-event-page .create-intro .create-photo-strip > button[aria-pressed='true'] {
+    flex: 1;
+  }
+  .app-shell .create-event-page .create-photo-strip > button > span {
+    font-size: 11px;
+  }
+  .app-shell .create-event-page .wizard-progress ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 6px;
+  }
+  .app-shell .create-event-page .wizard-progress li button {
+    flex-direction: row;
+    justify-content: flex-start;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .app-shell .create-event-page .wizard-progress li button > span {
+    flex-basis: 23px;
+    height: 23px;
+  }
+  .event-form--page .create-section :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .event-form--page .create-palette-option {
+    flex-direction: column;
+    text-align: center;
+  }
+  .event-form--page .create-palette-swatches i {
+    width: 32px;
+    height: 16px;
+  }
+  .app-shell .create-event-page .create-intro .create-photo-strip {
+    height: 96px;
+    gap: 2px;
+  }
+  .app-shell .create-event-page .create-photo-strip > button > span {
+    font-size: 10px;
+  }
+  .app-shell .create-event-page .wizard-progress li button {
+    flex-direction: column;
+    justify-content: center;
+    min-height: 56px;
+  }
+  .event-form--page .inspiration-picker .create-reference-grid {
+    grid-template-columns: 1fr;
+  }
 }
 @media (min-width: 1180px) {
   .brief-embedded-planner .workbench {
