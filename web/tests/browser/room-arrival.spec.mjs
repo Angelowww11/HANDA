@@ -3,12 +3,27 @@ test.setTimeout(30000);
 
 test('the room photograph becomes the measured plan without moving its frame',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  // Sample during playback even if the test runner is busy in another worker.
+  await page.addInitScript(() => {
+    function sample() {
+      const node=document.querySelector('.room-arrival[data-arrival-state="playing"] .room-arrival-photo');
+      if (node) {
+        const style=getComputedStyle(node);
+        const opacity=Number(style.opacity);
+        if (opacity>0 && opacity<1) {
+          window.roomPhotoFrame={opacity,transform:style.transform};
+          return;
+        }
+      }
+      if (!document.querySelector('.room-arrival[data-arrival-state="ready"]')) requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+  });
   await page.goto('./#studio');
   const arrival=page.locator('.drawing-workspace .room-arrival');
   await expect(arrival).toHaveAttribute('data-arrival-state','playing');
   const frame=await page.locator('.room-canvas-frame').boundingBox();
-  await page.waitForTimeout(350);
-  const photograph=await arrival.locator('.room-arrival-photo').evaluate(node=>({opacity:Number(getComputedStyle(node).opacity),transform:getComputedStyle(node).transform}));
+  const photograph=await (await page.waitForFunction(()=>window.roomPhotoFrame,null,{timeout:3500})).jsonValue();
   expect(photograph.opacity).toBeGreaterThan(0);expect(photograph.opacity).toBeLessThan(1);
   expect(photograph.transform).toContain('matrix3d');
   await page.locator('.room-canvas-frame').screenshot({path:`${process.env.HANDA_CAPTURE_STAGE?'../design/dec17':'../qa'}/stage5-room-to-plan.png`});
