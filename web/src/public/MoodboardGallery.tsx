@@ -77,6 +77,18 @@ const frame = (image: HTMLImageElement): Flight => ({
     (image.naturalHeight || Number(image.getAttribute('height')) || 810),
 });
 
+// Move only the horizontal strip. scrollIntoView can also move the open dialog
+// and invalidate the photograph coordinates during the exchange.
+function revealThumbnail(viewer: HTMLDialogElement, index: number) {
+  const strip = viewer.querySelector<HTMLElement>('.constellation-viewer-nav');
+  const button = strip?.querySelector<HTMLButtonElement>(`[data-photo-index="${index}"]`);
+  if (!strip || !button) return;
+  const bounds = strip.getBoundingClientRect();
+  const card = button.getBoundingClientRect();
+  if (card.left < bounds.left) strip.scrollLeft += card.left - bounds.left;
+  else if (card.right > bounds.right) strip.scrollLeft += card.right - bounds.right;
+}
+
 export function MoodboardGallery({
   reduced,
   ready,
@@ -89,6 +101,7 @@ export function MoodboardGallery({
   const root = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
   const pending = useRef<Flight | null>(null);
   const departing = useRef<Flight | null>(null);
   const cleanup = useRef<() => void>(() => {});
@@ -192,8 +205,11 @@ export function MoodboardGallery({
     if (index === selected || closing.current) return;
     cleanup.current();
     const host = dialog.current;
+    if (host) revealThumbnail(host, index);
     const old = host?.querySelector<HTMLImageElement>('.venue-lightbox-image img');
     const thumb = host?.querySelector<HTMLImageElement>(`[data-photo-index="${index}"] img`);
+    if (document.activeElement?.hasAttribute('data-photo-index'))
+      thumb?.closest('button')?.focus({ preventScroll: true });
     const oldThumb = host?.querySelector<HTMLImageElement>(`[data-photo-index="${selected}"] img`);
     if (old && oldThumb)
       departing.current = { ...frame(old), to: oldThumb.getBoundingClientRect() };
@@ -231,7 +247,13 @@ export function MoodboardGallery({
   useLayoutEffect(() => {
     if (selected === null) return;
     const host = dialog.current!;
-    if (!host.open) host.showModal();
+    if (!host.open) {
+      host.showModal();
+      host.scrollTop = 0;
+      revealThumbnail(host, selected);
+    }
+    const resize = () => revealThumbnail(host, selected);
+    window.addEventListener('resize', resize);
     const target = host.querySelector<HTMLImageElement>('.venue-lightbox-image img')!;
     const targetFrame = target.getBoundingClientRect();
     const flights: HTMLElement[] = [];
@@ -326,6 +348,7 @@ export function MoodboardGallery({
     }
     cleanup.current = () => {
       alive = false;
+      window.removeEventListener('resize', resize);
       tweens.forEach((t) => t.kill());
       animations.forEach((a) => a.cancel());
       flights.forEach((el) => el.remove());
@@ -353,11 +376,22 @@ export function MoodboardGallery({
       <div className="constellation-panel">
         <div className="constellation-topline">
           <span className="venue-kicker">THE MOODBOARD</span>
-          <span>Ideas for your occasion</span>
+          {reduced ? (
+            <span>Ideas for your occasion</span>
+          ) : (
+            <button
+              type="button"
+              className="constellation-pause"
+              onClick={() => setPaused((value) => !value)}
+            >
+              {paused ? 'Resume' : 'Pause'} auto-rotation
+            </button>
+          )}
         </div>
         <div className="constellation-orbit-space">
           <div
             className="constellation-stage"
+            data-orbit-paused={paused || undefined}
             onPointerMove={(event) => {
               if (reduced) return;
               const stage = event.currentTarget;
@@ -491,7 +525,9 @@ export function MoodboardGallery({
                 <span className="venue-kicker">
                   ILLUSTRATIVE INSPIRATION · {String(selected! + 1).padStart(2, '0')} / 08
                 </span>
-                <h2 id="venue-lightbox-title">{active.title}</h2>
+                <h2 id="venue-lightbox-title" aria-live="polite" aria-atomic="true">
+                  {active.title}
+                </h2>
                 <p className="constellation-photo-note">{active.note}</p>
                 <p>{active.description}</p>
                 <div className="venue-lightbox-actions">
@@ -511,7 +547,11 @@ export function MoodboardGallery({
                 </div>
               </div>
             </div>
-            <div className="constellation-viewer-nav" aria-label="Choose an inspiration photograph">
+            <div
+              className="constellation-viewer-nav"
+              role="group"
+              aria-label="Choose an inspiration photograph"
+            >
               {photographs.map((photo, i) => (
                 <button
                   type="button"

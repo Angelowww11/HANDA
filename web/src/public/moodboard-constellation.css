@@ -34,6 +34,24 @@
 .constellation-topline .venue-kicker {
   color: var(--setting-ink);
 }
+.constellation-topline {
+  align-items: center;
+}
+.constellation-pause {
+  min-height: 44px;
+  margin-block: -12px;
+  padding: 0;
+  color: var(--setting-ink);
+  font-size: 12px;
+  text-decoration: underline;
+  text-decoration-color: #929885;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: text-decoration-color 180ms;
+}
+.constellation-pause:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
 .constellation-stage {
   position: relative;
   display: grid;
@@ -126,7 +144,12 @@
   animation-play-state: running;
 }
 .photo-constellation
-  .constellation-stage:is([data-orbit-interacting], :focus-within, :has(.constellation-card:hover))
+  .constellation-stage:is(
+    [data-orbit-interacting],
+    [data-orbit-paused],
+    :focus-within,
+    :has(.constellation-card:hover)
+  )
   :is(.constellation-card, .orbit-square),
 .photo-constellation:has(dialog[open]) :is(.constellation-card, .orbit-square) {
   animation-play-state: paused;
@@ -281,15 +304,17 @@
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(40px, 7vw, 110px);
-  flex: 1;
-  min-height: 0;
+  /* Reserve the natural content height. On a short screen the dialog scrolls
+     instead of drawing the thumbnails over the image or the actions. */
+  flex: 1 0 auto;
+  min-height: min-content;
   max-width: 1500px;
   width: 100%;
   margin: auto;
 }
 .constellation-viewer .venue-lightbox-image {
   position: relative;
-  height: min(61svh, 680px);
+  height: clamp(220px, min(61svh, 100svh - 308px), 680px);
   min-height: 0;
   overflow: hidden;
 }
@@ -381,6 +406,24 @@
   max-height: none !important;
   border-radius: 0 !important;
 }
+@media (min-width: 768px) and (max-height: 780px) {
+  .venue-site .photo-constellation .constellation-viewer {
+    padding-block: 12px;
+  }
+  .venue-site .photo-constellation .constellation-viewer[open] {
+    gap: 12px;
+  }
+  .constellation-viewer .venue-lightbox-image {
+    height: clamp(220px, 100svh - 252px, 485px);
+  }
+  .venue-site .photo-constellation .constellation-viewer h2 {
+    font-size: clamp(42px, 5vw, 64px);
+    margin: 12px 0;
+  }
+  .constellation-viewer .venue-lightbox-actions {
+    margin-top: 18px;
+  }
+}
 @media (max-width: 767px) {
   .constellation-panel {
     padding: 94px 20px 16px;
@@ -438,10 +481,6 @@
     margin-top: 22px;
     gap: 8px;
   }
-  .constellation-viewer .venue-lightbox-actions .venue-pill {
-    min-width: 0;
-    padding-inline: 16px;
-  }
   .constellation-viewer-nav {
     justify-content: flex-start;
     overflow-x: auto;
@@ -451,6 +490,54 @@
   .constellation-viewer-nav button {
     width: 96px;
     flex-shrink: 0;
+  }
+}
+@media (max-width: 767px) and (max-height: 800px) {
+  .venue-site .photo-constellation .constellation-viewer {
+    padding-block: 10px 16px;
+  }
+  .venue-site .photo-constellation .constellation-viewer[open] {
+    gap: 12px;
+  }
+  .constellation-viewer-stage {
+    gap: 16px;
+  }
+  .constellation-viewer .venue-lightbox-image {
+    height: clamp(170px, 30svh, 240px);
+    min-height: 0;
+  }
+  .venue-site .photo-constellation .constellation-viewer h2 {
+    font-size: clamp(34px, 10vw, 44px);
+    margin-block: 8px;
+  }
+  .venue-site .photo-constellation .constellation-viewer .constellation-photo-note {
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+  .constellation-viewer .venue-lightbox-actions {
+    margin-top: 12px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  .constellation-viewer-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+@media (max-width: 1024px) {
+  .constellation-viewer .venue-lightbox-actions {
+    gap: 8px;
+  }
+  .constellation-viewer .venue-lightbox-actions .venue-pill {
+    gap: 10px;
+    padding-inline: 12px;
+    min-width: 0;
+    font-size: 11px;
+  }
+}
+@media (max-width: 345px) {
+  .constellation-viewer .venue-lightbox-actions .venue-pill svg {
+    display: none;
   }
 }
 @media (max-height: 450px) {
