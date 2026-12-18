@@ -1,0 +1,285 @@
+/* Keep the invitation, room checklist, event list and calendar in reading order. */
+.page-overview .overview-grid {
+  grid-template-columns: minmax(0, 1fr) clamp(265px, 22vw, 335px);
+  gap: 32px 28px;
+}
+.page-overview .overview-grid > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.page-overview .overview-grid .hero {
+  height: auto;
+  min-height: 365px;
+}
+.page-overview .hero .hero-content {
+  position: relative;
+  width: 48%;
+  height: 100%;
+  padding: clamp(22px, 2.4vw, 42px);
+}
+.page-overview .hero .hero-kicker {
+  text-transform: uppercase;
+}
+.page-overview .hero .hero-details {
+  margin: 8px 0 24px;
+  display: flex;
+  flex-flow: row wrap;
+  gap: 10px 20px;
+  font:
+    500 14px/1.4 'DM Sans',
+    sans-serif;
+}
+.page-overview .hero .hero-content .button {
+  padding-inline: 16px;
+  max-width: 100%;
+  font-size: 14px;
+}
+.page-overview .hero .hero-content h2,
+.page-overview .hero .hero-content h2 em {
+  max-width: 100%;
+  font-size: clamp(36px, 3.55vw, 58px);
+  line-height: 1.03;
+}
+.page-overview .overview-grid .next-steps,
+.page-overview .planning-note {
+  grid-area: auto;
+  align-self: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.page-overview .overview-grid :is(.planning-note, .next-steps) h2 {
+  font-size: clamp(31px, 2.5vw, 39px);
+  margin: 6px 0 4px;
+  line-height: 1.08;
+}
+.page-overview .overview-grid :is(.planning-note, .next-steps) p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.page-overview .planning-note p + p {
+  margin-top: 16px;
+}
+.page-overview .next-steps .wizard-track {
+  margin: 16px 0 10px;
+}
+.page-overview .next-steps .step {
+  padding: 12px 0;
+  color: var(--ink);
+  font-size: 14px;
+  gap: 8px;
+}
+.page-overview .next-steps .step-number {
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+.page-overview .next-steps .step.complete {
+  color: var(--muted);
+}
+.page-overview .next-steps .step[aria-current] {
+  font-weight: 600;
+}
+.page-overview .next-steps .step[aria-current] .step-number {
+  background: var(--plum);
+  color: var(--white);
+}
+.page-overview .step small {
+  text-transform: uppercase;
+  color: var(--gold-dark);
+  margin-left: auto;
+  letter-spacing: 0.1em;
+  font-size: 10px;
+}
+.page-overview .step small + svg {
+  margin-left: 0;
+}
+.page-overview .step:hover,
+.page-overview .step:focus-visible {
+  color: var(--gold-dark);
+}
+.page-overview .celebration-summary .section-heading {
+  margin-top: 0;
+  flex-wrap: wrap;
+}
+.page-overview .event-calendar .calendar-note .text-button {
+  font-size: 14px;
+  min-height: 40px;
+  text-align: left;
+}
+.page-overview .event-calendar .calendar-grid .selected.has-event::after {
+  background: currentColor;
+}
+.page-overview .event-calendar .calendar-grid button {
+  font-size: 13px;
+}
+.page-overview .event-calendar .calendar-heading button,
+.page-overview .hero-event-switcher button {
+  width: 44px;
+  height: 44px;
+}
+.page-overview .event-calendar .calendar-heading h3 {
+  font-size: 23px;
+}
+.page-overview .event-calendar,
+.page-overview .celebration-summary {
+  align-self: start;
+}
+.page-overview .event-row > *,
+.page-overview .event-name > div {
+  min-width: 0;
+}
+.page-events .events-toolbar .filter-tabs button {
+  color: var(--muted);
+  font-size: 14px;
+  min-height: 44px;
+}
+.page-events .events-toolbar .filter-tabs .active {
+  color: var(--ink);
+  font-weight: 600;
+}
+.page-events .events-toolbar .search-input {
+  width: min(310px, 100%);
+}
+.page-events .events-toolbar input {
+  font-size: 16px;
+  min-height: 44px;
+}
+.page-events .celebration {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.page-events .celebration .celebration-content {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  flex: 1;
+  width: 100%;
+}
+.page-events .celebration-content p {
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.page-events .celebration .celebration-footer {
+  width: 100%;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.page-events .celebration-footer > span,
+.page-events .celebration-content .badge {
+  font-size: 12px;
+}
+.page-events .celebration-footer .text-button {
+  font-size: 14px;
+  min-height: 44px;
+  color: var(--plum);
+  font-weight: 600;
+}
+.page-events .celebration-image:focus-visible {
+  outline-offset: -4px;
+  outline: 3px solid var(--paper);
+}
+@media (max-width: 1120px) {
+  .page-overview .overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .page-overview .event-calendar {
+    width: min(100%, 410px);
+    justify-self: center;
+  }
+}
+@media (max-width: 760px) {
+  .page-events .events-toolbar {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .page-events .events-toolbar .filter-tabs {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .page-events .events-toolbar .search-input {
+    width: 100%;
+    max-width: none;
+  }
+  .page-overview .event-table :is(.event-table-head, .event-row) {
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+  }
+  .page-overview .event-table .event-row > div:nth-child(3),
+  .page-overview .event-table .event-table-head > span:nth-child(3) {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .page-overview .overview-grid .hero {
+    --photo-height: clamp(160px, 46vw, 220px);
+    padding-top: var(--photo-height);
+    min-height: 0;
+  }
+  .page-overview .hero .hero-content {
+    width: 100%;
+    height: auto;
+    padding: 22px 20px 28px;
+  }
+  .page-overview .overview-grid .hero-photo {
+    height: var(--photo-height);
+  }
+  .page-overview .hero .hero-event-switcher {
+    top: calc(var(--photo-height) - 56px);
+  }
+  .page-overview .hero .hero-content h2 {
+    margin: 14px 0 8px;
+  }
+  .page-overview .hero .hero-details {
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  .page-events .celebration-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .page-events .celebration .celebration-image {
+    height: clamp(136px, 39vw, 208px);
+  }
+  .page-events .celebration .celebration-content {
+    padding: 16px 18px 8px;
+  }
+  .page-events .celebration-content h2 {
+    margin: 9px 0 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-overview .next-steps .wizard-track > span {
+    transition: transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .page-overview .step > svg,
+  .page-events .celebration-footer svg {
+    transition: transform 200ms ease-out;
+  }
+  .page-overview .step:is(:hover, :focus-visible) > svg {
+    transform: translateX(3px);
+  }
+  .page-events .celebration-footer button:is(:hover, :focus-visible) svg {
+    transform: translate(2px, -2px);
+  }
+}
+.page-overview .overview-grid .eyebrow {
+  display: block;
+  text-transform: uppercase;
+  color: var(--gold-dark);
+}
+.page-overview .event-row :is(.event-date, .event-name small, .event-date small) {
+  font-size: 12px;
+}
+.page-overview .event-row .badge {
+  white-space: normal;
+  font-size: 11px;
+}
+.page-events .celebration-image .photo-placeholder-label {
+  top: 12px;
+  bottom: auto;
+}

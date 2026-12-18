@@ -1,6 +1,28 @@
 import { Check } from 'lucide-react';
-import { agreementReady, quoteCurrent, verifiedPayments } from '../domain/engine';
+import { agreementReady, layoutIssues, quoteCurrent, seatCount, verifiedPayments } from '../domain/engine';
 import type { EventRecord, View } from '../domain/types';
+
+export function planningStages(event: EventRecord) {
+  const signed = !!event.agreement?.ownerSigned && !!event.agreement?.customerSigned;
+  const accepted = agreementReady(event);
+  // The saved room is ready for pricing as soon as it meets the quotation prerequisites.
+  const readyToQuote =
+    event.briefConfirmed &&
+    event.placements.length > 0 &&
+    seatCount(event.placements) >= event.guests &&
+    !layoutIssues(event.placements, event.width, event.height, event.zones).length;
+  const total = signed
+    ? event.agreement!.quote.total
+    : accepted
+      ? event.quote!.total
+      : 0;
+  return [
+    { label: 'Design', view: 'studio', done: readyToQuote || quoteCurrent(event) },
+    { label: 'Quote', view: 'quotes', done: accepted },
+    { label: 'Agreement', view: 'agreements', done: signed },
+    { label: 'Payment', view: 'payments', done: total > 0 && verifiedPayments(event) >= total },
+  ] as const;
+}
 
 export function EventJourney({
   event,
@@ -11,18 +33,7 @@ export function EventJourney({
   view: View;
   onNavigate: (view: View) => void;
 }) {
-  const signed = !!event.agreement?.ownerSigned && !!event.agreement?.customerSigned;
-  const total = signed
-    ? event.agreement!.quote.total
-    : agreementReady(event)
-      ? event.quote!.total
-      : 0;
-  const stages = [
-    { label: 'Design', view: 'studio', done: quoteCurrent(event) },
-    { label: 'Quote', view: 'quotes', done: agreementReady(event) },
-    { label: 'Agreement', view: 'agreements', done: signed },
-    { label: 'Payment', view: 'payments', done: total > 0 && verifiedPayments(event) >= total },
-  ] as const;
+  const stages = planningStages(event);
   return (
     <nav className="event-journey" aria-label="Event planning progress">
       {stages.map((stage, index) => (

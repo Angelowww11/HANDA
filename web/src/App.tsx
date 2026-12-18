@@ -29,7 +29,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { WorkflowGuide } from './components/WorkflowGuide';
-import { Overview } from './components/Overview';
+import { Overview, eventDestination, eventFinalized, eventStatus } from './components/Overview';
+import './customer-workspace.css';
 import { Studio, preloadFloorPlanner } from './components/Studio';
 import { Quotes } from './components/Quotes';
 import { Agreements } from './components/Agreements';
@@ -49,7 +50,7 @@ import { createEvent } from './domain/seed';
 import { toEventBrief } from './domain/brief';
 import { CloudDraftContext, useCloudWorkspace } from './services/cloudWorkspace';
 import { removeFormDraft } from './services/formDraft';
-import { dateLabel, statusLabel } from './domain/engine';
+import { dateLabel } from './domain/engine';
 import { occasionStyle } from './domain/occasion';
 import type { EventRecord, View } from './domain/types';
 let analyticsPromise: Promise<typeof import('./components/Analytics')> | undefined;
@@ -347,13 +348,29 @@ function Workspace() {
       };
     });
   }
-  const filtered = state.events.filter(
-    (e) =>
-      `${e.name} ${e.type} ${e.motif}`.toLowerCase().includes(search.toLowerCase()) &&
-      (filter === 'All events' || filter === 'Confirmed'
-        ? filter !== 'Confirmed' || !!(e.agreement?.customerSigned && e.agreement.ownerSigned)
-        : !(e.agreement?.customerSigned && e.agreement.ownerSigned)),
-  );
+  const eventFilters = realAccount
+    ? ['All events', 'Drafts', 'Submitted']
+    : ['All events', 'In planning', 'Confirmed'];
+  const query = search.trim().toLowerCase();
+  const filtered =
+    view !== 'events'
+      ? []
+      : state.events.filter((e) => {
+          const group = eventFinalized(e, realAccount) ? eventFilters[2] : eventFilters[1];
+          if (filter !== eventFilters[0] && filter !== group) return false;
+          if (!query) return true;
+          return [
+            e.name.trim() || 'Untitled event',
+            e.type,
+            e.motif,
+            e.date,
+            dateLabel(e.date),
+            e.submissionReference,
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(query);
+        });
   const activeView =
     !state.events.length && ['studio', 'quotes', 'agreements', 'payments'].includes(view)
       ? 'create'
@@ -633,6 +650,7 @@ function Workspace() {
               <Overview
                 events={state.events}
                 event={event}
+                realAccount={realAccount}
                 onNavigate={navigate}
                 onCreate={() => navigate('create')}
               />
@@ -642,7 +660,7 @@ function Workspace() {
                 <PageHeading
                   eyebrow="THE OCCASION COLLECTION"
                   title="Your celebrations, together."
-                  description="A place for every occasion and everything that makes it yours."
+
                   action={
                     <button className="button primary" onClick={() => navigate('create')}>
                       <Plus size={17} />
@@ -650,42 +668,60 @@ function Workspace() {
                     </button>
                   }
                 />
-                <div className="events-toolbar">
-                  <div className="filter-tabs" aria-label="Filter events">
-                    {['All events', 'In planning', 'Confirmed'].map((f) => (
-                      <button
-                        key={f}
-                        aria-pressed={filter === f}
-                        className={filter === f ? 'active' : ''}
-                        onClick={() => {
-                          if (f !== filter)
-                            void slideChange(() => setFilter(f), {
-                              target: '.events-results',
-                              effect: 'swap',
-                              direction:
-                                ['All events', 'In planning', 'Confirmed'].indexOf(f) <
-                                ['All events', 'In planning', 'Confirmed'].indexOf(filter)
-                                  ? 'back'
-                                  : 'forward',
-                            });
-                        }}
-                      >
-                        {f}
-                      </button>
-                    ))}
+                {state.events.length > 0 && (
+                  <div className="events-toolbar">
+                    <div className="filter-tabs" role="group" aria-label="Filter events">
+                      {eventFilters.map((f) => (
+                        <button
+                          key={f}
+                          aria-pressed={filter === f}
+                          className={filter === f ? 'active' : ''}
+                          onClick={() => {
+                            if (f !== filter)
+                              void slideChange(() => setFilter(f), {
+                                target: '.events-results',
+                                effect: 'swap',
+                                direction:
+                                  eventFilters.indexOf(f) < eventFilters.indexOf(filter)
+                                    ? 'back'
+                                    : 'forward',
+                              });
+                          }}
+                        >
+                          {f}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="search-input">
+                      <Search size={17} />
+                      <input
+                        type="search"
+                        placeholder={
+                          realAccount ? 'Name, date or reference' : 'Name, date or style'
+                        }
+                        aria-label="Search celebrations"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                    </label>
                   </div>
-                  <label className="search-input">
-                    <Search size={17} />
-                    <input
-                      placeholder="Find a celebration…"
-                      aria-label="Search celebrations"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
-                  </label>
-                </div>
+                )}
                 <div className="events-results">
-                  {!filtered.length ? (
+                  <span className="sr-only" role="status">
+                    {filtered.length} of {state.events.length} events
+                  </span>
+                  {!state.events.length ? (
+                    <Empty
+                      title={
+                        cloud.loading ? 'Retrieving your saved briefs…' : 'Start your first event'
+                      }
+                      description={
+                        cloud.loading
+                          ? 'Your saved events will appear here.'
+                          : 'Choose Create an event to start a brief. You can save your date, style and room layout together.'
+                      }
+                    />
+                  ) : !filtered.length ? (
                     <Empty
                       title="No celebrations found."
                       description="Try another name or filter, or create a new celebration."
@@ -707,13 +743,8 @@ function Workspace() {
                         <article className="celebration" key={e.id}>
                           <button
                             className={`celebration-image thumb-${i % 3}`}
-                            onClick={() =>
-                              navigate(
-                                realAccount && !e.submissionReference ? 'create' : 'studio',
-                                e.id,
-                              )
-                            }
-                            aria-label={`Open ${e.name}`}
+                            onClick={() => navigate(eventDestination(e, realAccount), e.id)}
+                            aria-label={`Open ${e.name.trim() || 'Untitled event'}`}
                           >
                             <EventPhoto type={e.type} />
                             <span>{e.type}</span>
@@ -729,26 +760,31 @@ function Workspace() {
                             <i />
                           </div>
                           <div className="celebration-content">
-                            <Badge tone={e.agreement?.customerSigned ? 'green' : 'gold'}>
-                              {statusLabel(e)}
+                            <Badge tone={eventFinalized(e, realAccount) ? 'green' : 'gold'}>
+                              {eventStatus(e, realAccount)}
                             </Badge>
-                            <h2>{e.name || 'Your next celebration'}</h2>
+                            <h2>{e.name.trim() || 'Untitled event'}</h2>
                             <p>
                               {dateLabel(e.date)} <span>·</span> {e.guests} guests
                             </p>
                             <div className="celebration-footer">
-                              <span>{e.motif}</span>
+                              <span>{e.submissionReference || e.motif}</span>
                               <button
-                                className="icon-button"
-                                aria-label={`Plan ${e.name}`}
-                                onClick={() =>
-                                  navigate(
-                                    realAccount && !e.submissionReference ? 'create' : 'studio',
-                                    e.id,
-                                  )
-                                }
+                                className="text-button"
+                                onClick={() => navigate(eventDestination(e, realAccount), e.id)}
                               >
-                                <ArrowUpRight size={20} />
+                                {realAccount
+                                  ? e.submissionReference
+                                    ? 'View layout'
+                                    : 'Resume brief'
+                                  : e.briefConfirmed
+                                    ? 'Open studio'
+                                    : 'Review brief'}
+                                <span className="sr-only">
+                                  {' '}
+                                  for {e.name.trim() || 'Untitled event'}
+                                </span>
+                                <ArrowUpRight size={15} />
                               </button>
                             </div>
                           </div>
