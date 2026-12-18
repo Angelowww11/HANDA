@@ -27,20 +27,21 @@ for (const width of [1440, 390]) {
         );
     const angle = () =>
       stage.evaluate(
-        (el) => parseFloat(getComputedStyle(el).getPropertyValue('--orbit-scroll')) || 0,
+        (el) => parseFloat(getComputedStyle(el.querySelector('.orbit-square:last-child')).getPropertyValue('--orbit-scroll')) || 0,
       );
-    await align(450);
+    await align(610);
     await expect.poll(angle).toBeLessThan(30);
     await page.waitForTimeout(450);
     const start = await angle();
+    const originY=(await stage.boundingBox()).y;
     const first = await page.locator('.constellation-card').first().boundingBox();
     await align(50);
     await expect.poll(angle).toBeGreaterThan(start + 20);
     await page.waitForTimeout(450);
     const last = await page.locator('.constellation-card').first().boundingBox();
     const startCentreX = first.x + first.width / 2;
-    expect(Math.abs(last.x + last.width / 2 - startCentreX)).toBeGreaterThan(12);
-    await align(450);
+    expect(Math.hypot(last.x + last.width / 2 - startCentreX,last.y-first.y+originY-(await stage.boundingBox()).y)).toBeGreaterThan(12);
+    await align(610);
     await expect.poll(angle).toBeCloseTo(start, 0);
     const pose = await page
       .locator('.constellation-card')

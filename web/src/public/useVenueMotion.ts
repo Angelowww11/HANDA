@@ -244,13 +244,13 @@ export function useVenueMotion(
             })
             .fromTo(
               frame,
-              { xPercent: reverse ? 5 : -5, opacity: 0 },
-              { xPercent: 0, opacity: 1, duration: 1, ease: 'power2.out' },
+              { clipPath: reverse ? 'inset(0 0 0 85%)':'inset(0 85% 0 0)', yPercent: 6 },
+              { clipPath:'inset(0 0% 0 0%)', yPercent:0, duration: 1, ease: 'power2.out' },
               0,
             )
             .fromTo(
               frame.querySelector('img'),
-              { xPercent: reverse ? -2 : 2, scale: 1.07 },
+              { xPercent: reverse ? -5 : 5, scale: 1.16 },
               { xPercent: 0, scale: 1, duration: 1, ease: 'none' },
               0,
             );

@@ -69,8 +69,6 @@ export function RoomArrival({
         /* The entrance remains usable. */
       }
       let stopped = false;
-      let resolveExit: (() => void) | undefined;
-      let departurePromise: Promise<void> | undefined;
       let timeline: gsap.core.Timeline | undefined;
       let assetDeadline: ReturnType<typeof setTimeout> | undefined;
       const later: gsap.core.Animation[] = [];
@@ -90,8 +88,6 @@ export function RoomArrival({
             ?.focus({ preventScroll: true });
         gsap.set([...controls, ...inspector], { clearProps: 'opacity,transform' });
         onObjects('finish');
-        resolveExit?.();
-        resolveExit = undefined;
       };
       const finish = () => {
         if (stopped && host.dataset.arrivalState === 'ready') return;
@@ -111,39 +107,12 @@ export function RoomArrival({
       };
       actions.current = {
         finish,
-        exit: () => {
-          if (host.dataset.arrivalState === 'leaving' && departurePromise) return departurePromise;
-          if (host.dataset.arrivalState === 'departed') return Promise.resolve();
-          departurePromise = new Promise<void>((resolve) => {
-            timeline?.kill();
-            later.forEach((animation) => animation.kill());
-            onObjects('finish');
-            resolveExit?.();
-            resolveExit = resolve;
-            stopped = true;
-            visible();
-            host.dataset.arrivalState = 'leaving';
-            gsap.set([paper, photo, lines], { opacity: 0 });
-            const departure = gsap.timeline({
-              onComplete: () => {
-                host.dataset.arrivalState = 'departed';
-                host.inert = true;
-                resolveExit?.();
-                resolveExit = undefined;
-              },
-            });
-            later.push(departure);
-            departure
-              .to(paper, { opacity: 1, duration: reduced ? 0.15 : 0.3 }, 0)
-              .fromTo(
-                photo,
-                { opacity: 0, rotationX: reduced ? 0 : 35 },
-                { opacity: 1, rotationX: 0, duration: reduced ? 0.15 : 0.7, ease: 'power3.out' },
-                0,
-              )
-              .to(lines, { opacity: 0, duration: 0.15 }, 0);
-          });
-          return departurePromise;
+        exit: async () => {
+          stopped = true;
+          timeline?.kill();
+          later.forEach((animation) => animation.kill());
+          gsap.set(host, { opacity: 0 });
+          complete();
         },
       };
       visible();
@@ -218,7 +187,6 @@ export function RoomArrival({
         later.forEach((animation) => animation.kill());
         onObjects('finish');
         gsap.set([...controls, ...inspector], { clearProps: 'opacity,transform' });
-        resolveExit?.();
       };
     },
     { scope: root, dependencies: [event.id, active, ready, reduced], revertOnUpdate: true },

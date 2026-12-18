@@ -68,7 +68,7 @@ for (const [width, height] of [
     await stage.hover({ position: { x: 1, y: 1 } });
     await expect(page.locator('.constellation-card').first()).toHaveCSS(
       'animation-play-state',
-      'paused',
+      'running',
     );
     await page.screenshot({ path: `../qa/gallery-page-fit/orbit-${width}.png` });
     await page.mouse.move(0, 0);

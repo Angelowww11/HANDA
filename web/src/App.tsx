@@ -280,7 +280,8 @@ function Workspace() {
         kind: 'page',
         direction: push ? direction : navigationDirection(),
         effect,
-        duration: leavingRoom ? 180 : undefined,
+        duration: leavingRoom ? 240 : undefined,
+        carry: !leavingRoom,
         ready: Promise.all([
           leavingRoom ? exitRoom() : undefined,
           next === 'studio'

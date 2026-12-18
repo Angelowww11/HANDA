@@ -26,6 +26,7 @@ import './transitions/carry-frame.css';
 import './skill-motion.css';
 import './public/setting-table.css';
 import './components/studio-fit.css';
+import './venue-studio.css';
 
 const bootRail = document.querySelector('.site-boot i');
 if (bootRail) {

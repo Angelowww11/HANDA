@@ -15,6 +15,7 @@ export type SlideOptions = {
   destinationImage?: () => HTMLImageElement | null;
   duration?: number;
   spatial?: boolean;
+  carry?: boolean;
 };
 
 let sequence = 0;
@@ -49,7 +50,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   const names = new Map<HTMLElement, string>();
   const headingTimes = new Map<HTMLElement, string>();
   const photograph =
-    !reduced && (kind === 'page' || selector === '.hero')
+    options.carry !== false && !reduced && (kind === 'page' || selector === '.hero')
       ? (takeCarriedImage() ?? (selector === '.hero' ? incomingImage(before) : undefined))
       : undefined;
   let snapshot: ViewTransition | undefined;
@@ -231,6 +232,16 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     after.dataset.motionPhase = 'in';
     document.dispatchEvent(new CustomEvent('handa:motion-enter', { detail: { target: selector } }));
     const moveIncoming = canTravel(after);
+    if (!reduced && !photograph) {
+      const heading = after.querySelector('h1, h2, .report-panel h3');
+      if (heading && !heading.closest('[hidden]')) {
+        void animate(
+          heading,
+          [{ clipPath: 'inset(0 0 75% 0)' }, { clipPath: 'inset(0)' }],
+          duration * 0.68,
+        );
+      }
+    }
     await Promise.all([
       animate(
         after,

@@ -206,10 +206,7 @@ function Site() {
               ? 'public'
               : 'missing';
       const apply = () => {
-        if (nextMode === 'public' && nextRoute === 'home' && mode !== 'public') {
-          setIntroRevealing(false);
-          setIntroDone(false);
-        }
+        if (nextMode === 'public' && mode !== 'public') finishIntro();
         setHash(next);
         setRawSession(nextSession);
       };
@@ -217,6 +214,7 @@ function Site() {
       else
         void slideChange(apply, {
           target: '#site-stage',
+          carry: nextMode !== 'public',
           kind: 'page',
           direction: navigationDirection(),
           effect:
@@ -233,7 +231,7 @@ function Site() {
       window.removeEventListener('hashchange', update);
       unsubscribe();
     };
-  }, [mode]);
+  }, [mode,finishIntro]);
   useEffect(() => {
     document.body.dataset.siteMode = mode;
     return () => {

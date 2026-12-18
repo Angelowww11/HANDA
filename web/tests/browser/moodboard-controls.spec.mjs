@@ -1,25 +1,20 @@
 import { test, expect } from '@playwright/test';
 
-test('pause and resume the automatic orbit with the keyboard', async ({ page }) => {
+test('orbit remains in motion with keyboard focus until reduced motion', async ({ page }) => {
   await page.goto('./#gallery');
   const pause = page.getByRole('button', { name: 'Pause auto-rotation' });
   const card = page.locator('.constellation-card').first();
   const square = page.locator('.orbit-square').first();
   await expect(card).toHaveCSS('animation-play-state', 'running');
-  await pause.focus();
-  await page.keyboard.press('Enter');
-  await expect(card).toHaveCSS('animation-play-state', 'paused');
-  await expect(square).toHaveCSS('animation-play-state', 'paused');
-  await page.keyboard.press('Tab');
+  await expect(pause).toHaveCount(0);
+  await card.focus();
+  await expect(square).toHaveCSS('animation-play-state','running');
   await expect(card).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(card).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(page.getByRole('button', { name: 'Resume auto-rotation' })).toBeFocused();
-  await expect(card).toHaveCSS('animation-play-state', 'paused');
-  await page.keyboard.press('Space');
+
   await expect(card).toHaveCSS('animation-play-state', 'running');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(pause).toHaveCount(0);

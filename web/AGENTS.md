@@ -71,3 +71,5 @@ Process correction: remove the six decorative icons beside the planning numbers.
 Transition correction: keep the wave transition. Remove floating icons, logo badges, leaf patterns, and ornamental borders from page transitions. Use fluid, asymmetric edges with a subtle paper-colored trail. Vary the opening direction. Keep page transitions under 800ms and frequent panel transitions under 400ms. Do not replace the wave with a straight curtain wipe.
 
 Direct line tracking: show one plain heritage line with no flower, tip marker, or duplicate path. Tie its drawing directly to scroll position. Complete it while the section bottom remains visible. Retract it immediately when scrolling upward. Do not add a timed catch-up or easing delay.
+
+Current venue studio revision. Keep the six public brief chapters with one visible action and a persistent progress meter. Assemble the slow orbit without hover pauses or a pause control. Remove evening mode, glowing edges, return photo enlargement and the Review photo. Keep editable measured layouts, detailed 3D previews and separate staff and demo reports. Obey the system motion preference.

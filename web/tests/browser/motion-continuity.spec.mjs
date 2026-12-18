@@ -159,7 +159,7 @@ test('the loader retains one visible thread and releases the completed page', as
   await expect(page.locator('#site-stage')).not.toHaveAttribute('inert', '');
 });
 
-test('experience words remain level and gallery photographs pause on hover', async ({ page }) => {
+test('experience words remain level and gallery photographs keep orbiting on hover', async ({ page }) => {
   await page.goto('./#experience');
   await revealExperience(page);
   await expect(page.getByRole('link', { name: 'Begin your event', exact: true })).toBeInViewport();
@@ -185,7 +185,8 @@ test('experience words remain level and gallery photographs pause on hover', asy
   const caption = await card.locator('.constellation-picture').boundingBox();
   await card.hover();
   const after = await card.locator('.constellation-picture').boundingBox();
-  expect(after.y).toBeCloseTo(caption.y, 0);
+  expect(after.width).toBeCloseTo(caption.width, 0);
+  await expect(card).toHaveCSS('animation-play-state','running');
   await card.click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });

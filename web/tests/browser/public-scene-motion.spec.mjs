@@ -32,14 +32,7 @@ test('six process chapters lead to an editable contact form without moving its i
   page,
 }) => {
   await page.goto('./#venue');
-  await expect(page.locator('.venue-large-number')).toHaveText([
-    '01',
-    '02',
-    '03',
-    '04',
-    '05',
-    '06',
-  ]);
+  await expect(page.locator('.guide-chapter')).toHaveCount(6);
   await expect(page.locator('.process-icon')).toHaveCount(0);
   await page.goto('./#contact');
   const name = page.locator('.venue-enquiry input[name="name"]');

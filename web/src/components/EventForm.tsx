@@ -10,7 +10,6 @@ import {
 } from 'react';
 import { slideChange } from '../services/motion';
 import { motionReduced } from '../services/motionPreference';
-import { preparePlanCarry } from '../transitions/planCarry';
 import {
   ArrowRight,
   ArrowLeft,
@@ -318,7 +317,6 @@ export function EventForm({
   }
   function goToStep(next: number, issue?: FormIssue) {
     if (submitting.current) return Promise.resolve();
-    const carryPlan = next === 5 ? preparePlanCarry() : () => {};
     const previousRequest = requestedStep.current;
     requestedStep.current = next;
     const apply = () => {
@@ -342,7 +340,6 @@ export function EventForm({
           ?.querySelector<HTMLElement>(`[data-step="${next}"] h2`)
           ?.focus({ preventScroll: true });
         formRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-        carryPlan();
       },
     });
   }
@@ -519,7 +516,7 @@ export function EventForm({
       )}
       {wizard && (
         <nav className="wizard-progress" aria-label="Event creation steps">
-          <div className="wizard-progress-caption">
+          <div className="brief-meter"><div className="wizard-progress-caption">
             <strong>Event brief</strong>
             <span aria-live="polite">
               Step {step + 1} of 6 · {steps[step]}
@@ -536,7 +533,7 @@ export function EventForm({
           >
             <span style={{ transform: `scaleX(${(step + 1) / 6})` }} />
           </div>
-          <ol>
+          </div><ol>
             {steps.map((label, index) => (
               <li key={label}>
                 <button

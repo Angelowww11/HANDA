@@ -101,14 +101,12 @@ export function MoodboardGallery({
   const root = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<number | null>(null);
-  const [paused, setPaused] = useState(false);
   const pending = useRef<Flight | null>(null);
   const departing = useRef<Flight | null>(null);
   const cleanup = useRef<() => void>(() => {});
   const origin = useRef<HTMLButtonElement | null>(null);
   const closing = useRef(false);
   const touchStart = useRef<number | null>(null);
-  const pointerPause = useRef(0);
   useGSAP(
     () => {
       const host = root.current;
@@ -116,53 +114,36 @@ export function MoodboardGallery({
       const cards = [...host.querySelectorAll<HTMLElement>('.constellation-card')];
       const centre = host.querySelector('.constellation-centre');
       const stage = host.querySelector<HTMLElement>('.constellation-stage');
-      // Scroll adds a reversible turn to the quiet idle orbit. The photographs
-      // counter-rotate in CSS, so their printed faces always stay upright.
-      gsap.fromTo(
-        stage,
-        { '--orbit-scroll': '-38deg' },
-        {
-          '--orbit-scroll': '118deg',
-          ease: 'none',
-          scrollTrigger: {
-            trigger: host,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: true,
-            invalidateOnRefresh: true,
-          },
-        },
-      );
+      if (!stage) return;
       const timeline = gsap.timeline({
         scrollTrigger: {
           trigger: host,
           start: 'top 82%',
-          end: 'top 8%',
-          scrub: 0.35,
+          end: 'top 4%',
+          scrub: true,
+          onUpdate(self) {
+            host.toggleAttribute('data-formed', self.progress >= 0.999);
+          },
+          onRefresh(self) {
+            host.toggleAttribute('data-formed', self.progress >= 0.999);
+          },
           invalidateOnRefresh: true,
         },
       });
-      cards.forEach((card, i) => {
-        const picture = card.querySelector('.constellation-picture');
-        timeline.fromTo(
-          picture,
-          {
-            x: 0,
-            y: 64,
-            scale: 0.76,
-            rotation: 0,
-            opacity: 0,
-          },
-          { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, duration: 1.3, ease: 'power3.out' },
-          i * 0.035,
-        );
-        timeline.fromTo(
-          card.querySelector('.constellation-label'),
-          { opacity: 0, y: 10 },
-          { opacity: 1, y: 0, duration: 0.35 },
-          0.75 + i * 0.035,
-        );
-      });
+      const elements = [...cards, ...host.querySelectorAll<HTMLElement>('.orbit-square')];
+      timeline.fromTo(
+        elements,
+        { '--spread': 0, '--orbit-scroll': '-65deg', opacity: 0 },
+        {
+          '--spread': 1,
+          '--orbit-scroll': '0deg',
+          opacity: 1,
+          duration: 1.25,
+          stagger: 0.028,
+          ease: 'power3.out',
+        },
+        0,
+      );
       timeline.fromTo(
         centre,
         { opacity: 0, y: 30, scale: 1 },
@@ -188,8 +169,7 @@ export function MoodboardGallery({
       observer.disconnect();
       document.removeEventListener('visibilitychange', sync);
       host.removeAttribute('data-orbit-active');
-      clearTimeout(pointerPause.current);
-      host.querySelector('.constellation-stage')?.removeAttribute('data-orbit-interacting');
+      host.removeAttribute('data-formed');
     };
   }, [ready, reduced]);
 
@@ -376,33 +356,10 @@ export function MoodboardGallery({
       <div className="constellation-panel">
         <div className="constellation-topline">
           <span className="venue-kicker">THE MOODBOARD</span>
-          {reduced ? (
-            <span>Ideas for your occasion</span>
-          ) : (
-            <button
-              type="button"
-              className="constellation-pause"
-              onClick={() => setPaused((value) => !value)}
-            >
-              {paused ? 'Resume' : 'Pause'} auto-rotation
-            </button>
-          )}
+          <span>Choose a photograph to explore</span>
         </div>
         <div className="constellation-orbit-space">
-          <div
-            className="constellation-stage"
-            data-orbit-paused={paused || undefined}
-            onPointerMove={(event) => {
-              if (reduced) return;
-              const stage = event.currentTarget;
-              stage.setAttribute('data-orbit-interacting', '');
-              clearTimeout(pointerPause.current);
-              pointerPause.current = window.setTimeout(
-                () => stage.removeAttribute('data-orbit-interacting'),
-                1200,
-              );
-            }}
-          >
+          <div className="constellation-stage">
             <div className="constellation-squares" aria-hidden="true">
               {[
                 { angle: -150, tone: 3, size: 2.4 },

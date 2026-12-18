@@ -42,11 +42,11 @@ for (const width of [1440, 768, 390]) {
     }
     const weddings = page.getByRole('button', { name: 'View weddings inspiration', exact: true });
     await weddings.hover();
-    await expect(weddings).toHaveCSS('animation-play-state', 'paused');
+    await expect(weddings).toHaveCSS('animation-play-state', 'running');
     const hovered = await weddings.boundingBox();
     await page.waitForTimeout(200);
     const held = await weddings.boundingBox();
-    expect(Math.abs(held.x - hovered.x)).toBeLessThan(1);
+    expect(Math.hypot(held.x-hovered.x,held.y-hovered.y)).toBeGreaterThan(.1);
     expect(Math.abs(hovered.width - cards[0].width)).toBeLessThan(1);
     await page.getByRole('button', { name: 'View weddings inspiration' }).click();
     await expect(page.locator('.venue-lightbox')).toBeVisible();
@@ -95,7 +95,7 @@ test('failed hero assets release the page and reduced motion has no public trave
   await page.reload();
   await expect(page.locator('.venue-intro')).toHaveCount(0);
   await expect(page.locator('.lenis')).toHaveCount(0);
-  await expect(page.locator('.setting-process')).not.toHaveClass(/has-process-pin/);
+  await expect(page.locator('.brief-guide')).not.toHaveClass(/has-process-pin/);
   expect(
     await page.evaluate(
       () =>

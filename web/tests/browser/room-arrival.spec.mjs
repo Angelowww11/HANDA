@@ -50,12 +50,12 @@ test('clicking during entry completes it within 300ms and keeps the canvas mount
   await expect(page.locator('.room-canvas canvas').first()).toHaveAttribute('data-instance','original');
 });
 
-test('a route exit reverses the room photograph and newer navigation keeps priority',async({page})=>{
+test('a route exit skips the room photograph and newer navigation keeps priority',async({page})=>{
   await page.goto('./#studio');
   await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state','ready');
   const nav=page.getByRole('navigation',{name:'Main navigation'});
   await nav.getByRole('button',{name:'My events 3',exact:true}).click();
-  await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state','leaving');
+  await expect(page.locator('.room-arrival[data-arrival-state=leaving]')).toHaveCount(0);
   await nav.getByRole('button',{name:'Quotations',exact:true}).click();
   await expect(page.locator('.page-quotes')).toBeVisible();
   await expect(page).toHaveURL(/#quotes$/);

@@ -201,6 +201,11 @@ export function VenueWebsite({
         const id = anchor?.hash.slice(1);
         if (!id || !['home', 'venue', 'occasions', 'experience', 'gallery', 'contact'].includes(id))
           return;
+        if (id === 'home' && window.scrollY <= 1) {
+          event.preventDefault();
+          setMenuOpen(false);
+          return;
+        }
         if (location.hash !== anchor?.hash && !(id === 'home' && !location.hash)) return;
         event.preventDefault();
         setMenuOpen(false);
@@ -375,9 +380,7 @@ export function VenueWebsite({
           </div>
           <div className="venue-hero-foot">
             <span>
-              ALBERTO’S BANQUET HALL
-              <br />
-              <small>Concept imagery · venue photographs coming soon</small>
+              <small>Illustrative setting · Venue photographs coming soon</small>
             </span>
             <a href="#venue">
               EXPLORE THE VENUE
@@ -466,11 +469,7 @@ export function VenueWebsite({
             aria-hidden="true"
             preserveAspectRatio="none"
           >
-            <path
-              className="thread-draw"
-              pathLength="1"
-              d="M-40 180 C180 20 1050 30 1080 260 C1110 490 440 520 440 285 C440 95 1070 340 900 620 C790 810 160 660 70 950"
-            />
+            <path className="thread-draw" pathLength="1" d="M35 460 Q350 120 615 465 T1165 415" />
           </svg>
           <div className="venue-heritage-top">
             <span className="venue-kicker">THE YEARS BRING US TOGETHER</span>
@@ -610,7 +609,7 @@ export function VenueWebsite({
           </div>
         </section>
 
-        <ProcessSteps ready={ready} />
+        <ProcessSteps />
 
         <ExperienceScene reduced={reduced} />
 
