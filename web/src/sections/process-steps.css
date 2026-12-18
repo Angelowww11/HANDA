@@ -23,12 +23,13 @@
 }
 .setting-process .process-path {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   z-index: -1;
   pointer-events: none;
-  overflow: visible;
+  overflow: hidden;
   opacity: 0.58;
 }
 .process-path path {
@@ -168,7 +169,7 @@
   margin-top: auto;
 }
 
-/* The uninterrupted curve belongs behind the numbers and the copy. */
+/* Both full-width wave rows belong behind the numbers and the copy. */
 .venue-site .setting-process .process-top-rule {
   background: #9aa57e48;
 }

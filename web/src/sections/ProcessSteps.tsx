@@ -35,7 +35,7 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
       let pathStops: number[] = [];
       let progress = 0;
       const draw = () => {
-        // Give each chapter equal scroll time, irrespective of the bridge's length.
+        // Give each chapter equal scroll time, irrespective of each wave's length.
         // The interpolation stays tied to scroll, so reversal has no timed catch-up.
         const stops = [0, ...pathStops, 1];
         const times = [0, ...thresholds, 1];
@@ -69,7 +69,14 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
       };
       const measure = () => {
         const box = columns.getBoundingClientRect();
-        svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+        const viewport = document.documentElement.clientWidth;
+        const left = -box.left - 32;
+        const right = viewport - box.left + 32;
+        // Use the viewport as the crop. The strokes continue past its edges,
+        // rather than ending at the otherwise invisible content gutters.
+        svg.style.left = `${-box.left}px`;
+        svg.style.width = `${viewport}px`;
+        svg.setAttribute('viewBox', `${-box.left} 0 ${viewport} ${box.height}`);
         const centres = cards.map((card) => {
           const b = card.querySelector('.process-number-wrap')!.getBoundingClientRect();
           return { x: b.left - box.left + b.width / 2, y: b.top - box.top + b.height / 2 };
@@ -77,9 +84,8 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         const mobile = matchMedia('(max-width:767px)').matches;
         const width = box.width;
         const stops: number[] = [];
-        // Measure the actual arc at each chapter, rather than the nearest point
-        // on a crossing curve. The return can pass behind the earlier copy
-        // without accidentally revealing an earlier or later chapter.
+        // Measure the actual arc at each chapter. The cumulative distance keeps
+        // the lower stroke hidden until the upper stroke leaves the viewport.
         const append = (part: number, command: string, chapter?: number) => {
           const path = paths[part];
           path.setAttribute('d', `${path.getAttribute('d') || ''} ${command}`.trim());
@@ -93,7 +99,7 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           const first = centres[0];
           append(
             0,
-            `M${width * 0.38} 0 C${first.x + 24} 4 ${first.x + 10} ${first.y - 22} ${first.x} ${first.y}`,
+            `M${left} 0 C${first.x - 28} 0 ${first.x + 10} ${first.y - 22} ${first.x} ${first.y}`,
             0,
           );
           centres.slice(1).forEach((point, index) => {
@@ -108,50 +114,36 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
             );
           });
           const last = centres[5];
-          append(
-            0,
-            `C12 ${last.y + 64} ${width * 0.54} ${box.height - 20} ${width * 0.7} ${box.height}`,
-          );
+          append(0, `C12 ${last.y + 64} ${right - 64} ${box.height - 20} ${right} ${box.height}`);
         } else {
-          const [one, two, three, four, five, six] = centres;
-          const span = four.y - one.y;
-          // Broad, tangent-linked curves replace the two ruled rows. The long
-          // return bends through the gap and the copy, like the heritage thread.
-          append(
-            0,
-            `M0 ${one.y + span * 0.38} C${width * 0.015} ${one.y + span * 0.22} ${one.x - 18} ${one.y + 22} ${one.x} ${one.y}`,
-            0,
-          );
-          append(
-            0,
-            `C${one.x + width * 0.1} ${one.y - span * 0.3} ${two.x - width * 0.12} ${two.y + span * 0.7} ${two.x} ${two.y}`,
-            1,
-          );
-          append(
-            0,
-            `C${two.x + width * 0.12} ${two.y - span * 0.5} ${three.x - width * 0.12} ${three.y + span * 0.28} ${three.x} ${three.y}`,
-            2,
-          );
-          append(
-            0,
-            `C${width * 0.99} ${three.y - span * 0.3} ${width} ${four.y - span * 0.1} ${width * 0.78} ${four.y - span * 0.18} C${width * 0.51} ${four.y - span * 0.28} ${width * 0.2} ${one.y + span * 0.28} ${four.x} ${four.y}`,
-            3,
-          );
-          append(1, `M${four.x} ${four.y}`);
-          append(
-            1,
-            `C${four.x - 28} ${four.y + span * 0.35} ${five.x - width * 0.12} ${five.y + span * 0.65} ${five.x} ${five.y}`,
-            4,
-          );
-          append(
-            1,
-            `C${five.x + width * 0.12} ${five.y - span * 0.65} ${six.x - width * 0.12} ${six.y + span * 0.28} ${six.x} ${six.y}`,
-            5,
-          );
-          append(
-            1,
-            `C${six.x + width * 0.1} ${six.y - span * 0.24} ${width * 0.98} ${six.y + span * 0.3} ${width} ${six.y + span * 0.46}`,
-          );
+          const pitch = (centres[2].x - centres[0].x) / 2;
+          const amplitude = Math.min(52, centres[0].y - 10, Math.max(24, pitch * 0.085));
+          const frequency = Math.PI / pitch;
+          // The two rows share one phase, wavelength and amplitude. Cubic
+          // Hermite segments meet at matching tangents, with no enclosed return.
+          [0, 1].forEach((row) => {
+            const chapters = centres.slice(row * 3, row * 3 + 3);
+            const baseline = chapters[0].y;
+            const wave = (x: number) =>
+              baseline + amplitude * Math.sin((x - centres[0].x) * frequency);
+            const slope = (x: number) =>
+              amplitude * frequency * Math.cos((x - centres[0].x) * frequency);
+            const knots = [left, right, ...chapters.map((point) => point.x)];
+            for (let x = centres[0].x - pitch * 2; x < right; x += pitch / 2)
+              if (x > left && !knots.some((knot) => Math.abs(knot - x) < 0.1)) knots.push(x);
+            knots.sort((a, b) => a - b);
+            append(row, `M${left} ${wave(left)}`);
+            knots.slice(1).forEach((x, index) => {
+              const previous = knots[index];
+              const third = (x - previous) / 3;
+              const chapter = chapters.findIndex((point) => Math.abs(point.x - x) < 0.1);
+              append(
+                row,
+                `C${previous + third} ${wave(previous) + slope(previous) * third} ${x - third} ${wave(x) - slope(x) * third} ${x} ${wave(x)}`,
+                chapter < 0 ? undefined : row * 3 + chapter,
+              );
+            });
+          });
         }
         lengths = paths.map((path) => path.getTotalLength());
         length = lengths.reduce((sum, part) => sum + part, 0);
@@ -163,7 +155,8 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           cards[index].dataset.pathPosition = position.toFixed(4);
           return gsap.utils.clamp(0, 1, position);
         });
-        thresholds = centres.map((_, index) => index * 0.145);
+        // Let the stroke enter from the screen edge before the first number appears.
+        thresholds = centres.map((_, index) => 0.04 + index * 0.145);
         if (reduced) progress = 1;
         draw();
       };
@@ -209,6 +202,8 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           path.removeAttribute('style');
           delete path.dataset.drawProgress;
         });
+        svg.style.removeProperty('left');
+        svg.style.removeProperty('width');
       };
     },
     { scope: root, dependencies: [ready, reduced], revertOnUpdate: true },

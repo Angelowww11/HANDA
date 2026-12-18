@@ -50,6 +50,17 @@ for (const width of [390, 1440])
         .locator('.process-path > path')
         .evaluateAll((paths) => paths.every((path) => getComputedStyle(path).opacity === '0')),
     ).toBe(true);
+    await move(0.02);
+    await expect(section.locator('.process-number-ink').first()).toHaveCSS('opacity', '0');
+    const entering = await section
+      .locator('.process-path path')
+      .first()
+      .evaluate((path) => ({
+        length: path.getTotalLength(),
+        remaining: Number.parseFloat(getComputedStyle(path).strokeDashoffset),
+      }));
+    expect(entering.remaining).toBeGreaterThan(0);
+    expect(entering.remaining).toBeLessThan(entering.length);
     await move(0.4);
     expect(Number(await progress())).toBeCloseTo(0.4, 1);
     const middle = await offset();
@@ -73,11 +84,34 @@ for (const width of [390, 1440])
           point.y - (number.top - columns.top + number.height / 2),
         );
       });
-      const end = paths[0].getPointAtLength(lengths[0]);
-      const start = lengths[1] ? paths[1].getPointAtLength(0) : end;
+      const active = paths.filter((_, index) => lengths[index] > 0);
+      const fullBleed = active.map((path) => {
+        const matrix = path.getScreenCTM();
+        const start = path.getPointAtLength(0).matrixTransform(matrix);
+        const end = path.getPointAtLength(path.getTotalLength()).matrixTransform(matrix);
+        return { start: start.x, end: end.x };
+      });
+      const rows = lengths[1] > 0;
+      const baselineGap = rows
+        ? paths[1].getPointAtLength(0).y - paths[0].getPointAtLength(0).y
+        : 0;
+      const shapeGaps = rows
+        ? Array.from({ length: 41 }, (_, index) => {
+            const fraction = index / 40;
+            const upper = paths[0].getPointAtLength(lengths[0] * fraction);
+            const lower = paths[1].getPointAtLength(lengths[1] * fraction);
+            return Math.hypot(upper.x - lower.x, lower.y - upper.y - baselineGap);
+          })
+        : [0];
       return {
         gaps,
-        join: Math.hypot(end.x - start.x, end.y - start.y),
+        fullBleed,
+        shapeGaps,
+        crop: {
+          left: host.querySelector('.process-path').getBoundingClientRect().left,
+          right: host.querySelector('.process-path').getBoundingClientRect().right,
+          viewport: document.documentElement.clientWidth,
+        },
         moveCounts: paths.map((path) => (path.getAttribute('d').match(/M/g) || []).length),
         backgrounds: [...host.querySelectorAll('.process-number-wrap')].map(
           (number) => getComputedStyle(number).backgroundColor,
@@ -85,7 +119,14 @@ for (const width of [390, 1440])
       };
     });
     expect(geometry.gaps.every((gap) => gap < 2)).toBe(true);
-    expect(geometry.join).toBeLessThan(0.1);
+    expect(
+      geometry.fullBleed.every(
+        (path) => path.start < -20 && path.end > geometry.crop.viewport + 20,
+      ),
+    ).toBe(true);
+    expect(Math.abs(geometry.crop.left)).toBeLessThan(1);
+    expect(Math.abs(geometry.crop.right - geometry.crop.viewport)).toBeLessThan(1);
+    expect(geometry.shapeGaps.every((gap) => gap < 0.5)).toBe(true);
     expect(geometry.moveCounts.every((count) => count <= 1)).toBe(true);
     expect(geometry.backgrounds.every((color) => color === 'rgba(0, 0, 0, 0)')).toBe(true);
     await page.screenshot({ path: `../qa/stage2-process-${width}.png` });
