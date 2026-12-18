@@ -30,6 +30,8 @@ for (const width of [390, 1440]) {
                 host.dataset.exchange === 'next' ? a.right - b.left : b.right - a.left,
               ),
               opacity: style.opacity,
+              surfaceOpacity: getComputedStyle(img.parentElement).opacity,
+              mask: getComputedStyle(img.parentElement).clipPath,
               filter: style.filter,
               old: getComputedStyle(prior).backgroundImage,
             });
@@ -47,7 +49,12 @@ for (const width of [390, 1440]) {
       expect(
         frames.every(
           (f) =>
-            f.opacity === '1' && f.filter === 'none' && f.old.includes('wedding-') && f.seam < 2,
+            f.opacity === '1' &&
+            f.surfaceOpacity === '1' &&
+            f.mask === 'none' &&
+            f.filter === 'none' &&
+            f.old.includes('wedding-') &&
+            f.seam < 2,
         ),
       ).toBe(true);
       await select.selectOption('Corporate');

@@ -15,7 +15,6 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
     if (!host || reduced) return;
     const seen = new WeakSet<Element>();
     const animations = new Set<Animation>();
-    const prepared = new Map<HTMLElement, string>();
     const splits: SplitText[] = [];
     let frame = 0;
     const play = (element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
@@ -42,34 +41,11 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
         });
         splits.push(split);
         split.chars.forEach((letter, index, all) => {
-          const progress = index / Math.max(1, all.length - 1);
-          play(
-            letter,
-            [
-              {
-                color: 'transparent',
-                webkitTextStrokeWidth: '.6px',
-                webkitTextStrokeColor: getComputedStyle(heading).color,
-                clipPath: 'ellipse(0% 0% at 50% 70%)',
-              },
-              {
-                color: 'transparent',
-                webkitTextStrokeWidth: '.6px',
-                clipPath: 'ellipse(110% 110% at 50% 50%)',
-                offset: 0.45,
-              },
-              {
-                color: getComputedStyle(heading).color,
-                webkitTextStrokeWidth: '0px',
-                clipPath: 'ellipse(110% 110% at 50% 50%)',
-              },
-            ],
-            {
-              duration: 1400,
-              delay: Math.sin((progress * Math.PI) / 2) * 230,
-              easing: motionEase.out,
-            },
-          );
+          play(letter, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], {
+            duration: 490,
+            delay: (index / Math.max(1, all.length - 1)) * 150,
+            easing: motionEase.out,
+          });
         });
       }
       const stamp = host.querySelector<HTMLElement>('.hero-date-stamp');
@@ -80,15 +56,9 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
             { transform: 'rotate(-28deg) scale(.66)', opacity: 0 },
             { transform: 'rotate(0deg) scale(1)', opacity: 1 },
           ],
-          { duration: 960, easing: motionEase.out },
+          { duration: 580, easing: motionEase.out },
         );
     }
-    const restore = (element: HTMLElement) => {
-      const opacity = prepared.get(element);
-      if (opacity === undefined) return;
-      element.style.opacity = opacity;
-      prepared.delete(element);
-    };
     const finishEntrance = () => {
       animations.forEach((animation) => {
         try {
@@ -97,7 +67,6 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
           animation.cancel();
         }
       });
-      [...prepared.keys()].forEach(restore);
     };
     document.addEventListener('handa:motion-will-capture', finishEntrance);
     const observer = new IntersectionObserver(
@@ -108,20 +77,19 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
           const element = entry.target as HTMLElement;
           // Never start a second entrance after a page or panel has already opened.
           if (document.documentElement.dataset.slideState === 'running' || document.hidden) {
-            restore(element);
             return;
           }
           const lead = element.classList.contains('hero-photo');
           const box = element.getBoundingClientRect();
           const mask = (p: number) => `path('${windowPath(box.width, box.height, p)}')`;
-          const animation = play(
+          play(
             element,
             [
               { opacity: 1, clipPath: mask(0) },
               { opacity: 1, clipPath: mask(0.55), offset: 0.56 },
               { opacity: 1, clipPath: mask(1) },
             ],
-            { duration: lead ? 1450 : 850, easing: motionEase.drawer, fill: 'both' },
+            { duration: lead ? 840 : 540, easing: motionEase.drawer, fill: 'both' },
           );
           const image = element.querySelector('img');
           if (image && lead)
@@ -131,15 +99,8 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
                 { transform: 'translateX(-9%) scale(1.2)' },
                 { transform: 'translateX(0%) scale(1)' },
               ],
-              { duration: 1400, easing: motionEase.out },
+              { duration: 820, easing: motionEase.out },
             );
-          animations.add(animation);
-          const finish = () => {
-            restore(element);
-            animations.delete(animation);
-            animation.cancel();
-          };
-          void animation.finished.then(finish, finish);
         });
       },
       { threshold: 0.08 },
@@ -147,17 +108,16 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
     const scan = () => {
       frame = 0;
       const carried = document.documentElement.dataset.slideState === 'running';
+      // The event preview owns the full exchange. A second mask would expose
+      // the surface beneath the two prints and change the incoming crop.
       host
         .querySelectorAll(
-          '.hero-photo, .celebration .event-photo, .event-row .event-photo, .create-photo-strip .event-photo, .event-preview-photo .event-photo, .event-preview-photo > img',
+          '.hero-photo, .celebration .event-photo, .event-row .event-photo, .create-photo-strip .event-photo',
         )
         .forEach((element) => {
           if (seen.has(element) || element.closest('[hidden]')) return;
           seen.add(element);
           if (carried) return;
-          const photograph = element as HTMLElement;
-          prepared.set(photograph, photograph.style.opacity);
-          photograph.style.opacity = '0.5';
           observer.observe(element);
         });
     };
@@ -175,7 +135,6 @@ export function useWorkspaceMotion(root: RefObject<HTMLElement | null>, route: s
       mutations.disconnect();
       cancelAnimationFrame(frame);
       animations.forEach((animation) => animation.cancel());
-      [...prepared.keys()].forEach(restore);
       splits.forEach((split) => split.revert());
     };
   }, [root, route, reduced]);
