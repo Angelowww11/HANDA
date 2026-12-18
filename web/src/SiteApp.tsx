@@ -154,10 +154,20 @@ function Site() {
   const reduced = useMotionPreference();
   const [introRevealing, setIntroRevealing] = useState(false);
   const revealIntro = useCallback(() => setIntroRevealing(true), []);
-  const [introDone, setIntroDone] = useState(
-    () => !!location.hash && location.hash !== '#home',
-  );
+  const [introDone, setIntroDone] = useState(() => {
+    if (location.hash && location.hash !== '#home') return true;
+    try {
+      return sessionStorage.getItem('handa.intro-seen') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const finishIntro = useCallback(() => {
+    try {
+      sessionStorage.setItem('handa.intro-seen', 'true');
+    } catch {
+      // The page remains usable when browser storage is unavailable.
+    }
     setIntroDone(true);
   }, []);
   const [rawSession, setRawSession] = useState(sessionSnapshot);

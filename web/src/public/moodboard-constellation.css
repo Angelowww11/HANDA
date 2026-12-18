@@ -10,10 +10,10 @@
   top: 0;
   height: 100svh;
   box-sizing: border-box;
-  padding: 96px var(--venue-gutter) 22px;
+  padding: 80px var(--venue-gutter) 32px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 14px;
+  gap: 10px;
 }
 .constellation-orbit-space {
   min-width: 0;
