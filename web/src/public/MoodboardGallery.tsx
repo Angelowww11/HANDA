@@ -115,7 +115,7 @@ export function MoodboardGallery({
             trigger: stage,
             start: 'top bottom',
             end: 'bottom top',
-            scrub: 0.35,
+            scrub: true,
             invalidateOnRefresh: true,
           },
         },
@@ -398,8 +398,8 @@ export function MoodboardGallery({
             className={`constellation-card constellation-card-${i}${photo.detail ? ' is-detail' : ''}`}
             style={
               {
-                '--orbit-angle': `${[-102, -80, -35, 25, 78, 100, 148, 220][i]}deg`,
-                '--photo-size': `${[14, 10, 9, 13, 10, 11, 8, 12][i]}cqw`,
+                '--orbit-angle': `${-112.5 + i * 45}deg`,
+                '--photo-size': `${[26, 22, 23, 25, 21, 24, 22, 24][i]}cqw`,
               } as CSSProperties
             }
             onClick={(e) => open(i, e.currentTarget)}

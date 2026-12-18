@@ -13,6 +13,7 @@ async function openInspiration(page) {
   await page.getByRole('button', { name: 'Forest & gold', exact: true }).click();
   await page.getByRole('button', { name: 'Continue to venue', exact: true }).click();
   await page.getByRole('button', { name: 'Continue to inspiration', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'AI event preview', exact: true })).toBeVisible();
 }
 
 test('the AI preview is an honest inactive placeholder without a generation request', async ({

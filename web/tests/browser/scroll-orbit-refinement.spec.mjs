@@ -21,7 +21,9 @@ for (const width of [1440, 390]) {
         top,
       );
     const angle = () =>
-      stage.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--orbit-scroll')));
+      stage.evaluate(
+        (el) => parseFloat(getComputedStyle(el).getPropertyValue('--orbit-scroll')) || 0,
+      );
     await align(450);
     await expect.poll(angle).toBeLessThan(30);
     await page.waitForTimeout(450);
@@ -41,7 +43,10 @@ for (const width of [1440, 390]) {
       .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).b);
     expect(Math.abs(pose)).toBeLessThan(0.001);
     const size = await stage.boundingBox();
-    if (width === 1440) expect(size.width).toBeGreaterThan(1000);
+    if (width === 1440) {
+      expect(size.width).toBeLessThan(700);
+      expect(first.width).toBeGreaterThan(150);
+    } else expect(first.width).toBeGreaterThan(60);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('.constellation-card').first()).toHaveCSS('animation-name', 'none');
     const still = await angle();
@@ -63,9 +68,14 @@ test('the YOUR WAY entrance stays visible during arrival and replays after leavi
       top,
     );
   const progress = () => scene.evaluate((el) => Number(el.dataset.experienceReveal));
+  const printedWord = scene.locator('.experience-letter-window > span').first();
+  const rise = () =>
+    printedWord.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
   await expect.poll(progress).toBe(1);
+  await expect.poll(rise).toBeLessThan(0.1);
   await position(1200);
   await expect.poll(progress).toBe(0);
+  await expect.poll(rise).toBeGreaterThan(30);
   await position(100);
   await expect
     .poll(async () => {
@@ -74,8 +84,10 @@ test('the YOUR WAY entrance stays visible during arrival and replays after leavi
     })
     .toBe(true);
   await expect.poll(progress).toBe(1);
+  await expect.poll(rise).toBeLessThan(0.1);
   await position(-1500);
   await expect.poll(progress).toBe(0);
+  await expect.poll(rise).toBeGreaterThan(30);
   await position(100);
   await expect
     .poll(async () => {

@@ -24,22 +24,29 @@ for (const width of [1440, 768, 390]) {
     await page.screenshot({
       path: `${process.env.HANDA_CAPTURE_STAGE ? '../design/dec17' : '../qa'}/stage4-occasions-${width}.png`,
     });
-    await page.locator('.photo-constellation').evaluate(el => el.scrollIntoView({block:'start', behavior:'instant'}));
+    await page
+      .locator('.photo-constellation')
+      .evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await expect(page.locator('.constellation-card')).toHaveCount(8);
-    await page.locator('.constellation-stage').hover({position:{x:1,y:1}});
-    const cards = await page.locator('.constellation-card').evaluateAll(nodes => nodes.map(node => {
-      const r = node.getBoundingClientRect();
-      return {x:r.x, y:r.y, width:r.width, right:r.right};
-    }));
+    await page.locator('.constellation-stage').hover({ position: { x: 1, y: 1 } });
+    const cards = await page.locator('.constellation-card').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const r = node.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, right: r.right };
+      }),
+    );
     for (const card of cards) {
       expect(card.x).toBeGreaterThanOrEqual(0);
       expect(card.right).toBeLessThanOrEqual(width);
       expect(card.width).toBeGreaterThan(30);
     }
-    const weddings = page.getByRole('button', {name:'View weddings inspiration',exact:true});
+    const weddings = page.getByRole('button', { name: 'View weddings inspiration', exact: true });
     await weddings.hover();
+    await expect(weddings).toHaveCSS('animation-play-state', 'paused');
     const hovered = await weddings.boundingBox();
-    expect(Math.abs(hovered.x - cards[0].x)).toBeLessThan(1);
+    await page.waitForTimeout(200);
+    const held = await weddings.boundingBox();
+    expect(Math.abs(held.x - hovered.x)).toBeLessThan(1);
     expect(Math.abs(hovered.width - cards[0].width)).toBeLessThan(1);
     await page.getByRole('button', { name: 'View weddings inspiration' }).click();
     await expect(page.locator('.venue-lightbox')).toBeVisible();
