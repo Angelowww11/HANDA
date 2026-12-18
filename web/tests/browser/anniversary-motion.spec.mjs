@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { revealExperience } from './experience.helpers.mjs';
 
 const demo = async (page) =>
   page.addInitScript(() => {
@@ -93,6 +94,7 @@ test('mobile experience stays centered, visible, and animated after a resize', a
   await page.setViewportSize({ width: 390, height: 844 });
   const section = page.locator('.venue-experience');
   await section.evaluate((el) => window.scrollTo(0, scrollY + el.getBoundingClientRect().top));
+  await revealExperience(page);
   await expect
     .poll(() =>
       page.locator('.venue-experience-list').evaluate((el) => Number(getComputedStyle(el).opacity)),
@@ -133,11 +135,12 @@ test('mobile experience stays centered, visible, and animated after a resize', a
 });
 
 for (const width of [390, 768, 1440]) {
-  test(`experience deep link shows every link without extra scrolling at ${width}px`, async ({
+  test(`experience links remain visible after the scroll sequence at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('./#experience');
+    await revealExperience(page);
     await expect
       .poll(() =>
         page
@@ -168,6 +171,7 @@ for (const width of [390, 768, 1440]) {
 test('rotating a phone preserves the experience scene and its controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./#experience');
+  await revealExperience(page);
   await expect(page.getByRole('link', { name: 'Begin your event' })).toBeInViewport();
   await expect
     .poll(() =>
@@ -177,6 +181,7 @@ test('rotating a phone preserves the experience scene and its controls', async (
     )
     .toBe(true);
   await page.setViewportSize({ width: 844, height: 390 });
+  await revealExperience(page);
   await expect
     .poll(() =>
       page
@@ -192,6 +197,7 @@ test('rotating a phone preserves the experience scene and its controls', async (
     expect(box.y + box.height).toBeLessThan(390);
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  await revealExperience(page);
   await expect
     .poll(() =>
       page

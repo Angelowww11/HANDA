@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-/** The letter masks, selection rolls and photograph each own a separate surface. */
+/** Joined type opens the space for the three choices, as one reversible scene. */
 export function useExperienceMotion(
   root: RefObject<HTMLElement | null>,
   reduced: boolean,
@@ -17,92 +17,144 @@ export function useExperienceMotion(
       const host = root.current;
       if (!host || reduced) return;
       const select = gsap.utils.selector(host);
-      const stage = host.querySelector('.venue-experience-stage');
-      const entrance = gsap.timeline({
-        defaults: { ease: 'power3.out' },
-        scrollTrigger: {
-          trigger: stage,
-          start: 'top 72%',
-          end: 'bottom top',
-          toggleActions: 'play reset play reverse',
-          onLeave: () => {
-            host.dataset.experienceReveal = '0';
+      const stage = host.querySelector<HTMLElement>('.venue-experience-stage');
+      const words = [...host.querySelectorAll<HTMLElement>('.venue-experience-word')];
+      if (!stage || words.length !== 2) return;
+      const media = gsap.matchMedia();
+      media.add({ desktop: '(min-width: 768px)', mobile: '(max-width: 767px)' }, (context) => {
+        const desktop = Boolean(context.conditions?.desktop);
+        host.classList.add('has-experience-motion');
+        host.dataset.experienceMode = desktop ? 'split' : 'stack';
+        host.dataset.experienceReveal = '0';
+
+        // Read the actual printed widths after fonts and on every resize. The
+        // joined title keeps a real word space instead of overlapping letters.
+        const joined = (word: HTMLElement) => {
+          const [one, two] = words;
+          const gap = Math.max(12, Math.min(30, parseFloat(getComputedStyle(one).fontSize) * 0.2));
+          const first = word === one;
+          if (desktop) {
+            const start = (stage.clientWidth - one.offsetWidth - gap - two.offsetWidth) / 2;
+            const left = first ? start : start + one.offsetWidth + gap;
+            return { x: left - word.offsetLeft, y: 0 };
+          }
+          const start = (stage.clientHeight - one.offsetHeight - gap - two.offsetHeight) / 2;
+          const top = first ? start : start + one.offsetHeight + gap;
+          return { x: 0, y: top - word.offsetTop };
+        };
+        const entrance = gsap.timeline({
+          paused: true,
+          defaults: { ease: 'power1.out' },
+        });
+        entrance
+          .fromTo(
+            words,
+            {
+              x: (_index: number, word: HTMLElement) => joined(word).x,
+              y: (_index: number, word: HTMLElement) => joined(word).y,
+              opacity: 1,
+            },
+            { x: 0, y: 0, opacity: 0.58, duration: desktop ? 0.65 : 0.5 },
+            0,
+          )
+          .fromTo(
+            select('.venue-experience-images'),
+            { scale: 1.045 },
+            { scale: 1, duration: 1, ease: 'none' },
+            0,
+          )
+          .fromTo(
+            select('.venue-experience-list'),
+            { yPercent: 120, opacity: 0 },
+            { yPercent: 0, opacity: 1, duration: desktop ? 0.68 : 0.42 },
+            desktop ? 0.18 : 0.5,
+          )
+          .fromTo(
+            select('.venue-experience-list > a'),
+            { '--link-reveal': 0 },
+            { '--link-reveal': 1, duration: 0.35, stagger: 0.06 },
+            desktop ? 0.28 : 0.52,
+          )
+          .fromTo(
+            select('.venue-experience-action'),
+            { y: 24, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.18 },
+            0.82,
+          )
+          .fromTo(
+            select('.experience-scene-note'),
+            { y: 12, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.18 },
+            0.82,
+          );
+        // Whole rows settle in sequence; the letters never form a diagonal.
+        select('.venue-experience-list > a').forEach((row: HTMLElement, index: number) => {
+          entrance.fromTo(
+            row,
+            { yPercent: [0, 30, 117][index] ?? 0 },
+            { yPercent: 0, duration: desktop ? 0.55 : 0.38 },
+            desktop ? 0.3 : 0.54,
+          );
+        });
+        entrance.eventCallback('onUpdate', () => {
+          host.dataset.experienceReveal = entrance.progress().toFixed(3);
+        });
+        // One playhead presents both scroll and keyboard arrival. A focused
+        // choice remains readable until focus leaves the photographic stage.
+        const render = (progress: number) =>
+          entrance.progress(host.contains(document.activeElement) ? 1 : progress);
+        const trigger = ScrollTrigger.create({
+          id: 'your-way',
+          trigger: host,
+          start: desktop ? 'top top' : 'top 92%',
+          end: desktop ? 'bottom bottom' : 'top 8%',
+          onRefreshInit: () => {
+            entrance.invalidate();
           },
-        },
+          onRefresh: (self) => {
+            render(self.progress);
+          },
+          onUpdate: (self) => {
+            render(self.progress);
+          },
+        });
+        let focusFrame = 0;
+        const focus = () => {
+          render(1);
+        };
+        const blur = () => {
+          cancelAnimationFrame(focusFrame);
+          focusFrame = requestAnimationFrame(() => {
+            render(trigger.progress);
+          });
+        };
+        host.addEventListener('focusin', focus);
+        host.addEventListener('focusout', blur);
+        if (host.contains(document.activeElement)) focus();
+        return () => {
+          cancelAnimationFrame(focusFrame);
+          trigger.kill();
+          host.removeEventListener('focusin', focus);
+          host.removeEventListener('focusout', blur);
+          // Refresh can recapture a from-tween's printed pose. Clear only this
+          // scene's owned surfaces when the motion preference changes.
+          [
+            ...words,
+            ...select(
+              '.venue-experience-images, .venue-experience-list, .venue-experience-list > a, .venue-experience-action, .experience-scene-note',
+            ),
+          ].forEach((node: HTMLElement) => {
+            node.style.removeProperty('transform');
+            node.style.removeProperty('opacity');
+            node.style.removeProperty('--link-reveal');
+          });
+          host.classList.remove('has-experience-motion');
+          host.removeAttribute('data-experience-reveal');
+          host.removeAttribute('data-experience-mode');
+        };
       });
-      // Both side words rise together. A timed entrance remains visible after
-      // a quick scroll, and resets only after this scene leaves the viewport.
-      ['one', 'two'].forEach((side) => {
-        entrance.fromTo(
-          select(`.venue-experience-word--${side} .experience-letter-window > span`),
-          { yPercent: 115, xPercent: 0, rotation: 0, opacity: 0 },
-          {
-            yPercent: 0,
-            xPercent: 0,
-            rotation: 0,
-            opacity: 1,
-            duration: 1.6,
-            stagger: 0,
-            ease: 'power3.out',
-          },
-          0,
-        );
-      });
-      entrance
-        .fromTo(
-          select('.venue-experience-images'),
-          { opacity: 0.45, scale: 1.1 },
-          { opacity: 1, scale: 1, duration: 2.1, ease: 'power2.out' },
-          0,
-        )
-        .fromTo(
-          select('.venue-experience-list > a'),
-          { '--link-reveal': 0 },
-          {
-            '--link-reveal': 1,
-            duration: 1.5,
-            stagger: { amount: 0.28, ease: 'power2.out' },
-          },
-          0,
-        )
-        .fromTo(
-          select('.venue-experience-action'),
-          { opacity: 0 },
-          {
-            opacity: 1,
-            duration: 0.9,
-          },
-          0.85,
-        );
-      entrance.fromTo(
-        select('.experience-scene-note'),
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.55 },
-        1,
-      );
-      select('.experience-row-ink').forEach((row: HTMLElement, rowIndex: number) => {
-        entrance.fromTo(
-          row.querySelectorAll('.experience-caption-ink'),
-          { yPercent: 118, rotationX: 0, opacity: 0 },
-          {
-            yPercent: 0,
-            rotationX: 0,
-            opacity: 1,
-            duration: 1.5,
-            stagger: 0,
-            ease: 'power4.out',
-          },
-          0.18 + rowIndex * 0.14,
-        );
-      });
-      entrance.eventCallback('onUpdate', () => {
-        host.dataset.experienceReveal = entrance.progress().toFixed(3);
-      });
-      const focus = () => entrance.progress(1).pause();
-      host.addEventListener('focusin', focus);
       return () => {
-        host.removeEventListener('focusin', focus);
-        host.removeAttribute('data-experience-reveal');
+        media.revert();
       };
     },
     { scope: root, dependencies: [reduced], revertOnUpdate: true },
@@ -127,7 +179,7 @@ export function useExperienceMotion(
         );
         animations.push({ node: note, animation });
       }
-      host.querySelectorAll<HTMLElement>('.experience-word-pose').forEach((node, index) => {
+      host.querySelectorAll<HTMLElement>('.experience-word-pose').forEach((node) => {
         const animation = node.animate(
           [
             { transform: getComputedStyle(node).transform },

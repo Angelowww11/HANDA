@@ -120,9 +120,17 @@
   }
 }
 @container moodboard-orbit (max-width:740px) {
-  .venue-site .constellation-centre p,
+  .venue-site .constellation-centre h2 {
+    margin: 14px 0;
+  }
+  .venue-site .constellation-centre p {
+    font-size: 14px;
+    line-height: 1.4;
+  }
   .constellation-centre .constellation-hint {
-    display: none;
+    margin-top: 14px;
+    line-height: 1.4;
+    letter-spacing: 0.12em;
   }
 }
 @container moodboard-orbit (max-width:560px) {

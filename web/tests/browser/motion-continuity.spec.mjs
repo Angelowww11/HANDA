@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { revealExperience } from './experience.helpers.mjs';
 
 for (const width of [1440, 390]) {
   test(`the loader releases a delayed photograph promptly when skipped at ${width}px`, async ({
@@ -158,10 +159,9 @@ test('the loader retains one visible thread and releases the completed page', as
   await expect(page.locator('#site-stage')).not.toHaveAttribute('inert', '');
 });
 
-test('experience words remain level and gallery photographs pause on hover', async ({
-  page,
-}) => {
+test('experience words remain level and gallery photographs pause on hover', async ({ page }) => {
   await page.goto('./#experience');
+  await revealExperience(page);
   await expect(page.getByRole('link', { name: 'Begin your event', exact: true })).toBeInViewport();
   const ink = page.locator('.venue-experience-word--one .experience-word-ink');
   const before = await ink.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
@@ -171,9 +171,17 @@ test('experience words remain level and gallery photographs pause on hover', asy
     .toBe(before);
 
   await page.goto('./#gallery');
+  await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(() =>
+      page
+        .locator('.photo-constellation')
+        .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+    )
+    .toBeLessThan(2);
   const card = page.locator('.constellation-card').first();
   await page.locator('.constellation-stage').scrollIntoViewIfNeeded();
-  await page.locator('.constellation-stage').hover({position:{x:1,y:1}});
+  await page.locator('.constellation-stage').hover({ position: { x: 1, y: 1 } });
   const caption = await card.locator('.constellation-picture').boundingBox();
   await card.hover();
   const after = await card.locator('.constellation-picture').boundingBox();

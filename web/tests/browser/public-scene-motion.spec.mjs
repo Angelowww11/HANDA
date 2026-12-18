@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { revealExperience } from './experience.helpers.mjs';
 for (const width of [390, 1440]) {
   test(`rapid experience choices keep one readable label and the latest photograph at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('./#experience');
+    await revealExperience(page);
     await expect(
       page.getByRole('link', { name: 'Begin your event', exact: true }),
     ).toBeInViewport();

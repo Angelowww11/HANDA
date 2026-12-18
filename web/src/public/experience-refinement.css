@@ -1,4 +1,17 @@
 /* Three chapter choices share one photographic stage and one type rhythm. */
+.venue-site .venue-experience.has-experience-motion[data-experience-mode='split'] {
+  height: 280svh;
+}
+.venue-site
+  .venue-experience.has-experience-motion[data-experience-mode='split']
+  .venue-experience-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+.venue-site .venue-experience.has-experience-motion .venue-experience-list > a {
+  transition: color 450ms ease;
+}
 .venue-site .venue-experience .experience-word-pose {
   display: inline-block;
 }
@@ -62,11 +75,19 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .venue-site .venue-experience .venue-experience-word,
+  .venue-site .venue-experience .venue-experience-images,
+  .venue-site .venue-experience .venue-experience-list,
+  .venue-site .venue-experience .venue-experience-list > a,
+  .venue-site .venue-experience .venue-experience-action,
   .venue-site .venue-experience .experience-word-pose,
   .venue-site .venue-experience .experience-scene-note,
   .venue-site .venue-experience .experience-note-copy {
     opacity: 1 !important;
     transform: none !important;
+  }
+  .venue-site .venue-experience .venue-experience-list > a {
+    --link-reveal: 1 !important;
   }
   .venue-site .venue-experience .venue-experience-list > a .experience-row-ink {
     transform: none !important;
