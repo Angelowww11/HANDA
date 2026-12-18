@@ -53,6 +53,18 @@ A subagent fixes and verifies the FAQ transition. The parent implements the gall
 
 Vercel confirms the deployment is Ready. The public Handa address points to this build.
 
+## Refresh and spacing follow-up
+
+Runtime `17357f2` remembers a completed or skipped intro in session storage.
+Refreshing the page does not repeat the intro in the same browser tab session.
+A fresh session can play the intro again. Blocked storage does not prevent the page from opening.
+
+The desktop gallery now uses 80px top padding, 32px bottom padding, and 10px grid gaps.
+This reduces the upper empty space while preserving the header clearance and complete circle.
+The production build and all ten intro and screen-fit checks pass.
+
+Changed files: `SiteApp.tsx`, `moodboard-constellation.css`, and `intro-session.spec.mjs`.
+
 ## Review images
 
 - [Desktop](../design/gallery-page-fit/desktop.png)
