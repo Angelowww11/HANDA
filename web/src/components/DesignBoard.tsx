@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { ArrowRight, Search, BookOpen, Trash2 } from 'lucide-react';
+import { EventPhoto } from './EventPhoto';
+import { FurniturePreview } from './FurniturePreview';
+import { motionReduced } from '../services/motionPreference';
 import { sampleIdeas } from '../domain/inspiration';
 import { suggestedFinish } from '../domain/requests';
 import { explainRequest } from '../services/assistant';
@@ -57,6 +60,18 @@ export function DesignBoard({
       savedUrls.current = [];
     };
   }, [event.id]);
+  const matches = useRef<HTMLDivElement>(null);
+  function showMatches(text: string) {
+    setRequest(text);
+    setSearched(text.trim());
+    requestAnimationFrame(() => {
+      matches.current?.focus({ preventScroll: true });
+      matches.current?.scrollIntoView({
+        block: 'nearest',
+        behavior: motionReduced() ? 'instant' : 'smooth',
+      });
+    });
+  }
   const result = searched
     ? explainRequest(searched + ' ' + (event.referenceTags ?? ''), event, guidance)
     : null;
@@ -72,10 +87,8 @@ export function DesignBoard({
           {sampleIdeas.map((idea) => (
             <button
               key={idea.title}
-              onClick={() => {
-                setRequest(idea.request);
-                setSearched(idea.request);
-              }}
+              aria-pressed={request === idea.request}
+              onClick={() => showMatches(idea.request)}
             >
               <i style={{ backgroundColor: finishes[idea.finish ?? 'Ivory'] }} />
               <strong>{idea.title}</strong>
@@ -89,7 +102,7 @@ export function DesignBoard({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (request.trim()) setSearched(request.trim());
+            if (request.trim()) showMatches(request);
           }}
         >
           <label>
@@ -107,14 +120,7 @@ export function DesignBoard({
               'Gold ceremony chairs',
               'Round tables with sage linen',
             ].map((q) => (
-              <button
-                type="button"
-                key={q}
-                onClick={() => {
-                  setRequest(q);
-                  setSearched(q);
-                }}
-              >
+              <button type="button" key={q} onClick={() => showMatches(q)}>
                 {q}
               </button>
             ))}
@@ -163,11 +169,20 @@ export function DesignBoard({
           </div>
         )}
         {result && (
-          <div className="retrieval-results" aria-live="polite">
+          <div
+            className="retrieval-results"
+            key={searched}
+            ref={matches}
+            role="region"
+            tabIndex={-1}
+            aria-label="Catalog matches"
+            aria-live="polite"
+          >
             <small>Matches from the sample catalog</small>
             <p>{result.text}</p>
             {result.items.map((i) => (
               <div className="catalog-match" key={i.id}>
+                <FurniturePreview itemId={i.id} finish={suggestedFinish(searched)} />
                 <div>
                   <strong>{i.name}</strong>
                   <small>
@@ -300,20 +315,36 @@ export function DesignBoard({
         </details>
       </section>
       <aside className="board-sample">
-        <img src="./images/wedding-1440.webp" alt="Illustrative ivory and gold reception setting" />
+        <EventPhoto type={event.type} />
         <h3>{event.motif}</h3>
         <p>Sample inspiration · {event.name}</p>
-        <div className="board-colors">
-          {Object.entries(finishes).map(([k, c]) => (
-            <span key={k}>
-              <i style={{ background: c }} />
-              {k}
-            </span>
-          ))}
-        </div>
+        {!!event.palette?.length && (
+          <div className="board-palette" role="group" aria-label="Your event palette">
+            {event.palette.map((color, index) => (
+              <span key={index}>
+                <i style={{ backgroundColor: color }} />
+                {color}
+              </span>
+            ))}
+          </div>
+        )}
+        <details className="work-details">
+          <summary>Available fabric colors</summary>
+          <div className="board-colors">
+            {Object.entries(finishes).map(([k, c]) => (
+              <span key={k}>
+                <i style={{ background: c }} />
+                {k}
+              </span>
+            ))}
+          </div>
+        </details>
         <h3>
           <BookOpen size={16} /> Saved materials
         </h3>
+        {!event.placements.length && (
+          <p>Add furniture to your floor plan to see the materials here.</p>
+        )}
         {materialList(event.placements).map(([k, n]) => (
           <div className="materials-row" key={k}>
             <span>{k}</span>
