@@ -343,11 +343,15 @@
 .constellation-viewer-nav {
   display: flex;
   gap: 12px;
-  justify-content: center;
+  justify-content: flex-start;
+  align-items: flex-start;
+  overflow-x: auto;
+  min-height: 164px;
   flex-shrink: 0;
   padding: 8px 0 0;
 }
 .constellation-viewer-nav button {
+  flex-shrink: 0;
   width: clamp(96px, 8vw, 128px);
   padding: 4px;
   border: 1px solid transparent;
@@ -361,9 +365,10 @@
   opacity: 1;
   border-color: #777f6b;
 }
-.constellation-viewer-nav .event-photo {
-  aspect-ratio: 4/3;
-  height: 74px;
+.venue-site .photo-constellation .constellation-viewer-nav .event-photo {
+  aspect-ratio: 1;
+  height: auto;
+  width: 100%;
 }
 .constellation-viewer-nav button > span {
   display: block;
@@ -441,7 +446,7 @@
     justify-content: flex-start;
     overflow-x: auto;
     gap: 8px;
-    min-height: 94px;
+    min-height: 132px;
   }
   .constellation-viewer-nav button {
     width: 96px;

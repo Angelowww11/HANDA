@@ -27,20 +27,23 @@ for (const width of [1440, 390])
     expect(colors).toEqual({ filter: 'none', back: 'rgb(238, 236, 229)' });
     await page.getByRole('button', { name: 'Next inspiration', exact: true }).click();
     await expect(viewer.getByRole('heading', { name: 'Debuts', exact: true })).toBeVisible();
-    await expect(page.locator('.constellation-exchange')).toHaveCount(0);
+    await expect(page.locator('.constellation-flight')).toHaveCount(0);
     for (const name of ['View gatherings', 'View weddings', 'View celebrations'])
       await viewer.getByRole('button', { name, exact: true }).click();
     await expect(viewer.getByRole('heading', { name: 'Celebrations', exact: true })).toBeVisible();
-    await expect(page.locator('.constellation-exchange')).toHaveCount(0);
+    await expect(page.locator('.constellation-flight')).toHaveCount(0);
     const thumbs = await viewer
       .locator('.constellation-viewer-nav button')
       .evaluateAll((nodes) =>
         nodes.map((el) => ({
           width: el.getBoundingClientRect().width,
           opacity: getComputedStyle(el).opacity,
-          filter: getComputedStyle(el.querySelector('img')).filter,
+        filter: getComputedStyle(el.querySelector('img')).filter,
+        square: el.querySelector('.event-photo').getBoundingClientRect().width / el.querySelector('.event-photo').getBoundingClientRect().height,
         })),
       );
+    expect(thumbs.every(thumb => Math.abs(thumb.square - 1) < 0.01)).toBe(true);
+    await viewer.locator('.constellation-viewer-nav').screenshot({ path: `../qa/square-viewer-${width}.png` });
     expect(
       thumbs.every(
         (thumb) => thumb.width >= 95 && thumb.opacity === '1' && thumb.filter === 'none',

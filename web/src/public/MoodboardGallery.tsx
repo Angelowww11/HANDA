@@ -304,55 +304,7 @@ export function MoodboardGallery({
       outgoing = departing.current;
     pending.current = null;
     departing.current = null;
-    if (!reduced && incoming && outgoing) {
-      // Keep the previous photograph in its frame until the replacement is
-      // decoded. Only opacity changes; the photograph never returns to a tile.
-      const layer = document.createElement('div');
-      layer.className = 'constellation-exchange';
-      layer.setAttribute('aria-hidden', 'true');
-      Object.assign(layer.style, {
-        position: 'absolute',
-        inset: '0',
-        width: '100%',
-        height: '100%',
-        overflow: 'hidden',
-        pointerEvents: 'none',
-        zIndex: '3',
-      });
-      const photograph = outgoing.image;
-      Object.assign(photograph.style, {
-        position: 'static',
-        width: '100%',
-        height: '100%',
-        maxWidth: 'none',
-        objectFit: 'cover',
-        filter: 'none',
-        transform: 'none',
-      });
-      layer.append(photograph);
-      target.closest('.venue-lightbox-image')!.append(layer);
-      flights.push(layer);
-      target.style.visibility = 'hidden';
-      void target
-        .decode()
-        .catch(() => undefined)
-        .then(() => {
-          if (!alive) return;
-          target.style.visibility = '';
-          const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
-            duration: 650,
-            easing: 'cubic-bezier(.4,0,.2,1)',
-            fill: 'forwards',
-          });
-          animations.push(fade);
-          void fade.finished.then(
-            () => {
-              if (alive) layer.remove();
-            },
-            () => undefined,
-          );
-        });
-    } else if (!reduced && incoming) {
+    if (!reduced && incoming) {
       target.style.visibility = 'hidden';
       const jobs = [move(incoming, targetFrame)];
       if (outgoing?.to) jobs.push(move(outgoing, outgoing.to));
