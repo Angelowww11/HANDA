@@ -336,3 +336,64 @@
     animation: none;
   }
 }
+
+.selection-placeholder progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  accent-color: #52644d;
+  margin: 0 0 16px;
+}
+.drawing-workspace .selection-placeholder p {
+  margin-block: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.drawing-workspace .plan-status {
+  flex-wrap: wrap;
+}
+.seating-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(245px, 1fr);
+  gap: clamp(16px, 3vw, 36px);
+  align-items: center;
+  line-height: 1.5;
+}
+.seating-comparison .mini-plan {
+  width: 100%;
+  height: auto;
+  border: 1px solid #d0d2c5;
+}
+.seat-choices {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+}
+.seat-choices button {
+  display: grid;
+  text-align: left;
+  padding: 10px 14px;
+  border: 1px solid #c6ccbf;
+  transition: background-color 160ms, border-color 160ms;
+}
+.seat-choices button[aria-pressed=true] {
+  background: #e6ebde;
+  border-color: #506147;
+  box-shadow: inset 3px 0 #506147;
+}
+.seat-choices button small, .seat-estimate span {
+  font-size: 13px;
+  color: #434d40;
+}
+.seat-estimate {
+  display: grid;
+  margin-bottom: 16px;
+}
+.seat-estimate strong {
+  font: 500 34px/1.15 var(--serif);
+  font-variant-numeric: lining-nums;
+}
+@media (max-width: 720px) {
+  .seating-comparison {grid-template-columns: 1fr;}
+  .seating-comparison .mini-plan {width: min(100%, 37svh); justify-self: center;}
+}

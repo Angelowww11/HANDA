@@ -37,6 +37,7 @@ import { normalizeAngle, snapValue } from '../domain/geometry';
 import { sampleIdeas, type SampleIdea } from '../domain/inspiration';
 import { addToPlan, planChecks } from '../domain/planning';
 import { RoomCanvas, distanceText, inUnit, type DisplayUnit, type PlanTool } from './RoomCanvas';
+import { SeatingPreview } from './SeatingPreview';
 import { RoomWalkthrough } from './RoomWalkthrough';
 import { FurniturePreview } from './FurniturePreview';
 import { CatalogKiosk } from './CatalogKiosk';
@@ -132,8 +133,10 @@ export default function FloorPlanner({
         ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id],
       );
   };
+  const workspace = useRef<HTMLDivElement>(null);
   const canvasScale = useRef(1);
   const [online, setOnline] = useState(navigator.onLine);
+  const [comparing, setComparing] = useState(false);
   const [walking, setWalking] = useState(false);
   const closeWalk = useCallback(() => setWalking(false), []);
   const [evening, setEvening] = useState(() => {
@@ -605,6 +608,7 @@ export default function FloorPlanner({
       )}
     </div>
   );
+  const suggestSeats = !locked && !issues.length && seats < event.guests;
   const properties = current ? (
     <div className="selection-sheet" ref={selectionRef}>
       <div className="section-heading">
@@ -791,13 +795,33 @@ export default function FloorPlanner({
   ) : (
     <div className="selection-placeholder">
       <span className="eyebrow">PROPERTIES</span>
-      <h3>Your room, one detail at a time.</h3>
-      <p>Select an item to change its chairs, number, colours, and position.</p>
-      <p>Shift-click selects more than one item. Arrow keys move the selection.</p>
+      <h3>
+        {seats} of {event.guests} seats
+      </h3>
+      <progress aria-label="Seats for guests" max={Math.max(1, event.guests)} value={seats} />
+      {suggestSeats && !mobile && (
+        <>
+          <p>
+            Preview seating for {event.guests - seats} more{' '}
+            {event.guests - seats === 1 ? 'guest' : 'guests'}.
+          </p>
+          <button type="button" className="button primary full" onClick={() => setComparing(true)}>
+            Find seats
+          </button>
+        </>
+      )}
+      <p>
+        {locked
+          ? 'This layout is read-only.'
+          : 'Select an item to change its chairs, number, colours, and position.'}
+      </p>
+      {!mobile && !locked && (
+        <p>Shift-click to select several items. Use the arrow keys to move them.</p>
+      )}
     </div>
   );
   return (
-    <div className="drawing-workspace">
+    <div ref={workspace} className="drawing-workspace">
       {onEditBrief && (
         <nav className="planner-brief-progress" aria-label="Event brief stages">
           {['Occasion', 'Style', 'Venue', 'Inspiration', 'Contact', 'Review'].map(
@@ -1037,11 +1061,20 @@ export default function FloorPlanner({
               </>
             ) : (
               <>
-                <Check size={16} />
+                {seats >= event.guests && <Check size={16} />}
                 {seats < event.guests
                   ? 'Add ' + (event.guests - seats) + ' seats before requesting a quote.'
                   : 'The placed items fit. Your guests have seats.'}
               </>
+            )}
+            {suggestSeats && (mobile || current) && (
+              <button
+                type="button"
+                className="button secondary small"
+                onClick={() => setComparing(true)}
+              >
+                Find seats
+              </button>
             )}
           </div>
           <details className="work-details">
@@ -1241,6 +1274,32 @@ export default function FloorPlanner({
         >
           {mobileSheet === 'tools' ? toolbar : properties}
         </Modal>
+      )}
+      {comparing && suggestSeats && (
+        <SeatingPreview
+          key={JSON.stringify([
+            placements,
+            event.width,
+            event.height,
+            event.zones,
+            event.guests,
+            event.palette,
+          ])}
+          event={event}
+          placements={placements}
+          onClose={() => setComparing(false)}
+          onApply={(plan) => {
+            commit(plan);
+            setSelected(null);
+            setComparing(false);
+            setZoom(1);
+            setFitKey((k) => k + 1);
+            requestAnimationFrame(() =>
+              workspace.current?.querySelector<HTMLElement>('.room-canvas')?.focus(),
+            );
+            notify('Seating added. Use Undo to restore the previous layout.');
+          }}
+        />
       )}
       {walking && (
         <RoomWalkthrough event={{ ...event, placements }} evening={evening} onClose={closeWalk} />
