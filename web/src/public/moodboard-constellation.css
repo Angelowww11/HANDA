@@ -301,7 +301,7 @@
 }
 .constellation-viewer-stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(40px, 7vw, 110px);
   /* Reserve the natural content height. On a short screen the dialog scrolls
@@ -314,7 +314,10 @@
 }
 .constellation-viewer .venue-lightbox-image {
   position: relative;
-  height: clamp(220px, min(61svh, 100svh - 308px), 680px);
+  aspect-ratio: 1;
+  justify-self: end;
+  width: min(100%, clamp(220px, 100svh - 308px, 680px));
+  height: auto;
   min-height: 0;
   overflow: hidden;
 }
@@ -382,9 +385,7 @@
   border: 1px solid transparent;
   background: transparent;
   opacity: 1;
-  transition:
-    opacity 0.3s,
-    border-color 0.3s;
+  transition: border-color 0.3s;
 }
 .constellation-viewer-nav button:is(:hover, :focus-visible, [aria-pressed='true']) {
   opacity: 1;
@@ -397,8 +398,8 @@
 }
 .constellation-viewer-nav button > span {
   display: block;
-  font-size: 11px;
-  margin-top: 5px;
+  font-size: 12px;
+  margin-top: 6px;
   line-height: 1.2;
 }
 .constellation-flight {
@@ -414,7 +415,7 @@
     gap: 12px;
   }
   .constellation-viewer .venue-lightbox-image {
-    height: clamp(220px, 100svh - 252px, 485px);
+    width: min(100%, clamp(220px, 100svh - 252px, 485px));
   }
   .venue-site .photo-constellation .constellation-viewer h2 {
     font-size: clamp(42px, 5vw, 64px);
@@ -458,8 +459,8 @@
     gap: 25px;
   }
   .constellation-viewer .venue-lightbox-image {
-    height: 33svh;
-    min-height: 220px;
+    width: min(100%, 36svh);
+    align-self: center;
     flex-shrink: 0;
   }
   .venue-site .photo-constellation .constellation-viewer h2 {
@@ -503,7 +504,7 @@
     gap: 16px;
   }
   .constellation-viewer .venue-lightbox-image {
-    height: clamp(170px, 30svh, 240px);
+    width: min(100%, clamp(170px, 30svh, 240px));
     min-height: 0;
   }
   .venue-site .photo-constellation .constellation-viewer h2 {

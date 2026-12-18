@@ -339,10 +339,10 @@ export function MoodboardGallery({
       animations.push(
         text.animate(
           [
-            { opacity: 0, transform: 'translateY(20px)' },
-            { opacity: 1, transform: 'translateY(0)' },
+            { transform: 'translateY(24px)', clipPath: 'inset(0 0 100% 0)' },
+            { transform: 'translateY(0)', clipPath: 'inset(0)' },
           ],
-          { duration: 500, delay: 180, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' },
+          { duration: 480, delay: 90, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' },
         ),
       );
     }
