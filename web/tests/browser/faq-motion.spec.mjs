@@ -60,6 +60,67 @@ for (const width of [1440, 390]) {
   });
 }
 
+for (const width of [1440, 390]) {
+  test(`the final FAQ question and closing rule enter together and replay at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto('./#gallery');
+    await page.evaluate(() => document.fonts.ready);
+    const row = page.locator('.venue-faq details').last();
+    const move = (top) =>
+      row.evaluate((el, target) => {
+        scrollTo({ top: scrollY + el.getBoundingClientRect().top - target, behavior: 'instant' });
+      }, top);
+    const pose = () =>
+      row.evaluate((el) => {
+        const question = el.querySelector('.faq-question-label');
+        const printed = getComputedStyle(question);
+        return {
+          rule: new DOMMatrix(getComputedStyle(el, '::after').transform).a,
+          y: new DOMMatrix(printed.transform).m42,
+          opacity: Number(printed.opacity),
+        };
+      });
+
+    await move(1120);
+    await expect.poll(async () => (await pose()).rule).toBe(0);
+    await expect.poll(async () => (await pose()).y).toBeGreaterThan(10);
+    await move(500);
+    await expect
+      .poll(async () => {
+        const state = await pose();
+        return state.rule > 0.01 && state.rule < 0.98 && state.y > 0.5 && state.opacity > 0;
+      })
+      .toBe(true);
+    await expect.poll(async () => (await pose()).rule).toBe(1);
+    await expect.poll(async () => (await pose()).y).toBeLessThan(0.1);
+    await expect(row).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
+
+    // Leave below the question, then return upward through its entrance.
+    await move(-180);
+    await expect.poll(async () => (await pose()).rule).toBe(0);
+    await move(150);
+    await expect
+      .poll(async () => {
+        const state = await pose();
+        return state.rule > 0.01 && state.rule < 0.98 && state.y > 0.5;
+      })
+      .toBe(true);
+    await expect.poll(async () => (await pose()).rule).toBe(1);
+
+    // Moving back above the entrance reverses both the question and its rule.
+    await move(1120);
+    await expect.poll(async () => (await pose()).rule).toBe(0);
+    await expect.poll(async () => (await pose()).y).toBeGreaterThan(10);
+    await row.locator('summary').focus();
+    await expect.poll(async () => (await pose()).rule).toBe(1);
+    await page.keyboard.press('Enter');
+    await expect(row).toHaveAttribute('open', '');
+    await expect(row.locator('p')).toBeVisible();
+  });
+}
+
 test('the reduced-motion FAQ keeps all questions readable and disclosures usable', async ({
   page,
 }) => {
@@ -69,6 +130,12 @@ test('the reduced-motion FAQ keeps all questions readable and disclosures usable
   await faq.scrollIntoViewIfNeeded();
   await expect(faq.locator('.faq-heading-line > span').first()).toHaveCSS('transform', 'none');
   await expect(faq.locator('.faq-question-label').first()).toHaveCSS('opacity', '1');
+  expect(
+    await faq
+      .locator('details')
+      .last()
+      .evaluate((el) => new DOMMatrix(getComputedStyle(el, '::after').transform).a),
+  ).toBe(1);
   const summary = faq.locator('summary').first();
   await summary.focus();
   await page.keyboard.press('Enter');

@@ -33,6 +33,23 @@
   outline-offset: 7px;
 }
 
+/* Close the final question with the same drawn rule as the other rows. */
+.venue-site .venue-faq .faq-questions details:last-child {
+  border-bottom-color: transparent;
+}
+
+.venue-site .venue-faq .faq-questions details:last-child::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.22;
+  pointer-events: none;
+  transform-origin: left;
+  transform: scaleX(var(--question-rule, 1));
+}
+
 /* Progressive enhancement preserves the native open state and keyboard action. */
 @supports (interpolate-size: allow-keywords) {
   .venue-site .venue-faq .faq-questions details::details-content {
