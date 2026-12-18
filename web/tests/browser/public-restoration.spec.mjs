@@ -6,7 +6,7 @@ const settledHome = async (page) => {
   await page.evaluate(() => document.fonts.ready);
 };
 
-test('the restored invitation finishes its drawn rail and replays on a fresh homepage', async ({
+test('the restored invitation finishes its drawn rail and stays dismissed after refresh', async ({
   page,
 }) => {
   const errors = [];
@@ -29,8 +29,7 @@ test('the restored invitation finishes its drawn rail and replays on a fresh hom
   await expect(page.locator('.venue-intro')).toHaveCount(0, { timeout: 6500 });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('dialog', { name: 'Welcome to Alberto’s' })).toBeVisible();
-  await page.getByRole('button', { name: 'Skip introduction' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('.venue-intro')).toHaveCount(0, { timeout: 2500 });
   await page.goto('./#venue');
   await expect(page.locator('.venue-intro')).toHaveCount(0);

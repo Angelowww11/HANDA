@@ -12,7 +12,6 @@ const demo = async (page) =>
 test('the homepage entrance appears once per session and stays complete during navigation', async ({
   page,
 }) => {
-  await page.addInitScript(() => sessionStorage.setItem('handa.intro-seen', 'true'));
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   const intro = page.getByRole('dialog', { name: 'Welcome to Alberto’s' });
   await expect(intro).toBeVisible();

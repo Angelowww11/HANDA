@@ -61,7 +61,7 @@ for (const width of [1440, 768, 390]) {
   });
 }
 
-test('the asset loader has a bounded lifetime and replays on a fresh homepage', async ({
+test('the asset loader has a bounded lifetime and stays dismissed after refresh', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -80,8 +80,6 @@ test('the asset loader has a bounded lifetime and replays on a fresh homepage', 
   expect(duration).toBeGreaterThanOrEqual(2300);
   expect(duration).toBeLessThan(6500);
   await page.reload();
-  await expect(page.getByRole('dialog', { name: 'Welcome to Alberto’s' })).toBeVisible();
-  await page.getByRole('button', { name: 'Skip introduction' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('.venue-intro')).toHaveCount(0);
 });
