@@ -25,17 +25,19 @@ The contact form saves an enquiry draft in this browser. It does not send a mess
 
 ## Explore the studio
 
+See the [planner changes and screen comparisons](docs/planner-usability.md).
+
 1. Open **Create an event** to choose an occasion picture and enter the details, exact colors and reference pictures.
 2. Choose **Custom**, **Celebration**, **Signature**, or **Venue styling** as the starting package.
 3. Open **Design studio** for Maya & Luis.
-4. Select **Round dining set**.
-5. Choose a fabric finish and chair colors.
-6. Set the quantity to two.
-7. Select **Add to floor plan**.
+4. Select **Full view** in **Floor plan**.
+5. Select **Find seats**.
+6. Compare the table options and their sample estimates.
+7. Select **Round tables** and then **Add 20 seats**.
 8. Right-click a placed item to rotate, duplicate, remove or recolor it. Tap an item on a touch screen.
 9. Select **Save layout**.
 
-The starting plan seats 80 of 100 guests. Two round dining sets add 20 seats. The updated sample quotation totals ₱45,500.
+The starting plan seats 80 of 100 guests. In this example, **Find seats** adds two round tables with ten chairs each. The updated sample quotation totals ₱45,500.
 
 Use **Advanced tools** for grid spacing, snapping, free rotation, exact coordinates, measuring, panning and display units. Use **Materials to prepare** for included chairs, linen sizes, curtain panels and stage decks.
 

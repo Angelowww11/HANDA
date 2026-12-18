@@ -83,4 +83,3 @@ test('the layout button takes keyboard focus to the editor', async ({ page }) =>
   await expect(editor).toBeFocused();
   await expect(editor).toBeInViewport();
 });
-
