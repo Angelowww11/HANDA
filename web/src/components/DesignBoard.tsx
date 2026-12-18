@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { ArrowRight, Search, BookOpen, Trash2 } from 'lucide-react';
-import { EventPhoto } from './EventPhoto';
 import { FurniturePreview } from './FurniturePreview';
 import { motionReduced } from '../services/motionPreference';
+import { EventPhoto } from './EventPhoto';
 import { sampleIdeas } from '../domain/inspiration';
 import { suggestedFinish } from '../domain/requests';
 import { explainRequest } from '../services/assistant';
@@ -90,7 +90,18 @@ export function DesignBoard({
               aria-pressed={request === idea.request}
               onClick={() => showMatches(idea.request)}
             >
-              <i style={{ backgroundColor: finishes[idea.finish ?? 'Ivory'] }} />
+              <div className="idea-setting" aria-hidden="true">
+                <EventPhoto
+                  type={
+                    idea.finish === 'Champagne'
+                      ? 'Wedding'
+                      : idea.finish === 'Sage'
+                        ? 'Family gathering'
+                        : 'Corporate'
+                  }
+                />
+                <i style={{ backgroundColor: finishes[idea.finish ?? 'Ivory'] }} />
+              </div>
               <strong>{idea.title}</strong>
               <small>{idea.description}</small>
               <span>
@@ -193,6 +204,7 @@ export function DesignBoard({
                 <button
                   className="text-button"
                   disabled={locked}
+                  aria-label={'Preview item ' + i.name}
                   onClick={() => onChoose(i.id, suggestedFinish(searched))}
                 >
                   Preview item <ArrowRight size={14} />

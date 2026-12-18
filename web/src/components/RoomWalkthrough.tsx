@@ -58,7 +58,7 @@ function WalkFurniture({ placement, event }: { placement: Placement; event: Even
               style={{
                 width: `${((round ? roundTop : banquetTop.width) / size.width) * 100}%`,
                 height: `${((round ? roundTop : banquetTop.depth) / size.height) * 100}%`,
-                transform: `translate(-50%,-50%) translateZ(${index * 3}px)`,
+                transform: `translate(-50%,-50%) translateZ(calc(var(--table-rise) * ${index / 6}))`,
               }}
             />
           ))}
@@ -66,7 +66,7 @@ function WalkFurniture({ placement, event }: { placement: Placement; event: Even
           <span
             className="walk-table-number"
             style={{
-              transform: `translate(-50%,-50%) translateZ(22px) rotateZ(${-placement.rotation}deg)`,
+              transform: `translate(-50%,-50%) translateZ(calc(var(--table-rise) + 3px)) rotateZ(${-placement.rotation}deg)`,
             }}
           >
             {placement.tableNumber}
@@ -116,12 +116,12 @@ export function RoomWalkthrough({
         height = host.clientHeight;
       gsap.fromTo(
         camera.current,
-        { rotationX: 62, rotationZ: 0, scale: 1.05, y: -height * 0.12, x: 0 },
+        { rotationX: width < 540 ? 30 : 46, rotationZ: 0, scale: 1, y: -height * 0.025, x: 0 },
         {
-          rotationX: 48,
-          scale: 1.7,
-          y: height * 0.2,
-          x: head ? ((event.width / 2 - head.x) / event.width) * width * 0.45 : 0,
+          rotationX: width < 540 ? 14 : 28,
+          scale: 1.24,
+          y: height * 0.06,
+          x: head ? ((event.width / 2 - head.x) / event.width) * width * 0.24 : 0,
           duration: 6,
           ease: 'power1.inOut',
           onUpdate() {
@@ -150,7 +150,10 @@ export function RoomWalkthrough({
             <div
               ref={camera}
               className="walk-camera"
-              style={{ aspectRatio: `${event.width}/${event.height}` }}
+              style={{
+                aspectRatio: `${event.width}/${event.height}`,
+                width: `min(86cqw, ${(90 * event.width) / event.height}cqh)`,
+              }}
             >
               <div className="walk-floor" />
               <div className="walk-back-wall" />
@@ -165,7 +168,7 @@ export function RoomWalkthrough({
                     height: `${(zone.height / event.height) * 100}%`,
                   }}
                 >
-                  {zone.name}
+                  {zone.id === 'entrance' ? null : zone.name}
                 </div>
               ))}
               {event.placements.map((placement) => (

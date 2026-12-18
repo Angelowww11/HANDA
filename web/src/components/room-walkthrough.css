@@ -16,6 +16,7 @@
   min-height: 300px;
   overflow: hidden;
   perspective: 1000px;
+  container-type: size;
   background: #dce2d9;
   margin: 24px 0;
   display: flex;
@@ -27,7 +28,8 @@
   width: 84%;
   flex-shrink: 0;
   transform-style: preserve-3d;
-  transform: rotateX(62deg);
+  --table-rise: min(18px, 3cqw);
+  transform: rotateX(32deg);
 }
 .walk-floor {
   position: absolute;
@@ -73,7 +75,7 @@
   border-radius: 50%;
 }
 .walk-table-top {
-  transform: translateZ(18px);
+  transform: translateZ(var(--table-rise));
 }
 .walk-table-number {
   position: absolute;
@@ -87,6 +89,7 @@
     serif;
 }
 .walk-room-zone {
+  overflow: hidden;
   position: absolute;
   background: #dce2d9;
   border: 1px dashed #737e61;
@@ -130,9 +133,9 @@
 }
 @media (max-width: 600px) {
   .room-walkthrough {
-    min-height: 300px;
-    height: 42vh;
-    perspective: 700px;
+    min-height: 210px;
+    height: clamp(210px, 34svh, 320px);
+    perspective: 850px;
   }
   .walk-camera {
     width: 100%;

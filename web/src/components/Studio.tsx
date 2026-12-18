@@ -66,16 +66,11 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
       prepare?.();
       return;
     }
-    if (tab === 'floor' && next !== 'floor' && arrivalController.current) {
-      void arrivalController.current.exit().then(() => {
-        if (requestedTab.current !== next) return;
-        prepare?.();
-        setTab(next);
-      });
-      return;
-    }
+    // Tabs share one mounted room. Reserve the photograph exit for leaving the page.
+    if (tab === 'floor') arrivalController.current?.finish();
     void slideChange(
       () => {
+        if (requestedTab.current !== next) return;
         prepare?.();
         setTab(next);
         if (next === 'floor') setOpened(true);

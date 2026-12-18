@@ -134,11 +134,11 @@ export function RoomArrival({
             });
             later.push(departure);
             departure
-              .to(paper, { opacity: 1, duration: reduced ? 0.15 : 0.3 }, 0)
+              .to(paper, { opacity: 1, duration: reduced ? 0 : 0.17 }, 0)
               .fromTo(
                 photo,
                 { opacity: 0, rotationX: reduced ? 0 : 35 },
-                { opacity: 1, rotationX: 0, duration: reduced ? 0.15 : 0.7, ease: 'power3.out' },
+                { opacity: 1, rotationX: 0, duration: reduced ? 0 : 0.34, ease: 'power3.out' },
                 0,
               )
               .to(lines, { opacity: 0, duration: 0.15 }, 0);

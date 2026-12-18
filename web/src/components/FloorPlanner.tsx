@@ -631,6 +631,7 @@ export default function FloorPlanner({
     </div>
   );
   const suggestSeats = !locked && !issues.length && seats < event.guests;
+  const showSeatAction = mobile && suggestSeats && !onDraft && placements.length > 0;
   const properties = current ? (
     <div className="selection-sheet" ref={selectionRef}>
       <div className="section-heading">
@@ -981,26 +982,35 @@ export default function FloorPlanner({
             <Save size={15} />
             Save layout
           </button>
-          <button
-            type="button"
-            className="button primary"
-            disabled={
-              (!event.briefConfirmed && !onDraft) ||
-              !!issues.length ||
-              (!onDraft && seats < event.guests) ||
-              !placements.length
-            }
-            onClick={() => save(true)}
-          >
-            Review <ArrowRight size={15} />
-          </button>
+          {showSeatAction ? (
+            <button type="button" className="button primary" onClick={() => setComparing(true)}>
+              Find seats
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="button primary"
+              disabled={
+                (!event.briefConfirmed && !onDraft) ||
+                !!issues.length ||
+                (!onDraft && seats < event.guests) ||
+                !placements.length
+              }
+              onClick={() => save(true)}
+            >
+              Review <ArrowRight size={15} />
+            </button>
+          )}
         </div>
       </div>
       <div className="workbench">
         <section className="drawing-column">
           <div className="plan-board">
             {!mobile && toolbar}
-            {!placements.length && (
+            {!placements.length && locked && (
+              <p className="locked-room-note">This layout is read-only. It has no furniture yet.</p>
+            )}
+            {!placements.length && !locked && (
               <div className="planner-empty">
                 <h3>Add your first table</h3>
                 <p>
@@ -1136,7 +1146,7 @@ export default function FloorPlanner({
                   : 'The placed items fit. Your guests have seats.'}
               </>
             )}
-            {suggestSeats && (mobile || current) && (
+            {suggestSeats && !showSeatAction && (mobile || current) && (
               <button
                 type="button"
                 className="button secondary small"
