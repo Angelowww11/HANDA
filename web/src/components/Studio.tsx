@@ -4,7 +4,7 @@ import { EventForm } from './EventForm';
 import { BriefReceipt } from './BriefReceipt';
 import { EventPhoto } from './EventPhoto';
 import { DesignBoard } from './DesignBoard';
-import { PageHeading, Badge } from './ui';
+import { PageHeading } from './ui';
 import { slideChange } from '../services/motion';
 import type { RoomArrivalHandle } from '../transitions/roomDeparture';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
@@ -82,31 +82,45 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
   }
   return (
     <>
-      <PageHeading
-        eyebrow="DESIGN THE ROOM"
-        title="Design studio"
-        description={event.name + ' · ' + event.guests + ' guests · ' + event.motif}
-        action={<Badge tone="neutral">Design V{event.designVersion}</Badge>}
-      />
-      <div className="tabs" role="tablist" aria-label="Design studio views">
-        {(
-          [
-            { key: 'brief', label: 'Event brief', Icon: ClipboardList },
-            { key: 'floor', label: 'Floor plan', Icon: LayoutGrid },
-            { key: 'board', label: 'Design board', Icon: Palette },
-          ] as const
-        ).map(({ key, label, Icon }) => (
-          <button
-            role="tab"
-            aria-selected={tab === key}
-            key={key}
-            className={tab === key ? 'active' : ''}
-            onClick={() => changeTab(key)}
-          >
-            <Icon size={17} />
-            {label}
-          </button>
-        ))}
+      <div className="studio-heading">
+        <PageHeading title="Design studio" />
+        <div className="tabs" role="tablist" aria-label="Design studio views">
+          {(
+            [
+              { key: 'brief', label: 'Event brief', Icon: ClipboardList },
+              { key: 'floor', label: 'Floor plan', Icon: LayoutGrid },
+              { key: 'board', label: 'Design board', Icon: Palette },
+            ] as const
+          ).map(({ key, label, Icon }) => (
+            <button
+              role="tab"
+              type="button"
+              tabIndex={tab === key ? 0 : -1}
+              onKeyDown={(e) => {
+                if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const tabs = Array.from(e.currentTarget.parentElement!.querySelectorAll('button'));
+                const index = tabs.indexOf(e.currentTarget);
+                const target =
+                  e.key === 'Home'
+                    ? 0
+                    : e.key === 'End'
+                      ? tabs.length - 1
+                      : (index + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                tabs[target].focus();
+                tabs[target].click();
+              }}
+              aria-selected={tab === key}
+              key={key}
+              className={tab === key ? 'active' : ''}
+              onClick={() => changeTab(key)}
+            >
+              <Icon size={17} />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       {locked && (
         <p className="notice">

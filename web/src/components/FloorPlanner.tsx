@@ -136,6 +136,23 @@ export default function FloorPlanner({
   const workspace = useRef<HTMLDivElement>(null);
   const canvasScale = useRef(1);
   const [online, setOnline] = useState(navigator.onLine);
+  const [expanded, setExpanded] = useState(false);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const returnY = useRef(0);
+  function toggleWorkspace() {
+    if (!expanded) returnY.current = window.scrollY;
+    setExpanded(!expanded);
+    arrivalController?.current?.finish();
+    setZoom(1);
+    setFitKey((k) => k + 1);
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: expanded ? returnY.current : 0, behavior: 'instant' });
+      expandButton.current?.focus({ preventScroll: true });
+    });
+  }
+  useEffect(() => {
+    if (!active) setExpanded(false);
+  }, [active]);
   const [comparing, setComparing] = useState(false);
   const [walking, setWalking] = useState(false);
   const closeWalk = useCallback(() => setWalking(false), []);
@@ -439,7 +456,12 @@ export default function FloorPlanner({
   const sideChoices = ['round-set', 'long-set', 'chair', 'stage', 'buffet', 'drape'];
   useEffect(() => {
     const keyboard = (e: KeyboardEvent) => {
-      if (!active || locked || document.querySelector('[role="dialog"]')) return;
+      if (!active || document.querySelector('[role="dialog"], .canvas-context-menu')) return;
+      if (e.key === 'Escape' && expanded && !walking) {
+        toggleWorkspace();
+        return;
+      }
+      if (locked) return;
       if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]'))
         return;
       const command = e.ctrlKey || e.metaKey;
@@ -646,6 +668,43 @@ export default function FloorPlanner({
             onSwap={(number) => commit(swapTableNumbers(placements, current.id, number))}
           />
         )}
+        <details className="plan-nudge">
+          <summary>Move by {distanceText(grid, unit)}</summary>
+          <div>
+            {(
+              [
+                ['Left', -1, 0],
+                ['Up', 0, -1],
+                ['Down', 0, 1],
+                ['Right', 1, 0],
+              ] as const
+            ).map(([label, dx, dy]) => (
+              <button
+                type="button"
+                key={label}
+                aria-label={'Move selection ' + label.toLowerCase()}
+                onClick={() =>
+                  changeMany(
+                    placements
+                      .filter((p) => selectedIds.includes(p.id))
+                      .map((p) => ({
+                        id: p.id,
+                        patch: {
+                          x: snapValue(p.x + dx * grid, 0),
+                          y: snapValue(p.y + dy * grid, 0),
+                        },
+                      })),
+                  )
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <small aria-live="polite">
+            X {distanceText(current.x, unit)} · Y {distanceText(current.y, unit)}
+          </small>
+        </details>
         <div className="selection-tools">
           <button
             type="button"
@@ -821,29 +880,42 @@ export default function FloorPlanner({
     </div>
   );
   return (
-    <div ref={workspace} className="drawing-workspace">
-      {onEditBrief && (
-        <nav className="planner-brief-progress" aria-label="Event brief stages">
-          {['Occasion', 'Style', 'Venue', 'Inspiration', 'Contact', 'Review'].map(
-            (label, index) => (
-              <button
-                key={label}
-                type="button"
-                aria-current={index === 2 ? 'step' : undefined}
-                onClick={() => onEditBrief(index)}
-              >
-                <span>{String(index + 1).padStart(2, '0')}</span>
-                {label}
-              </button>
-            ),
-          )}
-        </nav>
+    <div ref={workspace} className="drawing-workspace" data-expanded={expanded && active}>
+      {onEditBrief && !expanded && (
+        <details className="planner-jump">
+          <summary>Event brief stages</summary>
+          <nav className="planner-brief-progress" aria-label="Event brief stages">
+            {['Occasion', 'Style', 'Venue', 'Inspiration', 'Contact', 'Review'].map(
+              (label, index) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-current={index === 2 ? 'step' : undefined}
+                  onClick={(e) => {
+                    e.currentTarget.closest('details')?.removeAttribute('open');
+                    onEditBrief(index);
+                  }}
+                >
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  {label}
+                </button>
+              ),
+            )}
+          </nav>
+        </details>
       )}
       {!owner && !locked && <CustomerOption event={event} dirty={dirty} onUpdate={onUpdate} />}
       <div className="plan-topline">
-        <div>
-          <span className="eyebrow">VENUE PLAN</span>
+        <div className="plan-identity">
           <h2>{venueName(event)}</h2>
+          <button
+            type="button"
+            ref={expandButton}
+            className="text-button expand-plan"
+            onClick={toggleWorkspace}
+          >
+            {expanded ? 'Exit full view' : 'Full view'}
+          </button>
           <small>
             {distanceText(event.width, unit)} × {distanceText(event.height, unit)} ·{' '}
             {Number((event.width * event.height).toFixed(2))} m² · sample room
@@ -930,10 +1002,6 @@ export default function FloorPlanner({
             {!mobile && toolbar}
             {!placements.length && (
               <div className="planner-empty">
-                <svg viewBox="0 0 80 70" aria-hidden="true">
-                  <circle cx="40" cy="35" r="22" />
-                  <path d="M32 5h16M32 65h16M9 27v16M71 27v16" />
-                </svg>
                 <h3>Add your first table</h3>
                 <p>
                   Choose a sample starting layout for {event.guests} guests. Review the fit and
@@ -960,6 +1028,7 @@ export default function FloorPlanner({
               </div>
             )}
             <RoomCanvas
+              expanded={expanded}
               evening={evening}
               active={active}
               arrivalController={arrivalController}
@@ -1126,11 +1195,8 @@ export default function FloorPlanner({
             <span className="eyebrow">ITEM LIBRARY</span>
             <Layers size={18} />
           </div>
-          <h3>Furnish the room</h3>
-          <p>
-            Choose an item. Drag it into position. Right-click an item to rotate, copy, or change
-            its color.
-          </p>
+          <h3>Furniture</h3>
+          <p>Choose an item, then drag it into place.</p>
           <div className="quick-products">
             {sideChoices.map((id) => (
               <button type="button" key={id} disabled={locked} onClick={() => setKiosk({ id })}>
@@ -1152,7 +1218,10 @@ export default function FloorPlanner({
               type="button"
               className="text-button"
               disabled={locked}
-              onClick={() => onEditBrief(2)}
+              onClick={() => {
+                setExpanded(false);
+                onEditBrief(2);
+              }}
             >
               Dance floor &amp; protected areas
             </button>

@@ -25,6 +25,7 @@ import './workspace-choreography.css';
 import './transitions/carry-frame.css';
 import './skill-motion.css';
 import './public/setting-table.css';
+import './components/studio-fit.css';
 
 const bootRail = document.querySelector('.site-boot i');
 if (bootRail) {

@@ -51,6 +51,7 @@ type Props = {
   tool: PlanTool;
   locked: boolean;
   fitKey: number;
+  expanded?: boolean;
   active?: boolean;
   arrivalController?: RefObject<RoomArrivalHandle | null>;
   evening?: boolean;
@@ -79,6 +80,7 @@ export function RoomCanvas({
   tool,
   locked,
   fitKey,
+  expanded = false,
   active = false,
   arrivalController,
   evening = false,
@@ -88,6 +90,14 @@ export function RoomCanvas({
     stage = useRef<Konva.Stage>(null),
     tr = useRef<Konva.Transformer>(null);
   const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const [viewportHeight, setViewportHeight] = useState(window.innerHeight);
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    const update = () => setViewportHeight(window.innerHeight);
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [expanded]);
   const [width, setWidth] = useState(0),
     [points, setPoints] = useState<Point[]>([]);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; number?: boolean } | null>(
@@ -271,7 +281,15 @@ export function RoomCanvas({
   }, [tool, event.id]);
   const pad = 28,
     canvasWidth = Math.max(width, 150),
-    viewHeight = Math.max(265, Math.min(580, canvasWidth * 0.72)),
+    viewHeight = expanded
+      ? Math.max(
+          230,
+          Math.min(
+            viewportHeight - 204,
+            ((canvasWidth - pad * 2) * event.height) / event.width + pad * 2,
+          ),
+        )
+      : Math.max(265, Math.min(580, canvasWidth * 0.72)),
     scale =
       Math.min((canvasWidth - 2 * pad) / event.width, (viewHeight - 2 * pad) / event.height) * zoom;
   const sw = zoom <= 1 ? canvasWidth : Math.max(canvasWidth, event.width * scale + 2 * pad),
@@ -282,7 +300,8 @@ export function RoomCanvas({
     const fresh = placements.filter((p) => !placedIds.current.has(p.id));
     placedIds.current = new Set(placements.map((p) => p.id));
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    fresh.forEach((p) => {
+    // Animate appearance only. Zoom, resize and keyboard movement own x and y.
+    const transitions = fresh.map((p, i) => {
       const node = stage.current?.findOne((n: Konva.Node) => n.getAttr('placementId') === p.id);
       if (!node) return;
       const attributes = {
@@ -292,29 +311,38 @@ export function RoomCanvas({
         scaleY: node.scaleY(),
         opacity: node.opacity(),
       };
-      arriving.current.set(node, attributes);
+      node.setAttrs({ scaleX: 0.94, scaleY: 0.94, opacity: 0 });
+      node.getLayer()?.batchDraw();
       const value = { progress: 0 };
-      objectTweens.current.push(
-        gsap.to(value, {
-          progress: 1,
-          duration: 0.5,
-          ease: 'power3.out',
-          onUpdate: () => {
-            node.setAttrs({
-              y: attributes.y - 16 * (1 - value.progress),
-              scaleX: 1.03 - 0.03 * value.progress,
-              scaleY: 1.03 - 0.03 * value.progress,
-              opacity: value.progress,
-            });
-            node.getLayer()?.batchDraw();
-          },
-          onComplete: () => {
-            node.setAttrs(attributes);
-            arriving.current.delete(node);
-          },
-        }),
-      );
+      const restore = () => {
+        node.setAttrs({
+          scaleX: attributes.scaleX,
+          scaleY: attributes.scaleY,
+          opacity: attributes.opacity,
+        });
+        node.getLayer()?.batchDraw();
+      };
+      const tween = gsap.to(value, {
+        progress: 1,
+        duration: 0.34,
+        delay: i * Math.min(0.055, 0.18 / Math.max(1, fresh.length - 1)),
+        ease: 'power3.out',
+        onUpdate: () => {
+          node.setAttrs({
+            scaleX: 0.94 + 0.06 * value.progress,
+            scaleY: 0.94 + 0.06 * value.progress,
+            opacity: value.progress,
+          });
+          node.getLayer()?.batchDraw();
+        },
+        onComplete: restore,
+      });
+      return () => {
+        tween.kill();
+        restore();
+      };
     });
+    return () => transitions.forEach((stop) => stop?.());
   }, [placements]);
   useEffect(() => {
     const host = wrap.current;

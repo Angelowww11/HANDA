@@ -1,0 +1,336 @@
+/* One header groups the studio title and its three views. */
+.workspace:has(.page-studio) .topbar {
+  height: 52px;
+}
+.app-shell .main-content.page-studio {
+  padding-top: 14px;
+}
+.page-studio .event-context {
+  grid-template-columns: 48px minmax(0, 1fr) auto auto;
+  margin: 0 0 8px;
+  min-height: 0;
+  padding: 6px 14px 10px 7px;
+  gap: 12px;
+}
+.page-studio .context-art {
+  width: 48px;
+  height: 48px;
+}
+.page-studio .context-kicker {
+  margin-bottom: 0;
+}
+.page-studio .event-journey {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+}
+.studio-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 6px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.app-shell .studio-heading :is(.page-heading, .tabs) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.app-shell .studio-heading h1 {
+  margin: 0;
+  font: 500 clamp(30px, 3vw, 42px)/1.1 var(--serif);
+}
+.drawing-workspace .planner-jump {
+  margin-bottom: 8px;
+}
+.planner-jump summary {
+  width: fit-content;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px 0;
+  color: #485743;
+}
+.planner-jump nav {
+  margin: 6px 0;
+  flex-wrap: wrap;
+}
+.planner-jump nav button {
+  flex: 1 1 112px;
+}
+.drawing-workspace .plan-topline {
+  margin: 0 0 12px;
+}
+.plan-identity {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  align-items: center;
+  gap: 4px 16px;
+}
+.plan-identity h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.plan-identity small {
+  grid-column: 1/-1;
+  font-size: 12px;
+}
+.plan-identity .expand-plan {
+  justify-self: end;
+  min-height: 36px;
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.drawing-workspace .design-shelf > p {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.drawing-workspace .plan-actions {
+  gap: 6px;
+}
+.drawing-workspace .plan-actions > .button {
+  padding-inline: 12px;
+  min-height: 44px;
+}
+.drawing-workspace .plan-stats {
+  padding: 12px 0;
+}
+.drawing-workspace .plan-toolbar {
+  row-gap: 6px;
+}
+.drawing-workspace .plan-toolbar .icon-button {
+  width: 34px;
+  height: 36px;
+}
+.drawing-workspace .plan-status ul {
+  flex-basis: 100%;
+}
+.drawing-workspace .selection-sheet h3 {
+  overflow-wrap: anywhere;
+}
+.drawing-workspace .selection-sheet .section-heading {
+  flex-wrap: wrap;
+}
+@media (max-width: 1180px) {
+  .drawing-workspace .plan-identity {
+    width: 100%;
+    grid-template-columns: 1fr auto;
+  }
+  .drawing-workspace .plan-identity .expand-plan {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  .drawing-workspace .plan-identity small {
+    grid-column: 1;
+  }
+  .drawing-workspace .plan-actions > .button {
+    padding-inline: 9px;
+  }
+  .drawing-workspace .plan-toolbar > span {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  .page-studio .event-context {
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+  .page-studio .context-art {
+    width: 42px;
+    height: 42px;
+  }
+  .page-studio .event-journey button {
+    min-height: 42px;
+  }
+  .studio-heading {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .studio-heading .tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .app-shell .studio-heading .tabs button {
+    justify-content: center;
+    padding: 0 2px;
+    font-size: 13px;
+    min-width: 0;
+    min-height: 42px;
+    white-space: normal;
+  }
+  .studio-heading .tabs svg {
+    display: none;
+  }
+  .drawing-workspace .plan-topline .plan-actions {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    width: 100%;
+    gap: 6px;
+  }
+  .drawing-workspace .plan-topline .plan-actions > .button {
+    min-width: 0;
+    height: 100%;
+    font-size: 12px;
+    padding: 6px 3px;
+    gap: 4px;
+    line-height: 1.15;
+  }
+  .drawing-workspace .plan-topline .plan-actions > .button svg {
+    display: none;
+  }
+  .drawing-workspace .plan-topline .lighting-toggle button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .drawing-workspace .plan-legend {
+    gap: 6px;
+    padding: 8px;
+  }
+  .drawing-workspace .mobile-editor-dock {
+    bottom: max(4px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 365px) {
+  .drawing-workspace .plan-topline .plan-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .drawing-workspace .plan-legend span:nth-child(2) {
+    display: none;
+  }
+  .page-studio .event-context .event-select select {
+    width: min(38vw, 128px);
+  }
+  .drawing-workspace .mobile-editor-dock .button {
+    padding-inline: 6px;
+  }
+}
+
+/* Keep the same editor and canvas mounted when using the whole window. */
+.app-shell:has(.drawing-workspace[data-expanded='true']) {
+  --editor-pad: clamp(10px, 2vw, 24px);
+}
+.app-shell:has(.drawing-workspace[data-expanded='true'])
+  :is(
+    .sidebar,
+    .topbar,
+    .workspace-footer,
+    .event-context,
+    .event-journey,
+    .studio-heading,
+    .create-topline,
+    .create-intro,
+    .wizard-progress,
+    .brief-running-summary,
+    .wizard-fields > .create-section,
+    .create-actions
+  ) {
+  display: none;
+}
+.app-shell:has(.drawing-workspace[data-expanded='true']) .workspace {
+  margin-left: 0;
+  width: 100%;
+}
+.app-shell:has(.drawing-workspace[data-expanded='true']) .main-content {
+  max-width: none;
+  padding: var(--editor-pad);
+  width: 100%;
+}
+.app-shell:has(.drawing-workspace[data-expanded='true'])
+  :is(.create-event-page, .brief-embedded-planner, .wizard-layout--editing, .wizard-fields) {
+  padding: 0;
+  margin: 0;
+  max-width: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drawing-workspace[data-expanded='true'] .plan-topline,
+  .drawing-workspace .selection-placeholder,
+  .seating-comparison .seat-estimate {
+    animation: studio-settle 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  @keyframes studio-settle {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+.plan-nudge {
+  margin: 12px 0 16px;
+  border-block: 1px solid var(--line);
+  padding: 4px 0;
+  font-size: 14px;
+}
+.plan-nudge summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+.plan-nudge > div {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+.plan-nudge button {
+  min-height: 42px;
+  background: #e4e9df;
+  color: #27372c;
+  border: 1px solid #ccd2c6;
+}
+.plan-nudge button:active {
+  background: #cdd9c8;
+}
+.plan-nudge small {
+  display: block;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 781px) and (max-width: 990px) {
+  .drawing-workspace .plan-topline .plan-actions {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr 1fr 1fr;
+    width: 100%;
+  }
+  .drawing-workspace .plan-topline .plan-actions .button {
+    font-size: 12px;
+    padding: 6px 4px;
+  }
+  .drawing-workspace .plan-topline .plan-actions .button svg {
+    display: none;
+  }
+  .drawing-workspace .plan-topline .lighting-toggle button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 780px) and (max-height: 700px) {
+  .drawing-workspace .mobile-editor-dock {
+    position: static;
+  }
+}
+@media (min-width: 1180px) {
+  .drawing-workspace .design-shelf .quick-products button {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 6px;
+    gap: 6px;
+  }
+  .drawing-workspace .design-shelf .quick-products button canvas {
+    width: 52px;
+    height: 44px;
+  }
+  .drawing-workspace .design-shelf .quick-products button span {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+}
