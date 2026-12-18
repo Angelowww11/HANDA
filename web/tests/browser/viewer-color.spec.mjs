@@ -32,6 +32,8 @@ for (const width of [1440, 390])
       await viewer.getByRole('button', { name, exact: true }).click();
     await expect(viewer.getByRole('heading', { name: 'Celebrations', exact: true })).toBeVisible();
     await expect(page.locator('.constellation-flight')).toHaveCount(0);
+    const picture = await viewer.locator('.venue-lightbox-image img').boundingBox();
+    expect(Math.abs(picture.width - picture.height)).toBeLessThan(1);
     const thumbs = await viewer
       .locator('.constellation-viewer-nav button')
       .evaluateAll((nodes) =>

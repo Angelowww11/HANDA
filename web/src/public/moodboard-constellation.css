@@ -378,6 +378,12 @@
   flex-shrink: 0;
   padding: 8px 0 0;
 }
+.constellation-viewer-nav button:first-child {
+  margin-inline-start: auto;
+}
+.constellation-viewer-nav button:last-child {
+  margin-inline-end: auto;
+}
 .constellation-viewer-nav button {
   flex-shrink: 0;
   width: clamp(96px, 8vw, 128px);

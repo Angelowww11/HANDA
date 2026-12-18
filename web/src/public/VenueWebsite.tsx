@@ -700,27 +700,11 @@ export function VenueWebsite({
               </p>
               <dl>
                 <div>
-                  <dt>COME SAY HELLO</dt>
-                  <dd>
-                    Alberto’s Banquet Hall
-                    <br />
-                    <span>Venue address coming soon</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt>GET IN TOUCH</dt>
-                  <dd>
-                    Phone & email coming soon
-                    <br />
-                    <span>Official contact details await confirmation</span>
-                  </dd>
-                </div>
-                <div>
                   <dt>VISIT THE VENUE</dt>
                   <dd>
                     By confirmed appointment
                     <br />
-                    <span>Visit times will be published here</span>
+                    <span>We will publish the address and contact details here once confirmed.</span>
                   </dd>
                 </div>
               </dl>

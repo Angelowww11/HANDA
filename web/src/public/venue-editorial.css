@@ -202,3 +202,22 @@
     transition: none;
   }
 }
+
+.venue-site .venue-gallery-controls button {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 767px) {
+  .venue-site .venue-contact-grid {
+    gap: 30px;
+  }
+  .venue-site .venue-contact-grid dl {
+    margin-block: 20px 0;
+  }
+  .venue-site .venue-contact-intro {
+    margin-bottom: 16px;
+  }
+  .venue-site .venue-gallery-controls {
+    gap: 4px;
+  }
+}

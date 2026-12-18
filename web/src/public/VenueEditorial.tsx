@@ -131,8 +131,6 @@ export function BusinessHistoryCounter() {
   );
 }
 const name = 'ALBERTO’S';
-// Each alternate fits inside its final letter's existing space.
-const alternates = ['VA', 'IL', 'PB', 'FE', 'PR', 'IT', 'CO', '’', 'IS'];
 export function FooterWordmark() {
   const host = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
@@ -140,34 +138,27 @@ export function FooterWordmark() {
     if (!node) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const slots = Array.from(node.querySelectorAll<HTMLElement>('[data-letter]'));
-    let raf = 0,
-      inView = false;
+    let inView = false;
+    let runs: Animation[] = [];
     const stop = () => {
-      cancelAnimationFrame(raf);
-      raf = 0;
-      slots.forEach((slot, i) => {
-        slot.textContent = name[i];
-      });
+      runs.forEach((run) => run.cancel());
+      runs = [];
       node.removeAttribute('data-decoding');
     };
     const play = () => {
-      if (raf || !inView || reduced.matches || document.hidden) return;
+      if (runs.length || !inView || reduced.matches || document.hidden) return;
       node.setAttribute('data-decoding', '');
-      const start = performance.now();
-      const step = (time: number) => {
-        const elapsed = time - start;
-        slots.forEach((slot, i) => {
-          const local = elapsed - i * 110;
-          const letter =
-            name[i] === '’' || local < 0 || local > 950
-              ? name[i]
-              : alternates[i][Math.floor(local / 160) % alternates[i].length];
-          if (slot.textContent !== letter) slot.textContent = letter;
-        });
-        if (elapsed > 1900) stop();
-        else raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
+      runs = slots.map((slot, i) =>
+        slot.animate(
+          [
+            { transform: 'translateY(0)' },
+            { transform: 'translateY(-7%)', offset: 0.42 },
+            { transform: 'translateY(0)' },
+          ],
+          { duration: 520, delay: i * 38, easing: 'ease-in-out' },
+        ),
+      );
+      void runs[runs.length - 1].finished.then(stop, () => {});
     };
     const observer = new IntersectionObserver(
       ([entry]) => {

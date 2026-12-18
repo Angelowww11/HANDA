@@ -1517,10 +1517,6 @@ body[data-site-mode='signin'] {
   .venue-contact-intro {
     font-size: 27px !important;
   }
-  .venue-contact dl {
-    grid-template-columns: 1fr 1fr;
-    gap: 28px 15px;
-  }
   .venue-contact dt {
     font-size: 8px;
   }

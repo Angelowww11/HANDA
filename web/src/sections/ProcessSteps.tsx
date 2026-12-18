@@ -82,7 +82,6 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           return { x: b.left - box.left + b.width / 2, y: b.top - box.top + b.height / 2 };
         });
         const mobile = matchMedia('(max-width:767px)').matches;
-        const width = box.width;
         const stops: number[] = [];
         // Measure the actual arc at each chapter. The cumulative distance keeps
         // the lower stroke hidden until the upper stroke leaves the viewport.
@@ -96,25 +95,22 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         };
         paths.forEach((path) => path.setAttribute('d', ''));
         if (mobile) {
-          const first = centres[0];
-          append(
-            0,
-            `M${left} 0 C${first.x - 28} 0 ${first.x + 10} ${first.y - 22} ${first.x} ${first.y}`,
-            0,
-          );
-          centres.slice(1).forEach((point, index) => {
-            const previous = centres[index];
-            const span = point.y - previous.y;
-            // The same quiet thread weaves behind the mobile chapters. Its
-            // control points stay inside the content width at every size.
+          // Bow towards each numeral, then return to the gutter before the copy.
+          const gutter = 4 - box.left / 2;
+          append(0, `M${left} 0`);
+          centres.forEach(({ x, y }, index) => {
+            const reach = Math.min(48, y * 0.88);
             append(
               0,
-              `C8 ${previous.y + span * 0.32} ${width * 0.94} ${point.y - span * 0.28} ${point.x} ${point.y}`,
-              index + 1,
+              index === 0
+                ? `C${gutter} 0 ${x} ${y - 32} ${x} ${y}`
+                : `L${gutter} ${y - reach} C${gutter} ${y - 16} ${x} ${y - 24} ${x} ${y}`,
+              index,
             );
+            append(0, `C${x} ${y + 24} ${gutter} ${y + 16} ${gutter} ${y + reach}`);
           });
-          const last = centres[5];
-          append(0, `C12 ${last.y + 64} ${right - 64} ${box.height - 20} ${right} ${box.height}`);
+          const bottom = box.height;
+          append(0, `L${gutter} ${bottom - 32} Q${gutter} ${bottom - 6} ${gutter + 36} ${bottom - 6} H${right}`);
         } else {
           const pitch = (centres[2].x - centres[0].x) / 2;
           const amplitude = Math.min(52, centres[0].y - 10, Math.max(24, pitch * 0.085));
