@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { Badge, PageHeading } from './ui';
+import { BriefPhotograph } from './BriefPhotograph';
 import { EventPhoto } from './EventPhoto';
 import { slideChange } from '../services/motion';
 import { dateLabel, statusLabel, seatCount } from '../domain/engine';
@@ -70,7 +71,7 @@ export function Overview({
       />
       <div className="overview-grid">
         <div className="hero" style={occasionStyle(event)}>
-          <EventPhoto key={event.id} type={event.type} className="hero-photo" priority />
+          <BriefPhotograph type={event.type} featured />
           <div className="hero-content" key={'copy-' + event.id}>
             <span className="hero-kicker">{eventStatus(event, realAccount)}</span>
             <h2>

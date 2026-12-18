@@ -26,7 +26,7 @@ import {
 import { briefSchema, dateLabel, money } from '../domain/engine';
 import { itemById, hasFabric, hasChairs } from '../domain/catalog';
 import { packageTemplate, packageTemplates, type PackageTemplate } from '../domain/packages';
-import { EventPhoto } from './EventPhoto';
+import { BriefPhotograph } from './BriefPhotograph';
 import { ColorPaletteEditor } from './ColorPaletteEditor';
 import { createEvent } from '../domain/seed';
 import {
@@ -427,6 +427,7 @@ export function EventForm({
 
   const pictureCount = pictures.length;
   const previewPicture = pictures[0]?.url;
+  const [showSummary, setShowSummary] = useState(false);
   const palette = draft.palette ?? looks.find((look) => look.name === draft.motif)?.colors ?? [];
   if (receipt) return <BriefReceipt event={receipt} />;
   return (
@@ -565,6 +566,72 @@ export function EventForm({
             : 'brief-fields-layout'
         }
       >
+        {wizard && (
+          <aside
+            className="event-preview"
+            data-expanded={showSummary}
+            aria-label="Your event preview"
+          >
+            {step !== 5 && draft.placements.length > 0 && (
+              <MiniPlan event={draft} className="brief-live-plan" />
+            )}
+            <BriefPhotograph type={draft.type} picture={previewPicture} />
+            <div className="event-preview-details">
+              <span className="preview-occasion">{draft.type}</span>
+              <h2>{draft.name || 'Your next celebration'}</h2>
+              <p>
+                {draft.date ? dateLabel(draft.date) : 'Choose a date'} · {draft.guests}{' '}
+                {draft.guests === 1 ? 'guest' : 'guests'}
+              </p>
+              <div className="preview-palette" aria-label="Selected event colors">
+                {palette.map((color, i) => (
+                  <i key={i} style={{ backgroundColor: color }} title={color} />
+                ))}
+              </div>
+              {draft.motif && <p>{draft.motif}</p>}
+              <button
+                type="button"
+                className="preview-toggle"
+                aria-expanded={showSummary}
+                aria-controls="brief-estimate"
+                onClick={() => setShowSummary(!showSummary)}
+              >
+                {showSummary ? 'Hide details' : 'View details'}
+              </button>
+            </div>
+            <div id="brief-estimate" className="event-preview-details brief-estimate">
+              <dl>
+                <div>
+                  <dt>Starting package</dt>
+                  <dd>{selectedPackage.name}</dd>
+                </div>
+                <div>
+                  <dt>Venue</dt>
+                  <dd>
+                    {draft.venue === 'External venue'
+                      ? draft.externalVenue || 'Your chosen venue'
+                      : draft.venue}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Planning budget</dt>
+                  <dd>{money(draft.budget)}</dd>
+                </div>
+              </dl>
+              {step === 4 && draft.contactName && (
+                <p className="preview-footnote">
+                  Contact · {draft.contactName}
+                  {draft.preferredContact !== 'Phone' &&
+                    draft.contactEmail &&
+                    ` · ${draft.contactEmail}`}
+                  {draft.preferredContact !== 'Email' &&
+                    draft.contactPhone &&
+                    ` · ${draft.contactPhone}`}
+                </p>
+              )}
+            </div>
+          </aside>
+        )}
         <div className="wizard-fields">
           <section
             data-step="0"
@@ -1382,64 +1449,6 @@ export function EventForm({
             </button>
           </div>
         </div>
-        {wizard && (
-          <aside className="event-preview" aria-label="Your event preview">
-            {step !== 5 && draft.placements.length > 0 && (
-              <MiniPlan event={draft} className="brief-live-plan" />
-            )}
-            <div className="event-preview-photo" key={previewPicture ?? draft.type}>
-              {previewPicture ? (
-                <img src={previewPicture} alt="Your chosen event inspiration" />
-              ) : (
-                <EventPhoto type={draft.type} />
-              )}
-              <span>{previewPicture ? 'Your inspiration' : 'Illustrative event photo'}</span>
-            </div>
-            <div className="event-preview-details">
-              <span className="preview-occasion">{draft.type}</span>
-              <h2>{draft.name || 'Your next celebration'}</h2>
-              <p>
-                {draft.date ? dateLabel(draft.date) : 'Choose a date'} · {draft.guests}{' '}
-                {draft.guests === 1 ? 'guest' : 'guests'}
-              </p>
-              <div className="preview-palette" aria-label="Selected event colors">
-                {palette.map((color, i) => (
-                  <i key={i} style={{ backgroundColor: color }} title={color} />
-                ))}
-              </div>
-              {draft.motif && <p>{draft.motif}</p>}
-              <dl>
-                <div>
-                  <dt>Starting package</dt>
-                  <dd>{selectedPackage.name}</dd>
-                </div>
-                <div>
-                  <dt>Venue</dt>
-                  <dd>
-                    {draft.venue === 'External venue'
-                      ? draft.externalVenue || 'Your chosen venue'
-                      : draft.venue}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Planning budget</dt>
-                  <dd>{money(draft.budget)}</dd>
-                </div>
-              </dl>
-              {step === 4 && draft.contactName && (
-                <p className="preview-footnote">
-                  Contact · {draft.contactName}
-                  {draft.preferredContact !== 'Phone' &&
-                    draft.contactEmail &&
-                    ` · ${draft.contactEmail}`}
-                  {draft.preferredContact !== 'Email' &&
-                    draft.contactPhone &&
-                    ` · ${draft.contactPhone}`}
-                </p>
-              )}
-            </div>
-          </aside>
-        )}
       </div>
     </form>
   );

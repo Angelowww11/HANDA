@@ -48,10 +48,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   const marked = new Set<HTMLElement>([before]);
   const names = new Map<HTMLElement, string>();
   const headingTimes = new Map<HTMLElement, string>();
-  const photograph =
-    !reduced && (kind === 'page' || selector === '.hero')
-      ? (takeCarriedImage() ?? (selector === '.hero' ? incomingImage(before) : undefined))
-      : undefined;
+  const photograph = !reduced && kind === 'page' ? takeCarriedImage() : undefined;
   let snapshot: ViewTransition | undefined;
   let carried: ReturnType<typeof fallbackCarry> | undefined;
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -122,7 +119,7 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
         if (element) name(element, value);
       }
     };
-    // Native snapshots carry photographs. Planner routes use a short sequential fade.
+    // Only the public handoff captures the entire viewport.
     // WebKit can crash when a tall full-page snapshot is replaced by a canvas workspace.
     if (!reduced && photograph && document.startViewTransition) {
       name(root, 'handa-scene');
@@ -178,46 +175,30 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
       return;
     }
     if (photograph) carried = fallbackCarry(photograph);
-    const effect = options.effect ?? 'dissolve';
-    const vectors = {
-      invitation: [0, 12],
-      gallery: [12, 0],
-      unfold: [0, 10],
-      folio: [-10, 0],
-      dissolve: [0, 6],
-      swap: [0, 4],
-    } as const;
-    const [dx, dy] = vectors[effect];
     const sign = options.direction === 'back' ? -1 : 1;
-    // Planner text and fixed controls keep their resting geometry. Only a carried public photograph can travel.
-    const canTravel = (surface: HTMLElement) =>
-      !reduced &&
-      Boolean(photograph) &&
-      !surface.querySelector('.room-canvas') &&
-      !(
-        kind === 'page' &&
-        (surface.closest('.app-shell') || surface.querySelector('.app-shell, .site-loading'))
-      );
-    const canMove = canTravel(before);
-    before.dataset.motionPhase = 'out';
-    await animate(
-      before,
-      [
-        { opacity: 1, transform: canMove ? 'translate(0,0)' : 'none' },
-        {
-          opacity: 0,
-          transform: canMove ? `translate(${-dx * sign * 0.5}px,${-dy * sign * 0.5}px)` : 'none',
-        },
-      ],
-      duration * 0.3,
-    );
+    const rows = '.celebration, .product-card';
+    // Measure existing cards first. Reorders should move the actual survivors.
+    const positions = new Map<Element, DOMRect>();
+    if (!reduced && (selector === '.events-results' || selector === '.product-grid')) {
+      before.querySelectorAll(rows).forEach((el) => positions.set(el, el.getBoundingClientRect()));
+    }
     if (finished || ticket !== sequence) return;
     commit();
+    // Resolve a lazy route against its real content, never the suspense placeholder.
+    if (kind === 'page' && !reduced) {
+      const start = performance.now();
+      while (
+        document.querySelector('.site-loading') &&
+        performance.now() - start < 700 &&
+        !finished
+      ) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      }
+      if (finished || ticket !== sequence) return;
+    }
     const after = document.querySelector<HTMLElement>(selector);
     if (!after) return;
     marked.add(after);
-    // Measure the destination on its resting surface, after the outgoing transform ends.
-    animations.forEach((animation) => animation.cancel());
     const nextImage = carried
       ? (options.destinationImage?.() ?? incomingImage(after, photograph?.currentSrc))
       : undefined;
@@ -230,21 +211,64 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
     );
     after.dataset.motionPhase = 'in';
     document.dispatchEvent(new CustomEvent('handa:motion-enter', { detail: { target: selector } }));
-    const moveIncoming = canTravel(after);
-    await Promise.all([
-      animate(
-        after,
-        [
-          {
-            opacity: 0,
-            transform: moveIncoming ? `translate(${dx * sign}px,${dy * sign}px)` : 'none',
-          },
-          { opacity: 1, transform: moveIncoming ? 'translate(0,0)' : 'none' },
-        ],
-        duration * 0.7,
-      ),
-      landing,
-    ]);
+    if (reduced || !duration) return;
+    // Keep the navigation, canvas, fixed panels and the form summary stationary.
+    // Only the information that changed moves. No full-page layer or opacity dip.
+    const jobs: Promise<unknown>[] = [];
+    if (landing) jobs.push(landing);
+    const groups: Record<string, string> = {
+      '.events-results': rows,
+      '.product-grid': rows,
+      '.wizard-fields': ':scope > [data-step]:not([hidden]) > :not(.create-section-head)',
+      '.studio-panels': ':scope > .brief-layout > *, :scope > .design-board-v2 > *',
+      '.analytics-panels': ':scope > *',
+      '.catalog-content': ':scope > *',
+      '.hero': '.hero-content h2, .hero-details, .hero-date-stamp',
+    };
+    const query =
+      groups[selector] ??
+      (kind === 'page'
+        ? '.create-intro-copy, .create-photo-strip button, .events-results .celebration, .next-steps, .hero-content, .document-layout > *, .payment-metrics > *, .empty--chapter, .venue-auth-panel > :not(.venue-auth-logo), .owner-start, .studio-heading h1, .site-loading > *'
+        : ':scope > *');
+    const items = Array.from(after.querySelectorAll<HTMLElement>(query))
+      .slice(0, 18)
+      .map((node) => ({ node, rect: node.getBoundingClientRect(), prior: positions.get(node) }))
+      .filter(({ rect }) => rect.width && rect.bottom > 0 && rect.top < innerHeight);
+    items.forEach(({ node, rect, prior }, i) => {
+      if (node.matches('dialog') || node.querySelector('.room-canvas')) return;
+      const horizontal =
+        selector === '.wizard-fields' || selector === '.analytics-panels' || selector === '.hero';
+      const x = prior ? prior.left - rect.left : horizontal ? sign * 26 : 0;
+      const y = prior ? prior.top - rect.top : horizontal ? 0 : sign * 18;
+      if (!x && !y) return;
+      const delay = prior ? 0 : Math.min(i, 3) * 22;
+      const start = x + 'px ' + y + 'px';
+      jobs.push(
+        animate(
+          node,
+          [
+            { translate: start },
+            { translate: start, offset: Math.min(1, delay / Math.max(duration, 1)) },
+            { translate: '0px 0px' },
+          ],
+          duration,
+        ),
+      );
+    });
+    // A route with only a heading still needs its CSS animation to finish.
+    if (kind === 'page' || selector === '.wizard-fields') {
+      const heading = after.querySelector(
+        '.page-heading, [data-step]:not([hidden]) .create-section-head',
+      );
+      if (heading)
+        jobs.push(...heading.getAnimations().map((run) => run.finished.catch(() => undefined)));
+    }
+    if (!jobs.length && kind === 'page') {
+      const title = after.querySelector('h1, h2, [role="status"]');
+      if (title)
+        jobs.push(animate(title, [{ translate: '0 16px' }, { translate: '0 0' }], duration));
+    }
+    await Promise.all(jobs);
   } finally {
     finish();
   }

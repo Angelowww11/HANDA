@@ -49,7 +49,7 @@ export function CreateEventPage({
         <div className="create-intro-copy">
           <span className="eyebrow">YOUR NEXT OCCASION</span>
           <h1>Tell us what you imagine.</h1>
-          <p>Choose a picture or select another occasion in the form.</p>
+          <p>Choose a photo to preview your occasion.</p>
         </div>
         <div className="create-photo-strip" role="group" aria-label="Choose an occasion">
           {(['Wedding', 'Debut', 'Birthday', 'Corporate', 'Family gathering'] as const).map(

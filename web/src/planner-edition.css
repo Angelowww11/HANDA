@@ -1,0 +1,382 @@
+/* Event brief. The photograph and the event facts stay in place across stages. */
+.app-shell .event-form--page .wizard-layout:not(.wizard-layout--editing) {
+  grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
+  column-gap: clamp(22px, 3vw, 60px);
+}
+.app-shell .event-form--page .event-preview {
+  border: 0;
+  background: #e8e9e0;
+}
+.app-shell .event-preview .event-preview-photo {
+  overflow: hidden;
+  height: clamp(200px, 31svh, 420px);
+  isolation: isolate;
+  animation: none;
+}
+.app-shell .event-preview .event-preview-photo :is(.event-photo, img) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  filter: none;
+  animation: none;
+  transition: none;
+}
+
+.app-shell .brief-previous-print {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+}
+.app-shell .hero .hero-photo {
+  overflow: hidden;
+  padding: 0;
+}
+.app-shell .hero .hero-photo .event-photo,
+.app-shell .hero .hero-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: none;
+  filter: none;
+  transition: none;
+}
+.app-shell .event-preview .event-preview-photo > span {
+  z-index: 1;
+  color: #fff;
+  background: #232c24;
+  border-radius: 0;
+  font-size: 11px;
+  padding: 6px 10px;
+}
+.app-shell .event-preview-details {
+  padding: clamp(20px, 2vw, 34px);
+}
+.app-shell .event-preview-details .preview-occasion {
+  color: #40503d;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  font-weight: 600;
+}
+.app-shell .event-preview-details h2 {
+  line-height: 1.07;
+  font-size: clamp(32px, 2.5vw, 44px);
+  margin: 10px 0;
+}
+.app-shell .event-form--page .event-preview-details dl > div {
+  padding: 8px 0;
+  gap: 4px 8px;
+}
+.app-shell .event-preview-details dt {
+  color: #465247;
+}
+.preview-toggle {
+  display: none;
+}
+.app-shell .create-event-page .create-photo-strip .event-photo img {
+  filter: none;
+}
+.app-shell .create-event-page .create-photo-strip > button {
+  overflow: hidden;
+}
+.app-shell .create-event-page .create-photo-strip > button > span {
+  font-size: 12px;
+}
+@media (max-width: 850px) {
+  .app-shell .event-form--page .wizard-layout:not(.wizard-layout--editing) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .event-form--page:has(.wizard-layout:not(.wizard-layout--editing)) .brief-running-summary {
+    display: none;
+  }
+  .event-form--page .wizard-layout:not(.wizard-layout--editing) > .event-preview {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(100px, 35%) minmax(0, 1fr);
+    align-items: stretch;
+    position: static;
+  }
+  .app-shell .event-preview .event-preview-photo {
+    height: auto;
+    min-height: 138px;
+  }
+  .app-shell .event-preview .event-preview-photo > span {
+    left: 0;
+    bottom: 0;
+    font-size: 10px;
+    padding: 5px 7px;
+  }
+  .app-shell .event-preview-details {
+    padding: 12px 14px 4px;
+  }
+  .app-shell .event-preview-details h2 {
+    font-size: 24px;
+    margin: 4px 0;
+  }
+  .app-shell .event-preview-details .preview-occasion {
+    font-size: 10px;
+  }
+  .app-shell .event-preview-details p {
+    margin: 4px 0;
+    line-height: 1.45;
+  }
+  .app-shell .event-preview-details .preview-palette:empty {
+    display: none;
+  }
+  .event-preview[data-expanded='false'] #brief-estimate {
+    display: none;
+  }
+  .preview-toggle {
+    display: block;
+    min-height: 40px;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .app-shell .event-preview .brief-estimate {
+    grid-column: 1/-1;
+    padding: 0 14px 12px;
+  }
+  .event-preview .brief-estimate dl {
+    margin: 0;
+    padding-top: 6px;
+  }
+  .event-preview .brief-estimate dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin: 0;
+  }
+  .event-preview .brief-estimate dt {
+    font-size: 12px;
+  }
+  .app-shell .event-preview-details dd {
+    text-align: left;
+    margin: 0;
+  }
+  .event-preview:has(.brief-live-plan) .event-preview-photo {
+    display: none;
+  }
+  .event-preview:has(.brief-live-plan) .event-preview-details {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 700px) {
+  .app-shell .create-event-page .create-photo-strip > button > span {
+    font-size: clamp(10px, 2.7vw, 12px);
+    padding-inline: 0;
+  }
+}
+
+/* Owner reports keep all five destinations visible, including with larger text. */
+.app-shell .insight-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  overflow: visible;
+}
+.app-shell .insight-tabs button {
+  flex: 1 0 auto;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  white-space: normal;
+}
+.app-shell .empty--chapter {
+  padding: 40px 30px 40px 200px;
+  min-height: 244px;
+}
+.app-shell .empty--chapter .empty-chapter {
+  width: 160px;
+}
+.app-shell .empty--chapter .empty-mark {
+  display: none;
+}
+.app-shell .locked-room-note {
+  margin: 0;
+  padding: 14px;
+  color: #344536;
+  background: #e8e9e0;
+}
+.app-shell .design-board-v2 .mood-ideas button {
+  background: #faf9f4;
+  border-color: #d1d5c9;
+  padding: 12px;
+}
+.app-shell .design-board-v2 .mood-ideas button:is(:hover, [aria-pressed='true']) {
+  border-color: #516544;
+  background: #edf1e7;
+}
+.idea-setting {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1.85;
+  margin-bottom: 12px;
+}
+.app-shell .idea-setting .event-photo,
+.app-shell .idea-setting img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  filter: none;
+}
+.app-shell .mood-ideas .idea-setting i {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  margin: 0;
+  border: 2px solid #faf9f4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .idea-setting img {
+    transition: scale 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mood-ideas button:is(:hover, :focus-visible, [aria-pressed='true']) img {
+    scale: 1.065;
+  }
+}
+@media (max-width: 850px) {
+  .app-shell .design-board-v2 .mood-ideas {
+    grid-template-columns: 1fr;
+  }
+  .app-shell .design-board-v2 .mood-ideas button {
+    display: grid;
+    grid-template-columns: 28% 1fr;
+    gap: 5px 14px;
+  }
+  .app-shell .mood-ideas .idea-setting {
+    grid-row: 1/4;
+    aspect-ratio: auto;
+    align-self: stretch;
+    margin: 0;
+  }
+  .app-shell .idea-setting .event-photo {
+    position: absolute;
+    inset: 0;
+  }
+  .app-shell .design-board-v2 .mood-ideas button :is(strong, small, span) {
+    grid-column: 2;
+    margin: 0;
+  }
+}
+@media (max-width: 650px) {
+  .app-shell .insight-tabs button {
+    flex: 1 0 45%;
+    font-size: 14px;
+  }
+  .app-shell .empty--chapter {
+    padding: 0 18px 26px;
+    min-height: 0;
+  }
+  .app-shell .empty--chapter .empty-chapter {
+    position: relative;
+    inset: auto;
+    width: calc(100% + 36px);
+    height: auto;
+    flex-direction: row;
+    gap: 12px;
+    padding: 15px;
+    margin: 0 -18px 22px;
+  }
+  .app-shell .empty--chapter .empty-chapter strong {
+    font-size: 34px;
+  }
+  .app-shell .empty--chapter h2 {
+    font-size: 29px;
+    margin-top: 0;
+  }
+  .app-shell
+    :is(.page-quotes, .page-agreements, .page-payments, .page-overview, .page-create)
+    .page-heading {
+    margin-bottom: 18px;
+  }
+  .venue-auth .venue-auth-panel {
+    padding: 22px clamp(20px, 6vw, 38px);
+  }
+  .venue-auth .venue-auth-panel h1 {
+    font-size: clamp(38px, 10vw, 53px);
+    line-height: 1.04;
+    margin-block: 18px;
+  }
+}
+
+@media (min-width: 851px) {
+  .app-shell .event-form--page .wizard-layout:not(.wizard-layout--editing) > .event-preview {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+.app-shell .event-preview-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-shell .event-preview-details .preview-toggle {
+  padding: 0 0 2px;
+  color: #344837;
+}
+@media (max-width: 700px) {
+  .app-shell .create-event-page .create-intro {
+    margin: 16px 0;
+    gap: 12px;
+  }
+  .app-shell .create-event-page .create-intro p {
+    margin: 6px 0 0;
+    line-height: 1.45;
+  }
+  .app-shell .create-event-page .wizard-progress {
+    margin: 0 0 14px;
+    padding-bottom: 6px;
+  }
+  .app-shell .create-event-page .wizard-progress-caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .app-shell .create-event-page .wizard-progress ol {
+    margin: 4px 0 0;
+  }
+  .app-shell .create-event-page .wizard-progress li button {
+    min-height: 44px;
+  }
+  .app-shell .create-event-page .wizard-track {
+    margin: 0;
+  }
+  .app-shell .create-event-page .event-preview-details h2 {
+    font-size: clamp(20px, 5.6vw, 26px);
+  }
+  .app-shell .create-event-page .create-section-head {
+    margin-bottom: 14px;
+  }
+  .app-shell .create-event-page .event-preview-photo > span {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell .event-preview[data-expanded='true'] #brief-estimate {
+    animation: brief-estimate-open 240ms cubic-bezier(0.2, 0.7, 0.32, 1);
+  }
+  @keyframes brief-estimate-open {
+    from {
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(-6px);
+    }
+    to {
+      clip-path: inset(0);
+      transform: translateY(0);
+    }
+  }
+}
+
+.app-shell .event-preview-details.brief-estimate {
+  padding-top: 0;
+}

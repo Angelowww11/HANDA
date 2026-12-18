@@ -1766,10 +1766,6 @@ html {
   .event-preview-details h2 {
     font-size: 29px;
   }
-  .event-preview-details dl,
-  .event-preview-details .preview-footnote {
-    display: none;
-  }
   .event-form--page .create-section {
     min-height: 0;
   }
