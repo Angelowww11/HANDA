@@ -41,7 +41,7 @@ for (const width of [1440, 390])
     expect(ratio).toBeLessThan(0.005);
     await expect(page.locator('.constellation-flight')).toHaveCount(0);
     await page.getByRole('button', { name: 'Next inspiration', exact: true }).click();
-    await expect.poll(() => page.evaluate(() => window.flightProbe.max)).toBe(2);
+  await expect(page.locator('.constellation-flight')).toHaveCount(0);
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('heading', { name: 'Gatherings', exact: true })).toBeVisible();

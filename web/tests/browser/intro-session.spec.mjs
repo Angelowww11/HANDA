@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-test('the intro plays once per browser session and stays dismissed after refresh', async ({ page, browser }) => {
+test('the intro plays once per browser session and stays dismissed after refresh', async ({
+  page,
+  browser,
+}) => {
   await page.goto('./');
   await expect(page.locator('.venue-intro')).toBeVisible();
   await page.getByRole('button', { name: 'Skip introduction' }).click();
