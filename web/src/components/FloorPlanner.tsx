@@ -38,6 +38,7 @@ import { sampleIdeas, type SampleIdea } from '../domain/inspiration';
 import { addToPlan, planChecks } from '../domain/planning';
 import { RoomCanvas, distanceText, inUnit, type DisplayUnit, type PlanTool } from './RoomCanvas';
 import { SeatingPreview } from './SeatingPreview';
+import { LayoutAssistant } from './LayoutAssistant';
 import { RoomWalkthrough } from './RoomWalkthrough';
 import { FurniturePreview } from './FurniturePreview';
 import { CatalogKiosk } from './CatalogKiosk';
@@ -156,13 +157,7 @@ export default function FloorPlanner({
   const [comparing, setComparing] = useState(false);
   const [walking, setWalking] = useState(false);
   const closeWalk = useCallback(() => setWalking(false), []);
-  const [evening, setEvening] = useState(() => {
-    try {
-      return sessionStorage.getItem(`handa.lighting.${event.id}`) === 'evening';
-    } catch {
-      return false;
-    }
-  });
+  const [generating,setGenerating]=useState(false);
   const [saveStatus, setSaveStatus] = useState('Saved');
   const mobile = useMedia('(max-width: 780px)');
   const [mobileSheet, setMobileSheet] = useState<'tools' | 'properties' | null>(null);
@@ -203,7 +198,7 @@ export default function FloorPlanner({
     if (catalogRequest && !locked)
       setKiosk({ id: catalogRequest.id, finish: catalogRequest.finish });
   }, [catalogRequest, locked]);
-  const dirty = !locked && JSON.stringify(placements) !== JSON.stringify(event.placements);
+  const dirty = event.designVersion === priorVersion.current && !locked && JSON.stringify(placements) !== JSON.stringify(event.placements);
   const paletteKey = JSON.stringify(event.palette ?? []);
   const priorPalette = useRef(paletteKey);
   useEffect(() => {
@@ -932,25 +927,7 @@ export default function FloorPlanner({
           >
             Preview room
           </button>
-          <div className="lighting-toggle" role="group" aria-label="Preview lighting">
-            {['Day', 'Evening'].map((label) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={evening === (label === 'Evening')}
-                onClick={() => {
-                  setEvening(label === 'Evening');
-                  try {
-                    sessionStorage.setItem(`handa.lighting.${event.id}`, label.toLowerCase());
-                  } catch {
-                    /* The preview remains usable. */
-                  }
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {!locked&&<button type="button" className="button secondary generate-trigger" onClick={()=>setGenerating(true)}>Design a layout</button>}
           <button
             type="button"
             className="button primary mobile-catalog-trigger"
@@ -1029,7 +1006,6 @@ export default function FloorPlanner({
             )}
             <RoomCanvas
               expanded={expanded}
-              evening={evening}
               active={active}
               arrivalController={arrivalController}
               event={event}
@@ -1370,8 +1346,9 @@ export default function FloorPlanner({
           }}
         />
       )}
+      {generating && active && !locked && <LayoutAssistant event={{...event,placements}} onClose={()=>setGenerating(false)} onApply={plan=>{commit(plan);setSelected(null);setGenerating(false)}}/>}
       {walking && (
-        <RoomWalkthrough event={{ ...event, placements }} evening={evening} onClose={closeWalk} />
+        <RoomWalkthrough event={{ ...event, placements }} evening={false} onClose={closeWalk} />
       )}
       {kiosk && (
         <Modal title="Item catalog" wide sheet={mobile} onClose={closeKiosk}>

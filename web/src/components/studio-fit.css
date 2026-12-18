@@ -184,10 +184,7 @@
   .drawing-workspace .plan-topline .plan-actions > .button svg {
     display: none;
   }
-  .drawing-workspace .plan-topline .lighting-toggle button {
-    font-size: 12px;
-    padding-inline: 8px;
-  }
+
   .drawing-workspace .plan-legend {
     gap: 6px;
     padding: 8px;
@@ -306,10 +303,7 @@
   .drawing-workspace .plan-topline .plan-actions .button svg {
     display: none;
   }
-  .drawing-workspace .plan-topline .lighting-toggle button {
-    font-size: 12px;
-    padding-inline: 6px;
-  }
+
 }
 @media (max-width: 780px) and (max-height: 700px) {
   .drawing-workspace .mobile-editor-dock {

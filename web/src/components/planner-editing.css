@@ -379,7 +379,7 @@
 .seat-choices button[aria-pressed=true] {
   background: #e6ebde;
   border-color: #506147;
-  box-shadow: inset 3px 0 #506147;
+  font-weight: 600;
 }
 .seat-choices button small, .seat-estimate span {
   font-size: 13px;

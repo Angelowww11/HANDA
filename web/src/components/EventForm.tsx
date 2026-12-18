@@ -8,6 +8,7 @@ import {
   type FocusEvent,
   type FormEvent,
 } from 'react';
+import { composeLayout } from '../domain/composeLayout';
 import { slideChange } from '../services/motion';
 import { motionReduced } from '../services/motionPreference';
 import {
@@ -117,11 +118,13 @@ export function EventForm({
     event?.submissionReference ? event : null,
   );
   const [website, setWebsite] = useState('');
+  const [autoPackage,setAutoPackage]=useState(false);
+  const [packageNote,setPackageNote]=useState('');
   const [plannerOpened, setPlannerOpened] = useState(draft.placements.length > 0);
   const plannerRef = useRef<HTMLDivElement>(null);
   const [editingReview, setEditingReview] = useState(false);
   const updatePlan = useCallback(
-    (placements: Placement[]) => setDraft((current) => ({ ...current, placements })),
+    (placements: Placement[]) => {setAutoPackage(false);setDraft((current) => ({ ...current, placements }))},
     [],
   );
   const updatePlanner = useCallback((next: EventRecord) => setDraft(next), []);
@@ -237,7 +240,22 @@ export function EventForm({
       ),
     }));
   }
+  // Only regenerate an untouched new draft. The studio handles replacements through Undo.
+  useEffect(()=>{
+    if(!wizard||!autoPackage)return
+    const proposal=composeLayout(draft,undefined,'',true)
+    setPackageNote(proposal.reason.join(' '))
+    setDraft(current=>({...current,placements:proposal.plan,designVersion:current.designVersion+1}))
+    setPlannerOpened(!!proposal.plan.length)
+  },[autoPackage,wizard,draft.guests,draft.width,draft.height,draft.zones,draft.budget,draft.packageName])
   function choosePackage(next: PackageTemplate) {
+    if(wizard){
+      setPackageNote('')
+      if(autoPackage||(!draft.placements.length&&!plannerOpened)){
+        setAutoPackage(next.name!=='Custom')
+        if(next.name==='Custom'){setPlannerOpened(false);setDraft(current=>({...current,placements:[]}))}
+      }else setPackageNote('Your current layout stays in place. Use Design a layout in the editor to preview a replacement.')
+    }
     setDraft((current) => {
       const previousRequest = packageTemplate(current.packageName).request;
       const request =
@@ -697,6 +715,8 @@ export function EventForm({
                         ))}
                       </ul>
                     ) : null}
+                    {autoPackage&&draft.placements.length>0&&<div><MiniPlan event={draft}/><small>{draft.placements.length} items · {seatCount(draft.placements)} seats</small></div>}
+                    {packageNote&&<p role="status">{packageNote}</p>}
                     <small>The owner checks the room, stock, and prices before an offer.</small>
                   </div>
                 </div>
@@ -895,6 +915,7 @@ export function EventForm({
                   className="button primary design-layout-button"
                   aria-describedby="layout-entry-hint"
                   onClick={() => {
+                    setAutoPackage(false);
                     if (!plannerOpened && !draft.placements.length) {
                       const kind =
                         draft.type === 'Wedding'
@@ -904,7 +925,7 @@ export function EventForm({
                             : 'Dinner';
                       setDraft((current) => ({
                         ...current,
-                        placements: starterLayout(current, kind).map((p) => ({
+                        placements: (selectedPackage.name==='Custom'?starterLayout(current, kind):composeLayout(current,undefined,'',true).plan).map((p) => ({
                           ...p,
                           customColor: current.palette?.[0],
                           cushionColor: current.palette?.[1],

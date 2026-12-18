@@ -1,0 +1,53 @@
+.design-assistant {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.design-assistant > * {
+  min-width: 0;
+}
+.design-assistant :is(p, label) {
+  display: block;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.design-assistant :is(select, textarea) {
+  width: 100%;
+  margin-top: 6px;
+}
+.design-assistant summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.proposal-sheet {
+  background: #e1e7dc;
+  padding: 22px;
+  align-self: start;
+}
+.proposal-sheet h3 {
+  font: 500 30px var(--serif);
+  margin: 0 0 16px;
+}
+.proposal-sheet canvas,
+.package-detail canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 16px;
+}
+.app-shell .create-event-page .package-detail canvas {
+  width: min(100%, 260px);
+  height: auto;
+}
+.plan-actions .generate-trigger {
+  white-space: normal;
+}
+@media (max-width: 700px) {
+  .design-assistant {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
