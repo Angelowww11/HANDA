@@ -1,7 +1,27 @@
 /* A collection of event photographs opens around one invitation. */
 .venue-site .venue-photo-journal.photo-constellation {
-  padding: 80px var(--venue-gutter) 40px;
+  position: relative;
+  height: 175svh;
+  padding: 0;
   overflow: clip;
+}
+.constellation-panel {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  box-sizing: border-box;
+  padding: 96px var(--venue-gutter) 22px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+}
+.constellation-orbit-space {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  container-name: orbit-space;
 }
 .constellation-topline,
 .constellation-bottom {
@@ -19,9 +39,9 @@
   display: grid;
   grid-template: 1fr / 1fr;
   place-items: center;
-  width: min(100%, 960px, max(600px, calc(100svh - 210px)));
+  width: min(88cqw, 90cqh, 900px);
   aspect-ratio: 1;
-  margin: 30px auto;
+  margin: 0;
   container-type: inline-size;
   container-name: moodboard-orbit;
 }
@@ -35,7 +55,7 @@
   pointer-events: none;
 }
 .venue-site .constellation-centre h2 {
-  font-size: clamp(24px, 5.5cqw, 60px);
+  font-size: clamp(20px, 5.5cqw, 48px);
   line-height: 1.04;
   letter-spacing: -0.04em;
   margin: 18px 0;
@@ -56,7 +76,7 @@
   margin-top: 24px;
 }
 .constellation-card {
-  --orbit-radius: 42cqw;
+  --orbit-radius: 42.5cqw;
   position: absolute;
   z-index: 1;
   left: 50%;
@@ -81,11 +101,11 @@
   pointer-events: none;
 }
 .orbit-square {
-  --orbit-radius: 47cqw;
+  --orbit-radius: 54cqw;
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(7px, 1.4cqw, 12px);
+  width: clamp(4px, var(--square-size, 2cqw), 26px);
   aspect-ratio: 1;
   background: #a8ae92;
   transform: translate(-50%, -50%) rotate(calc(var(--orbit-angle) + var(--orbit-scroll, 0deg)))
@@ -121,14 +141,15 @@
 }
 @container moodboard-orbit (max-width:740px) {
   .venue-site .constellation-centre h2 {
-    margin: 14px 0;
+    margin: 12px 0;
   }
   .venue-site .constellation-centre p {
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.4;
   }
   .constellation-centre .constellation-hint {
-    margin-top: 14px;
+    margin-top: 10px;
+    font-size: 8px;
     line-height: 1.4;
     letter-spacing: 0.12em;
   }
@@ -153,6 +174,23 @@
   .constellation-centre .constellation-hint,
   .constellation-card .constellation-label {
     display: none;
+  }
+}
+@container moodboard-orbit (max-width:360px) {
+  .constellation-centre {
+    width: 46%;
+  }
+  .venue-site .constellation-centre h2 {
+    font-size: clamp(17px, 6cqw, 22px);
+    margin: 6px 0;
+  }
+  .venue-site .constellation-centre > .venue-kicker {
+    font-size: 6.5px;
+    letter-spacing: 0.04em;
+  }
+  .constellation-card {
+    --orbit-radius: 43cqw;
+    width: clamp(32px, calc(var(--photo-size) * 0.82), 130px);
   }
 }
 .constellation-picture {
@@ -332,8 +370,9 @@
   border-radius: 0 !important;
 }
 @media (max-width: 767px) {
-  .venue-site .venue-photo-journal.photo-constellation {
-    padding: 80px 20px 45px;
+  .constellation-panel {
+    padding: 94px 20px 16px;
+    gap: 10px;
   }
   .constellation-topline {
     font-size: 10px;
@@ -402,6 +441,27 @@
     flex-shrink: 0;
   }
 }
+@media (max-height: 450px) {
+  .constellation-panel {
+    padding-top: 86px;
+    padding-bottom: 8px;
+    gap: 6px;
+  }
+  .constellation-topline {
+    font-size: 9px;
+    line-height: 1.4;
+  }
+  .constellation-bottom {
+    display: flex;
+    font-size: 9px;
+    line-height: 1.25;
+    gap: 10px;
+  }
+  .constellation-bottom > span {
+    margin: 0;
+    max-width: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .constellation-picture img {
     transition: none;
@@ -409,6 +469,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .venue-site .venue-photo-journal.photo-constellation {
+    height: 100svh;
+  }
+  .constellation-panel {
+    position: relative;
+  }
   .photo-constellation :is(.constellation-card, .orbit-square) {
     animation: none;
   }

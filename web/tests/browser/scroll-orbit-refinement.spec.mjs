@@ -15,11 +15,16 @@ for (const width of [1440, 390]) {
         .forEach((node) => node.getAnimations().forEach((animation) => animation.pause())),
     );
     const align = (top) =>
-      stage.evaluate(
-        (el, target) =>
-          scrollTo({ top: scrollY + el.getBoundingClientRect().top - target, behavior: 'instant' }),
-        top,
-      );
+      page
+        .locator('.photo-constellation')
+        .evaluate(
+          (el, target) =>
+            scrollTo({
+              top: scrollY + el.getBoundingClientRect().top - target,
+              behavior: 'instant',
+            }),
+          top,
+        );
     const angle = () =>
       stage.evaluate(
         (el) => parseFloat(getComputedStyle(el).getPropertyValue('--orbit-scroll')) || 0,

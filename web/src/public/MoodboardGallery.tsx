@@ -112,7 +112,7 @@ export function MoodboardGallery({
           '--orbit-scroll': '118deg',
           ease: 'none',
           scrollTrigger: {
-            trigger: stage,
+            trigger: host,
             start: 'top bottom',
             end: 'bottom top',
             scrub: true,
@@ -350,74 +350,85 @@ export function MoodboardGallery({
       data-section="gallery"
       aria-labelledby="venue-journal-title"
     >
-      <div className="constellation-topline">
-        <span className="venue-kicker">THE MOODBOARD</span>
-        <span>Ideas for your occasion</span>
-      </div>
-      <div
-        className="constellation-stage"
-        onPointerMove={(event) => {
-          if (reduced) return;
-          const stage = event.currentTarget;
-          stage.setAttribute('data-orbit-interacting', '');
-          clearTimeout(pointerPause.current);
-          pointerPause.current = window.setTimeout(
-            () => stage.removeAttribute('data-orbit-interacting'),
-            1200,
-          );
-        }}
-      >
-        <div className="constellation-squares" aria-hidden="true">
-          {[
-            { angle: -145, tone: 3 },
-            { angle: -2, tone: 0 },
-            { angle: 55, tone: 2 },
-            { angle: 180, tone: 1 },
-          ].map(({ angle, tone }) => (
-            <i
-              key={angle}
-              className={`orbit-square orbit-square-${tone}`}
-              style={{ '--orbit-angle': `${angle}deg` } as CSSProperties}
-            />
-          ))}
+      <div className="constellation-panel">
+        <div className="constellation-topline">
+          <span className="venue-kicker">THE MOODBOARD</span>
+          <span>Ideas for your occasion</span>
         </div>
-        <div className="constellation-centre">
-          <span className="venue-kicker">YOUR PEOPLE. YOUR PLACE.</span>
-          <h2 id="venue-journal-title">
-            What will your
-            <br />
-            <em>celebration</em> look like?
-          </h2>
-          <p>Explore a setting. Find a little inspiration.</p>
-          <span className="constellation-hint">SELECT A PHOTOGRAPH TO EXPLORE</span>
-        </div>
-        {photographs.map((photo, i) => (
-          <button
-            type="button"
-            key={photo.title}
-            className={`constellation-card constellation-card-${i}${photo.detail ? ' is-detail' : ''}`}
-            style={
-              {
-                '--orbit-angle': `${-112.5 + i * 45}deg`,
-                '--photo-size': `${[26, 22, 23, 25, 21, 24, 22, 24][i]}cqw`,
-              } as CSSProperties
-            }
-            onClick={(e) => open(i, e.currentTarget)}
-            aria-label={`View ${photo.title.toLowerCase()} inspiration`}
+        <div className="constellation-orbit-space">
+          <div
+            className="constellation-stage"
+            onPointerMove={(event) => {
+              if (reduced) return;
+              const stage = event.currentTarget;
+              stage.setAttribute('data-orbit-interacting', '');
+              clearTimeout(pointerPause.current);
+              pointerPause.current = window.setTimeout(
+                () => stage.removeAttribute('data-orbit-interacting'),
+                1200,
+              );
+            }}
           >
-            <span className="constellation-picture">
-              <EventPhoto type={photo.type} />
-            </span>
-            <span className="constellation-label">
-              <span>{photo.title}</span>
-              <ArrowUpRight size={13} />
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="constellation-bottom">
-        <span>Eight perspectives. Endless possibilities.</span>
-        <span>Illustrative settings · actual venue photographs coming soon</span>
+            <div className="constellation-squares" aria-hidden="true">
+              {[
+                { angle: -150, tone: 3, size: 2.4 },
+                { angle: -78, tone: 0, size: 1.4 },
+                { angle: -8, tone: 1, size: 3.1 },
+                { angle: 56, tone: 2, size: 1.8 },
+                { angle: 128, tone: 0, size: 2.7 },
+                { angle: 196, tone: 1, size: 1.5 },
+              ].map(({ angle, tone, size }) => (
+                <i
+                  key={angle}
+                  className={`orbit-square orbit-square-${tone}`}
+                  style={
+                    {
+                      '--orbit-angle': `${angle}deg`,
+                      '--square-size': `${size}cqw`,
+                    } as CSSProperties
+                  }
+                />
+              ))}
+            </div>
+            <div className="constellation-centre">
+              <span className="venue-kicker">YOUR PEOPLE. YOUR PLACE.</span>
+              <h2 id="venue-journal-title">
+                What will your
+                <br />
+                <em>celebration</em> look like?
+              </h2>
+              <p>Explore a setting. Find a little inspiration.</p>
+              <span className="constellation-hint">SELECT A PHOTOGRAPH TO EXPLORE</span>
+            </div>
+            {photographs.map((photo, i) => (
+              <button
+                type="button"
+                key={photo.title}
+                className={`constellation-card constellation-card-${i}${photo.detail ? ' is-detail' : ''}`}
+                style={
+                  {
+                    '--orbit-angle': `${-112.5 + i * 45}deg`,
+                    '--photo-size': `${[28, 17, 24, 20, 27, 16, 23, 19][i]}cqw`,
+                  } as CSSProperties
+                }
+                onClick={(e) => open(i, e.currentTarget)}
+                aria-label={`View ${photo.title.toLowerCase()} inspiration`}
+              >
+                <span className="constellation-picture">
+                  <EventPhoto type={photo.type} />
+                </span>
+                <span className="constellation-label">
+                  <span>{photo.title}</span>
+                  <ArrowUpRight size={13} />
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="constellation-bottom">
+          <span>Eight perspectives. Endless possibilities.</span>
+          <span>Illustrative settings · actual venue photographs coming soon</span>
+        </div>
       </div>
       <dialog
         ref={dialog}
