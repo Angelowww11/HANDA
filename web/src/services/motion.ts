@@ -109,6 +109,11 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   };
   try {
     document.dispatchEvent(new CustomEvent('handa:motion-will-capture'));
+    if (reduced) {
+      commit();
+      document.dispatchEvent(new CustomEvent('handa:motion-enter', { detail: { target: selector } }));
+      return;
+    }
     const name = (element: HTMLElement, value: string) => {
       if (!names.has(element)) names.set(element, element.style.viewTransitionName);
       element.style.viewTransitionName = value;

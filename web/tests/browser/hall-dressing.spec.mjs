@@ -1,3 +1,4 @@
+import { pointAtPhoto } from './orbit-pointer.mjs';
 import { test, expect } from '@playwright/test';
 for (const width of [390, 1440])
   test(`the public site uses photographs instead of hall and dining decorations at ${width}px`, async ({
@@ -14,7 +15,7 @@ for (const width of [390, 1440])
     ).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'View weddings inspiration' })).toBeVisible();
     await page.locator('.constellation-stage').hover({position:{x:1,y:1}});
-    await page.getByRole('button', { name: 'View weddings inspiration' }).click();
+    await pointAtPhoto(page,page.getByRole('button', { name: 'View weddings inspiration' }));
     await expect(page.locator('.venue-lightbox')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.goto('./#contact');

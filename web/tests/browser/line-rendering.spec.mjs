@@ -1,9 +1,7 @@
 import { test, expect } from '@playwright/test';
 import sharp from 'sharp';
 
-test('the stretched heritage stroke remains continuous across the business counter', async ({
-  page,
-}) => {
+test('the heritage stroke remains continuous and clears the business counter', async ({ page }) => {
   // A completed line checks pixel continuity. The replay check measures its draw.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#venue');
@@ -15,8 +13,8 @@ test('the stretched heritage stroke remains continuous across the business count
         .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
     )
     .toBeLessThan(5);
-  const section = page.locator('.venue-heritage');
-  await section.evaluate((el) => scrollTo(0, scrollY + el.getBoundingClientRect().top + 570));
+  const section = page.locator('.celebration-thread');
+  await section.evaluate((el) => scrollTo(0, scrollY + el.getBoundingClientRect().top - 140));
   await expect
     .poll(() =>
       page
@@ -29,16 +27,12 @@ test('the stretched heritage stroke remains continuous across the business count
     const matrix = path.getScreenCTM();
     const length = path.getTotalLength();
     const counter = document.querySelector('.venue-business-history').getBoundingClientRect();
+    if (path.getBoundingClientRect().bottom > counter.top)
+      throw Error('Stroke crosses the business counter');
     return Array.from({ length: 250 }, (_, i) => {
       const point = path.getPointAtLength((length * i) / 249).matrixTransform(matrix);
       return { x: point.x, y: point.y };
-    }).filter(
-      (p) =>
-        p.y > Math.max(90, counter.top) &&
-        p.y < Math.min(innerHeight - 5, counter.bottom) &&
-        p.x > 0 &&
-        p.x < innerWidth,
-    );
+    }).filter((p) => p.y > 90 && p.y < innerHeight - 5 && p.x > 0 && p.x < innerWidth);
   });
   expect(points.length).toBeGreaterThan(5);
   const png = await page.screenshot({ path: '../qa/restored-continuous-thread.png' });

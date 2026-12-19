@@ -1,3 +1,4 @@
+import { pointAtPhoto } from './orbit-pointer.mjs';
 import { test, expect } from '@playwright/test';
 const scrollFraction = async (page, selector, f) => {
   await page.locator(selector).evaluate((el, f) => {
@@ -106,14 +107,14 @@ for (const width of [390, 1440])
     await page.screenshot({ path: `../qa/skill-invitation-${width}.png` });
   });
 
-test('moodboard photographs unfold into a constellation while hover targets stay steady', async ({
+test('moodboard photographs unfold into a constellation with captions fixed to their photos', async ({
   page,
 }) => {
   const errors = pageErrors(page);
   await page.goto('./#gallery');
   await scrollFraction(page, '.venue-photo-journal', 0.85);
   const card = page.locator('.constellation-card').first();
-  const picture = card.locator('.constellation-picture');
+  const picture = card;
   const beforeReveal = await picture.evaluate((e) => ({
     transform: getComputedStyle(e).transform,
     opacity: Number(getComputedStyle(e).opacity),
@@ -156,11 +157,10 @@ test('moodboard photographs unfold into a constellation while hover targets stay
   }
   await page.waitForTimeout(400);
   const after = await card.boundingBox();
-  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
-  expect(
-    Math.abs((await card.locator('.constellation-picture').boundingBox()).y - caption.y),
-  ).toBeLessThan(1);
-  await card.click();
+  const image = await card.locator('.constellation-picture').boundingBox()
+  expect(Math.abs(image.y-after.y-(caption.y-before.y))).toBeLessThan(1)
+  expect(image.width).toBeCloseTo(caption.width,0)
+  await pointAtPhoto(page,card);
   await expect(page.locator('.venue-lightbox')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.venue-lightbox')).not.toBeVisible();

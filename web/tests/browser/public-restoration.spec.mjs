@@ -61,22 +61,26 @@ for (const width of [390, 1440]) {
     };
     const photo = page.locator('.venue-portrait .event-photo');
     await place('.venue-portrait', 0.9);
-    const first = await photo.evaluate((e) => ({
-      opacity: parseFloat(getComputedStyle(e).opacity),
-      x: new DOMMatrix(getComputedStyle(e).transform).m41,
-    }));
-    await place('.venue-portrait', 0.12);
-    const last = await photo.evaluate((e) => ({
-      opacity: parseFloat(getComputedStyle(e).opacity),
-      x: new DOMMatrix(getComputedStyle(e).transform).m41,
-    }));
-    expect(last.opacity).toBeGreaterThan(first.opacity);
-    expect(Math.abs(last.x)).toBeLessThan(Math.abs(first.x));
-    await place('.venue-portrait', 0.9);
-    expect(await photo.evaluate((e) => parseFloat(getComputedStyle(e).opacity))).toBeLessThan(
-      last.opacity,
-    );
-    await expect(photo).toHaveCSS('clip-path', 'none');
+    const measure = () => photo.evaluate((frame) => {
+      const image = new DOMMatrix(getComputedStyle(frame.querySelector('img')).transform)
+      const style = getComputedStyle(frame)
+      return {
+        crop: Math.max(...(style.clipPath.match(/[\d.]+/g)??[]).map(Number)),
+        y: new DOMMatrix(style.transform).m42,
+        scale: image.a, x: image.m41
+      }
+    })
+    await expect.poll(async()=> (await measure()).crop).toBeGreaterThan(40)
+    const first=await measure()
+    await place('.venue-portrait',0.12)
+    await expect.poll(async()=> (await measure()).crop).toBe(0)
+    const last=await measure()
+    expect(first.scale).toBeGreaterThan(last.scale+.05)
+    expect(first.x).toBeGreaterThan(last.x)
+    expect(first.y).toBeGreaterThan(last.y)
+    await place('.venue-portrait',0.9)
+    await expect.poll(async()=> (await measure()).crop).toBeCloseTo(first.crop,0)
+    expect((await measure()).scale).toBeCloseTo(first.scale,2)
     await place('.venue-kinetic-title', 0.7);
     const track = page.locator('.manifesto-type-track').first();
     const x = await track.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m41);

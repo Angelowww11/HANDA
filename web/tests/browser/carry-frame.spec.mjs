@@ -159,7 +159,7 @@ test('newer history navigation interrupts the fallback photograph without an ove
   await expect(page.locator('.venue-auth-image')).toHaveCount(0);
 });
 
-test('Back and Forward carry the chosen photograph between its restored card and profile', async ({
+test('Back restores the card without enlargement and Forward carries the chosen photograph', async ({
   page,
 }) => {
   await watchCarry(page);
@@ -180,14 +180,12 @@ test('Back and Forward carry the chosen photograph between its restored card and
   await page.goBack();
   await expect(card).toBeInViewport();
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
-  await expect.poll(() => page.evaluate(() => window.carriedPhotos.length)).toBe(2);
-  const reverse = await page.evaluate(() => window.carriedPhotos.at(-1));
-  expect(reverse.outgoing).toContain('occasion-debut');
-  expect(reverse.incoming).toContain('occasion-debut');
+  expect(await page.evaluate(() => window.carriedPhotos.length)).toBe(1);
+  await expect(page.locator('.carried-photograph')).toHaveCount(0)
   await page.goForward();
   await expect(page.locator('.venue-auth-image img')).toBeVisible();
   await expect(page.locator('html')).not.toHaveAttribute('data-slide-state', 'running');
-  await expect.poll(() => page.evaluate(() => window.carriedPhotos.length)).toBe(3);
+  await expect.poll(() => page.evaluate(() => window.carriedPhotos.length)).toBe(2);
   const forward = await page.evaluate(() => window.carriedPhotos.at(-1));
   expect(forward.outgoing).toContain('occasion-debut');
   expect(forward.incoming).toContain('occasion-debut');

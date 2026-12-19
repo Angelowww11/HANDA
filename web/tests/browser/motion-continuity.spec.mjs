@@ -1,3 +1,4 @@
+import { pointAtPhoto } from './orbit-pointer.mjs';
 import { test, expect } from '@playwright/test';
 import { revealExperience } from './experience.helpers.mjs';
 
@@ -183,11 +184,11 @@ test('experience words remain level and gallery photographs keep orbiting on hov
   await page.locator('.constellation-stage').scrollIntoViewIfNeeded();
   await page.locator('.constellation-stage').hover({ position: { x: 1, y: 1 } });
   const caption = await card.locator('.constellation-picture').boundingBox();
-  await card.hover();
+  await pointAtPhoto(page,card,false);
   const after = await card.locator('.constellation-picture').boundingBox();
   expect(after.width).toBeCloseTo(caption.width, 0);
   await expect(card).toHaveCSS('animation-play-state','running');
-  await card.click();
+  await pointAtPhoto(page,card);
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 

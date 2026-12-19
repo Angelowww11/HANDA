@@ -1,3 +1,4 @@
+import { pointAtPhoto } from './orbit-pointer.mjs';
 import { test, expect } from '@playwright/test';
 
 test('public home gates direct studio access and preserves the destination', async ({ page }) => {
@@ -37,7 +38,7 @@ test('public home gates direct studio access and preserves the destination', asy
 test('gallery inspiration carries its occasion into the booking form', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./#gallery');
-  await page.getByRole('button', { name: 'View debuts inspiration' }).click();
+  await pointAtPhoto(page,page.getByRole('button', { name: 'View debuts inspiration' }));
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading')).toHaveText('Debuts');
   await page.keyboard.press('ArrowRight');
@@ -122,7 +123,7 @@ test('reduced motion shows every occasion without a pinned scroll scene', async 
   await expect(page.locator('.venue-slide')).toHaveCount(4);
   await page.locator('.photo-constellation').scrollIntoViewIfNeeded();
   await expect(page.locator('.constellation-card')).toHaveCount(8);
-  await page.getByRole('button', { name: 'View gatherings inspiration' }).click();
+  await pointAtPhoto(page,page.getByRole('button', { name: 'View gatherings inspiration' }));
   await expect(page.getByRole('dialog').getByRole('heading')).toHaveText('Gatherings');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();

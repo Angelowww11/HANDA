@@ -19,7 +19,7 @@ for (const width of [390, 1440]) {
           behavior: 'instant',
         }),
       );
-      await expect(image).toHaveCSS('clip-path', 'none');
+      await expect(image).toHaveCSS('clip-path', /^inset\((?:0(?:px|%)? ?){1,4}\)$/);
       await expect.poll(() => image.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
       await expect
         .poll(() => image.locator('img').evaluate((img) => img.complete && img.naturalWidth > 0))

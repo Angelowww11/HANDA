@@ -1,3 +1,4 @@
+import { pointAtPhoto } from './orbit-pointer.mjs';
 import { test, expect } from '@playwright/test';
 for (const width of [1440, 390])
   test(`the photographic collection opens, exchanges and releases its cards at ${width}px`, async ({
@@ -47,7 +48,7 @@ for (const width of [1440, 390])
         attributeFilter: ['style'],
       });
     });
-    await page.getByRole('button', { name: 'View weddings inspiration', exact: true }).click();
+    await pointAtPhoto(page,page.getByRole('button', { name: 'View weddings inspiration', exact: true }));
     await expect.poll(() => page.evaluate(() => window.flightProbe.max)).toBe(1);
     const ratio = await page.evaluate(() => window.flightProbe.ratio);
     expect(ratio).toBeLessThan(0.005);

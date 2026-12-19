@@ -1,3 +1,4 @@
+import { pointAtPhoto } from './orbit-pointer.mjs';
 import { test, expect } from '@playwright/test';
 for (const [width, height] of [
   [1837, 720],
@@ -88,7 +89,7 @@ for (const [width, height] of [
       false,
     );
   });
-test('the orbit advances and pauses while the viewer is open', async ({ page }) => {
+test('the orbit continues on hover and during photo selection', async ({ page }) => {
   await page.goto('./#gallery');
   const card = page.locator('.constellation-card').first();
   await expect(page.locator('.photo-constellation')).toHaveAttribute('data-orbit-active', '');
@@ -100,10 +101,10 @@ test('the orbit advances and pauses while the viewer is open', async ({ page }) 
   const held = await card.boundingBox();
   await page.waitForTimeout(250);
   const heldAfter = await card.boundingBox();
-  expect(Math.hypot(heldAfter.x - held.x, heldAfter.y - held.y)).toBeLessThan(1);
-  await card.click();
+  expect(Math.hypot(heldAfter.x - held.x, heldAfter.y - held.y)).toBeGreaterThan(.2);
+  await pointAtPhoto(page,card);
   await expect(page.locator('.constellation-viewer')).toBeVisible();
-  await expect(card).toHaveCSS('animation-play-state', 'paused');
+  await expect(card).toHaveCSS('animation-play-state', 'running');
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('heading', { name: 'Debuts', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');

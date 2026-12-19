@@ -128,9 +128,6 @@
 .photo-constellation[data-orbit-active][data-formed] :is(.constellation-card, .orbit-square) {
   animation-play-state: running;
 }
-.photo-constellation:has(dialog[open]) :is(.constellation-card, .orbit-square) {
-  animation-play-state: paused;
-}
 @keyframes moodboard-orbit {
   to {
     transform: translate(-50%, -50%)

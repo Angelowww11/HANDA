@@ -102,7 +102,10 @@ export function useExperienceMotion(
         // One playhead presents both scroll and keyboard arrival. A focused
         // choice remains readable until focus leaves the photographic stage.
         const render = (progress: number) =>
-          entrance.progress(host.contains(document.activeElement) ? 1 : progress);
+          // Scroll positions use whole pixels. Snap the last fractional pixel to the final pose.
+          entrance.progress(
+            host.contains(document.activeElement) || progress >= 0.999 ? 1 : progress,
+          );
         const trigger = ScrollTrigger.create({
           id: 'your-way',
           trigger: host,

@@ -1,3 +1,4 @@
+import { pointAtPhoto } from './orbit-pointer.mjs';
 import { test, expect } from '@playwright/test';
 for (const width of [1440, 390])
   test(`viewer replacements retain natural color and larger solid thumbnails at ${width}px`, async ({
@@ -14,7 +15,7 @@ for (const width of [1440, 390])
       )
       .toBeLessThan(2);
     await page.locator('.constellation-stage').hover({ position: { x: 1, y: 1 } });
-    await page.getByRole('button', { name: 'View weddings inspiration', exact: true }).click();
+    await pointAtPhoto(page,page.getByRole('button', { name: 'View weddings inspiration', exact: true }));
     const viewer = page.locator('.constellation-viewer');
     await expect(viewer).toBeVisible();
     await expect(page.locator('.constellation-flight')).toHaveCount(0);

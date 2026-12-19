@@ -1,3 +1,4 @@
+import { pointAtPhoto } from './orbit-pointer.mjs';
 import { test, expect } from './auth.fixture.mjs';
 for (const width of [390, 1440]) {
   test(`gallery photographs and captions remain usable after a scroll round trip at ${width}px`, async ({
@@ -9,7 +10,7 @@ for (const width of [390, 1440]) {
     await page.locator('.constellation-stage').scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
     await page.locator('.constellation-stage').hover({ position: { x: 1, y: 1 } });
-    await card.click();
+    await pointAtPhoto(page,card);
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();

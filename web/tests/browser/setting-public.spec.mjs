@@ -1,3 +1,4 @@
+import { pointAtPhoto } from './orbit-pointer.mjs';
 import { test, expect } from '@playwright/test';
 
 for (const width of [1440, 768, 390]) {
@@ -41,14 +42,14 @@ for (const width of [1440, 768, 390]) {
       expect(card.width).toBeGreaterThan(30);
     }
     const weddings = page.getByRole('button', { name: 'View weddings inspiration', exact: true });
-    await weddings.hover();
+    await pointAtPhoto(page,weddings,false);
     await expect(weddings).toHaveCSS('animation-play-state', 'running');
     const hovered = await weddings.boundingBox();
     await page.waitForTimeout(200);
     const held = await weddings.boundingBox();
     expect(Math.hypot(held.x-hovered.x,held.y-hovered.y)).toBeGreaterThan(.1);
     expect(Math.abs(hovered.width - cards[0].width)).toBeLessThan(1);
-    await page.getByRole('button', { name: 'View weddings inspiration' }).click();
+    await pointAtPhoto(page,page.getByRole('button', { name: 'View weddings inspiration' }));
     await expect(page.locator('.venue-lightbox')).toBeVisible();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('.venue-lightbox h2')).toHaveText('Debuts');
