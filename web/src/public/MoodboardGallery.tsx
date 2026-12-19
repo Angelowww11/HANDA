@@ -113,13 +113,12 @@ export function MoodboardGallery({
       if (!host || !ready || reduced) return;
       const cards = [...host.querySelectorAll<HTMLElement>('.constellation-card')];
       const centre = host.querySelector('.constellation-centre');
-      const stage = host.querySelector<HTMLElement>('.constellation-stage');
-      if (!stage) return;
+      const squares = [...host.querySelectorAll<HTMLElement>('.orbit-square')];
       const timeline = gsap.timeline({
         scrollTrigger: {
           trigger: host,
-          start: 'top 82%',
-          end: 'top 4%',
+          start: 'top 80%',
+          end: 'top 9%',
           scrub: true,
           onUpdate(self) {
             host.toggleAttribute('data-formed', self.progress >= 0.999);
@@ -130,25 +129,33 @@ export function MoodboardGallery({
           invalidateOnRefresh: true,
         },
       });
-      const elements = [...cards, ...host.querySelectorAll<HTMLElement>('.orbit-square')];
+      // Bring opposite pairs in together. Keep one angle so adjacent cards
+      // never overtake each other as the ring closes around the invitation.
+      const elements = [...cards, ...squares];
       timeline.fromTo(
         elements,
-        { '--spread': 0, '--orbit-scroll': '-65deg', opacity: 0 },
-        {
-          '--spread': 1,
-          '--orbit-scroll': '0deg',
-          opacity: 1,
-          duration: 1.25,
-          stagger: 0.028,
-          ease: 'power3.out',
-        },
+        { '--orbit-scroll': '-34deg' },
+        { '--orbit-scroll': '0deg', duration: 1.15, ease: 'sine.inOut' },
         0,
       );
+      const arrive = (items: HTMLElement[], radius: number, start: number) => {
+        const stagger = (i: number) => (i % (items.length / 2)) * 0.05;
+        timeline
+          .fromTo(
+            items,
+            { '--spread': radius },
+            { '--spread': 1, duration: 1, stagger, ease: 'sine.inOut' },
+            start,
+          )
+          .fromTo(items, { opacity: 0 }, { opacity: 1, duration: 0.52, stagger, ease: 'sine.out' }, start);
+      };
+      arrive(cards, 1.85, 0);
+      arrive(squares, 2.1, 0.05);
       timeline.fromTo(
         centre,
-        { opacity: 0, y: 30, scale: 1 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.85, ease: 'power2.out' },
-        0.65,
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.56, ease: 'power2.out' },
+        0.38,
       );
     },
     { scope: root, dependencies: [reduced, ready], revertOnUpdate: true },

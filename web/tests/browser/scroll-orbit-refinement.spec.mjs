@@ -29,20 +29,43 @@ for (const width of [1440, 390]) {
       stage.evaluate(
         (el) => parseFloat(getComputedStyle(el.querySelector('.orbit-square:last-child')).getPropertyValue('--orbit-scroll')) || 0,
       );
+    const radii = () =>
+      stage.evaluate((el) => {
+        const frame = el.getBoundingClientRect();
+        return [...el.querySelectorAll('.constellation-card, .orbit-square')].map((item) => {
+          const box = item.getBoundingClientRect();
+          return Math.hypot(
+            box.x + box.width / 2 - frame.x - frame.width / 2,
+            box.y + box.height / 2 - frame.y - frame.height / 2,
+          );
+        });
+      });
     await align(610);
-    await expect.poll(angle).toBeLessThan(30);
+    await expect.poll(angle).toBeLessThan(-20);
     await page.waitForTimeout(450);
     const start = await angle();
     const originY=(await stage.boundingBox()).y;
     const first = await page.locator('.constellation-card').first().boundingBox();
+    const outside = await radii();
+    expect(outside).toHaveLength(14);
+    await align(365);
+    await expect.poll(angle).toBeGreaterThan(start + 8);
+    const halfway = await radii();
     await align(50);
     await expect.poll(angle).toBeGreaterThan(start + 20);
     await page.waitForTimeout(450);
     const last = await page.locator('.constellation-card').first().boundingBox();
+    const settled = await radii();
+    for (const [index, distance] of settled.entries()) {
+      expect(outside[index]).toBeGreaterThan(halfway[index] + 10);
+      expect(halfway[index]).toBeGreaterThan(distance + 10);
+    }
     const startCentreX = first.x + first.width / 2;
     expect(Math.hypot(last.x + last.width / 2 - startCentreX,last.y-first.y+originY-(await stage.boundingBox()).y)).toBeGreaterThan(12);
     await align(610);
     await expect.poll(angle).toBeCloseTo(start, 0);
+    const rewound = await radii();
+    rewound.forEach((radius, i) => expect(Math.abs(radius - outside[i])).toBeLessThan(1));
     const pose = await page
       .locator('.constellation-card')
       .first()
