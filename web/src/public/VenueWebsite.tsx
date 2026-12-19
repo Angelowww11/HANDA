@@ -469,7 +469,11 @@ export function VenueWebsite({
             aria-hidden="true"
             preserveAspectRatio="none"
           >
-            <path className="thread-draw" pathLength="1" d="M35 460 Q350 120 615 465 T1165 415" />
+            <path
+              className="thread-draw"
+              pathLength="1"
+              d="M-40 180 C180 20 1050 30 1080 260 C1110 490 440 520 440 285 C440 95 1070 340 900 620 C790 810 160 660 70 950"
+            />
           </svg>
           <div className="venue-heritage-top">
             <span className="venue-kicker">THE YEARS BRING US TOGETHER</span>

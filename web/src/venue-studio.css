@@ -50,16 +50,6 @@
 .venue-site .venue-experience-list > a {
   border: 0;
 }
-.venue-site .venue-heritage .celebration-thread {
-  inset: 4% auto auto 3%;
-  width: 32%;
-  height: 16%;
-  opacity: 0.7;
-}
-.venue-site .venue-heritage .celebration-thread .thread-draw {
-  vector-effect: non-scaling-stroke;
-  stroke-width: 1.5;
-}
 .venue-site
   .venue-heritage
   :is(
