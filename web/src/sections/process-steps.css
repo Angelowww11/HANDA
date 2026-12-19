@@ -30,13 +30,20 @@
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  opacity: 0.58;
+  opacity: 0.92;
 }
 .process-path path {
-  stroke: #7d8c70;
-  stroke-width: 1.35;
+  stroke: url(#process-ink);
+  stroke-width: 2;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+  opacity: 0;
+}
+.process-spark {
+  fill: #fff2ce;
+  stroke: #9b6e35;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 5px #b38640);
   opacity: 0;
 }
 .venue-site .setting-process .process-stage {
@@ -109,7 +116,9 @@
 }
 .venue-site .setting-process .process-number-ink {
   opacity: var(--number);
-  transform: translateY(calc(105% * (1 - var(--number)) * (1 - var(--number))));
+  transform: translateY(calc(100% * (1 - var(--number)))) rotate(calc(-12deg * (1 - var(--number))))
+    scale(calc(0.84 + 0.16 * var(--number)));
+  color: color-mix(in srgb, #9b6e35, #232520 calc(var(--body) * 100%));
 }
 .setting-process .process-body {
   display: flex;
@@ -119,7 +128,8 @@
   opacity: var(--body);
 }
 .setting-process .process-title-ink {
-  transform: translateY(calc(100% * (1 - var(--body))));
+  clip-path: inset(0 calc(100% * (1 - var(--body))) 0 0);
+  transform: translateX(calc(-12px * (1 - var(--body))));
 }
 .setting-process .process-body p {
   transform: translateY(calc(16px * (1 - var(--body))));
@@ -132,11 +142,37 @@
   pointer-events: none;
 }
 @media (max-height: 930px) {
-  .venue-site .setting-process.has-process-pin {
+  .venue-site section.setting-process.has-process-pin {
     padding-block: 52px 24px;
   }
-  .venue-site .setting-process.has-process-pin .venue-detail-columns {
+  .venue-site section.setting-process.has-process-pin .venue-detail-columns {
     row-gap: 48px;
+  }
+}
+@media (max-height: 820px) {
+  .venue-site section.setting-process.has-process-pin {
+    padding-block: 84px 22px;
+  }
+  .venue-site section.setting-process.has-process-pin .process-top-rule {
+    margin-top: 12px;
+  }
+  .venue-site section.setting-process.has-process-pin .venue-detail-columns {
+    margin-top: 14px;
+    row-gap: 24px;
+  }
+  .venue-site .setting-process.has-process-pin .venue-large-number {
+    font-size: clamp(46px, 9svh, 72px);
+  }
+  .venue-site .setting-process.has-process-pin h3 {
+    margin-block: 30px 6px;
+  }
+  .venue-site .setting-process.has-process-pin .process-body p {
+    font-size: 14px;
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+  .venue-site .setting-process.has-process-pin .process-start {
+    min-height: 36px;
   }
 }
 @media (max-width: 1023px) and (min-width: 768px) {

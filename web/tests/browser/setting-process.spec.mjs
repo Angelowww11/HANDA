@@ -1,16 +1,24 @@
 import { test, expect } from './auth.fixture.mjs';
 
-for (const width of [1440, 768, 390]) {
+for (const [width, height] of [
+  [1440, 1000],
+  [1366, 768],
+  [1280, 600],
+  [1024, 640],
+  [768, 1000],
+  [390, 844],
+]) {
   test(`process numbers retain 24px clearance and draw in sequence at ${width}px`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    await page.setViewportSize({ width, height });
+    const pinned = width >= 768;
     await page.goto('./#venue');
     const section = page.locator('.setting-process');
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
-    if (width >= 1100) await expect(section).toHaveClass(/has-process-pin/);
+    if (pinned) await expect(section).toHaveClass(/has-process-pin/);
     else await expect(section).not.toHaveClass(/has-process-pin/);
     await page.waitForTimeout(900);
     await section.evaluate((el) =>
@@ -33,15 +41,17 @@ for (const width of [1440, 768, 390]) {
       expect(value.gap).toBeGreaterThanOrEqual(24);
       expect(value.figures).toContain('lining-nums');
     }
-    if (width >= 1100) await expect(section).toHaveClass(/has-process-pin/);
+    if (pinned) await expect(section).toHaveClass(/has-process-pin/);
     else await expect(section).not.toHaveClass(/has-process-pin/);
     const before = await section
       .locator('.process-path path')
       .evaluateAll((paths) =>
         paths.map((path) => getComputedStyle(path).strokeDashoffset).join(','),
       );
-    await page.mouse.move(width / 2, 500);
-    await page.mouse.wheel(0, width >= 1024 ? 650 : 350);
+    await page.evaluate(
+      (distance) => scrollBy({ top: distance, behavior: 'instant' }),
+      pinned ? 650 : 350,
+    );
     await expect
       .poll(() =>
         section
@@ -51,6 +61,23 @@ for (const width of [1440, 768, 390]) {
           ),
       )
       .not.toBe(before);
+    if (pinned) {
+      await section.evaluate((el) => {
+        const top = scrollY + el.parentElement.getBoundingClientRect().top;
+        scrollTo({ top: top + innerHeight * 2.2 * 0.94, behavior: 'instant' });
+      });
+      await expect(section.locator('[data-reached="true"]')).toHaveCount(6);
+      const layout = await section.evaluate((el) => {
+        const links = [...el.querySelectorAll('.process-start')];
+        return {
+          top: el.getBoundingClientRect().top,
+          bottom: Math.max(...links.map((link) => link.getBoundingClientRect().bottom)),
+          height: innerHeight,
+        };
+      });
+      expect(Math.abs(layout.top)).toBeLessThan(2);
+      expect(layout.bottom).toBeLessThan(layout.height);
+    }
     await page.screenshot({ path: `../qa/process-steps-${width}.png` });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
       false,

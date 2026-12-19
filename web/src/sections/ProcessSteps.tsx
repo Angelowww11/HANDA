@@ -39,16 +39,19 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
       const cards = [...columns.querySelectorAll<HTMLElement>('.process-stage')];
       const svg = columns.querySelector<SVGSVGElement>('.process-path')!;
       const paths = [...svg.querySelectorAll('path')];
+      const spark = svg.querySelector<SVGCircleElement>('.process-spark')!;
       let lengths: number[] = [];
       let length = 1;
       let thresholds: number[] = [];
       let pathStops: number[] = [];
       let progress = 0;
+      let pinned = false;
       const draw = () => {
         // Give each chapter equal scroll time, irrespective of each wave's length.
         // The interpolation stays tied to scroll, so reversal has no timed catch-up.
         const stops = [0, ...pathStops, 1];
-        const times = [0, ...thresholds, 1];
+        const finish = pinned ? 0.9 : 1;
+        const times = [0, ...thresholds, finish];
         let segment = 0;
         while (segment < times.length - 2 && progress > times[segment + 1]) segment++;
         const local = gsap.utils.clamp(
@@ -61,11 +64,18 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         // SVG restarts its dash pattern at every move command. Separate paths
         // let the lower row stay completely unpainted until the upper row ends.
         let travelled = 0;
+        const drawing = !reduced && progress > 0 && progress < finish;
+        spark.style.opacity = drawing ? '1' : '0';
         paths.forEach((path, index) => {
           const distance = gsap.utils.clamp(0, lengths[index], length * ink - travelled);
           path.style.strokeDashoffset = String(lengths[index] - distance);
           path.style.opacity = distance > 0 ? '1' : '0';
           path.dataset.drawProgress = String(lengths[index] ? distance / lengths[index] : 0);
+          if (drawing && distance > 0 && distance < lengths[index]) {
+            const tip = path.getPointAtLength(distance);
+            spark.setAttribute('cx', String(tip.x));
+            spark.setAttribute('cy', String(tip.y));
+          }
           travelled += lengths[index];
         });
         host.dataset.processProgress = progress.toFixed(3);
@@ -116,11 +126,7 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           centres.slice(1).forEach((point, index) => {
             const previous = centres[index];
             // Keep the curve in the left margin beside the copy and links.
-            append(
-              0,
-              `C-4 ${previous.y + 62} -4 ${point.y - 62} ${point.x} ${point.y}`,
-              index + 1,
-            );
+            append(0, `C-4 ${previous.y + 62} -4 ${point.y - 62} ${point.x} ${point.y}`, index + 1);
           });
           const last = centres[5];
           const bottom = box.height;
@@ -130,7 +136,7 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           );
         } else {
           const pitch = (centres[2].x - centres[0].x) / 2;
-          const amplitude = Math.min(52, centres[0].y - 10, Math.max(24, pitch * 0.085));
+          const amplitude = Math.min(52, centres[0].y - 10, Math.max(30, pitch * 0.14));
           const frequency = Math.PI / pitch;
           // The two rows share one phase, wavelength and amplitude. Cubic
           // Hermite segments meet at matching tangents, with no enclosed return.
@@ -169,7 +175,7 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           return gsap.utils.clamp(0, 1, position);
         });
         // Let the stroke enter from the screen edge before the first number appears.
-        thresholds = centres.map((_, index) => 0.04 + index * 0.145);
+        thresholds = centres.map((_, index) => 0.04 + index * (pinned ? 0.13 : 0.145));
         if (reduced) progress = 1;
         draw();
       };
@@ -177,8 +183,10 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
       host.setAttribute('data-process-ready', '');
       ScrollTrigger.addEventListener('refreshInit', measure);
       const media = gsap.matchMedia();
-      media.add({ desktop: '(min-width:1100px) and (min-height:850px)', all: 'all' }, (context) => {
-        const pinned = !reduced && !!context.conditions?.desktop;
+      const pinViewport =
+        '(min-width: 1024px) and (min-height: 600px), (min-width: 768px) and (min-height: 850px)';
+      media.add({ desktop: pinViewport, all: 'all' }, (context) => {
+        pinned = !reduced && !!context.conditions?.desktop;
         host.classList.toggle('has-process-pin', pinned);
         measure();
         const trigger = reduced
@@ -241,8 +249,17 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
       <i className="process-top-rule" aria-hidden="true" />
       <div className="venue-detail-columns">
         <svg className="process-path" fill="none" aria-hidden="true" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="process-ink">
+              <stop stopColor="#687955" />
+              <stop offset=".42" stopColor="#a7783d" />
+              <stop offset=".72" stopColor="#bd9856" />
+              <stop offset="1" stopColor="#687955" />
+            </linearGradient>
+          </defs>
           <path data-process-row="first" />
           <path data-process-row="second" />
+          <circle className="process-spark" r="4" />
         </svg>
         {stages.map(([title, copy, action], index) => (
           <div className="process-stage" key={title}>
