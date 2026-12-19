@@ -1348,7 +1348,7 @@ export default function FloorPlanner({
       )}
       {generating && active && !locked && <LayoutAssistant event={{...event,placements}} onClose={()=>setGenerating(false)} onApply={plan=>{commit(plan);setSelected(null);setGenerating(false)}}/>}
       {walking && (
-        <RoomWalkthrough event={{ ...event, placements }} evening={false} onClose={closeWalk} />
+        <RoomWalkthrough event={{ ...event, placements }} onClose={closeWalk} />
       )}
       {kiosk && (
         <Modal title="Item catalog" wide sheet={mobile} onClose={closeKiosk}>
@@ -1411,3 +1411,4 @@ export default function FloorPlanner({
     </div>
   );
 }
+

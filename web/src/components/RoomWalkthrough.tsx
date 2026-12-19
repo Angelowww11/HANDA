@@ -1,183 +1,110 @@
-import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal } from './ui';
 import { MiniPlan } from './MiniPlan';
-import { paintFurniture, diningChairPoses } from './furniture-art';
-import { banquetTop, roundTop, isDiningTable } from '../domain/catalog';
-import { modelSize, roomZones } from '../domain/geometry';
+import { isDiningTable, placementSeats } from '../domain/catalog';
+import { seatCount } from '../domain/engine';
 import { useMotionPreference } from '../services/motionPreference';
-import type { EventRecord, Placement } from '../domain/types';
+import type { EventRecord } from '../domain/types';
+import type { mountRoom } from './venueScene';
 import './room-walkthrough.css';
 
-function WalkFurniture({ placement, event }: { placement: Placement; event: EventRecord }) {
-  const base = useRef<HTMLCanvasElement>(null),
-    top = useRef<HTMLCanvasElement>(null),
-    size = modelSize(placement);
-  const table = isDiningTable(placement.itemId),
-    round = placement.itemId === 'round-set';
-  useEffect(() => {
-    for (const [canvas, raised] of [
-      [base.current, false],
-      [top.current, true],
-    ] as const) {
-      if (!canvas) continue;
-      const g = canvas.getContext('2d');
-      if (!g) continue;
-      canvas.width = Math.ceil(size.width * 80);
-      canvas.height = Math.ceil(size.height * 80);
-      g.translate(canvas.width / 2, canvas.height / 2);
-      g.scale(80, 80);
-      paintFurniture(
-        g,
-        { ...placement, rotation: 0 },
-        false,
-        raised ? [] : diningChairPoses(placement),
-      );
-    }
-  }, [placement, size.width, size.height]);
-  return (
-    <div
-      className={`walk-item ${round ? 'walk-item--round' : ''}`}
-      data-item-id={placement.id}
-      style={{
-        left: `${(placement.x / event.width) * 100}%`,
-        top: `${(placement.y / event.height) * 100}%`,
-        width: `${(size.width / event.width) * 100}%`,
-        height: `${(size.height / event.height) * 100}%`,
-        transform: `translate(-50%,-50%) rotateZ(${placement.rotation}deg)`,
-      }}
-    >
-      <canvas ref={base} className="walk-item-base" />
-      {table && (
-        <>
-          {Array.from({ length: 6 }, (_, index) => (
-            <i
-              key={index}
-              className="walk-table-core"
-              style={{
-                width: `${((round ? roundTop : banquetTop.width) / size.width) * 100}%`,
-                height: `${((round ? roundTop : banquetTop.depth) / size.height) * 100}%`,
-                transform: `translate(-50%,-50%) translateZ(${index * 3}px)`,
-              }}
-            />
-          ))}
-          <canvas ref={top} className="walk-table-top" />
-          <span
-            className="walk-table-number"
-            style={{
-              transform: `translate(-50%,-50%) translateZ(22px) rotateZ(${-placement.rotation}deg)`,
-            }}
-          >
-            {placement.tableNumber}
-          </span>
-        </>
-      )}
-    </div>
-  );
-}
-
-export function RoomWalkthrough({
-  event,
-  evening,
-  onClose,
-}: {
-  event: EventRecord;
-  evening: boolean;
-  onClose: () => void;
-}) {
-  const root = useRef<HTMLDivElement>(null),
-    camera = useRef<HTMLDivElement>(null),
-    close = useRef(onClose);
-  close.current = onClose;
+export function RoomWalkthrough({ event, onClose }: { event: EventRecord; onClose: () => void }) {
+  const root = useRef<HTMLDivElement>(null);
+  const room = useRef<ReturnType<typeof mountRoom> | null>(null);
+  const [status, setStatus] = useState<'loading' | 'available' | 'fallback'>('loading');
+  const [view, select] = useState('overview');
   const reduced = useMotionPreference();
+  const tables = event.placements.filter((p) => isDiningTable(p.itemId) && placementSeats(p) > 0);
   useEffect(() => {
-    const stop = (e: Event) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      close.current();
-    };
-    window.addEventListener('pointerdown', stop, true);
-    window.addEventListener('keydown', stop, true);
+    let disposed = false;
+    setStatus('loading');
+    select('overview');
+    void import('./venueScene')
+      .then(({ mountRoom }) => {
+        if (disposed || !root.current) return;
+        room.current = mountRoom(root.current, event, reduced);
+        setStatus('available');
+      })
+      .catch(() => {
+        if (!disposed) {
+          root.current?.replaceChildren();
+          setStatus('fallback');
+        }
+      });
     return () => {
-      window.removeEventListener('pointerdown', stop, true);
-      window.removeEventListener('keydown', stop, true);
+      disposed = true;
+      room.current?.destroy();
+      room.current = null;
     };
-  }, []);
-  useGSAP(
-    () => {
-      if (reduced || !camera.current || !root.current) return;
-      const host = root.current,
-        head =
-          event.placements.find((p) => p.itemId === 'long-set') ??
-          event.placements.find((p) => p.itemId === 'arch') ??
-          [...event.placements].sort((a, b) => a.y - b.y)[0];
-      const width = host.clientWidth,
-        height = host.clientHeight;
-      gsap.fromTo(
-        camera.current,
-        { rotationX: 62, rotationZ: 0, scale: 1.05, y: -height * 0.12, x: 0 },
-        {
-          rotationX: 48,
-          scale: 1.7,
-          y: height * 0.2,
-          x: head ? ((event.width / 2 - head.x) / event.width) * width * 0.45 : 0,
-          duration: 6,
-          ease: 'power1.inOut',
-          onUpdate() {
-            host.dataset.walkProgress = this.progress().toFixed(3);
-          },
-          onComplete: () => close.current(),
-        },
-      );
-    },
-    { scope: root, dependencies: [reduced, event.id], revertOnUpdate: true },
-  );
+  }, [event.placements, event.width, event.height, event.zones, reduced]);
+  function move(next: string) {
+    select(next);
+    room.current?.viewpoint(next);
+  }
   return (
     <Modal title="Preview your room" wide onClose={onClose}>
-      <p className="walk-instruction">
-        From the entrance into your celebration. Click or press any key to return to editing.
-      </p>
-      <div
-        ref={root}
-        className={`room-walkthrough ${evening ? 'room-walkthrough--evening' : ''}`}
-        data-walk-mode={reduced ? 'still' : 'moving'}
-      >
-        {reduced ? (
-          <MiniPlan event={event} />
-        ) : (
-          <>
-            <div
-              ref={camera}
-              className="walk-camera"
-              style={{ aspectRatio: `${event.width}/${event.height}` }}
-            >
-              <div className="walk-floor" />
-              <div className="walk-back-wall" />
-              {roomZones(event.width, event.height, event.zones).map((zone) => (
-                <div
-                  key={zone.id}
-                  className="walk-room-zone"
-                  style={{
-                    left: `${(zone.x / event.width) * 100}%`,
-                    top: `${(zone.y / event.height) * 100}%`,
-                    width: `${(zone.width / event.width) * 100}%`,
-                    height: `${(zone.height / event.height) * 100}%`,
-                  }}
-                >
-                  {zone.name}
-                </div>
-              ))}
-              {event.placements.map((placement) => (
-                <WalkFurniture key={placement.id} placement={placement} event={event} />
-              ))}
-              <span className="walk-entrance">ENTRANCE</span>
-            </div>
-            <MiniPlan event={event} className="walk-fallback" />
-          </>
+      <div className="view-controls">
+        <strong>
+          {seatCount(event.placements)} seats · {event.width} × {event.height} m
+        </strong>
+        {status === 'available' && (
+          <select aria-label="Camera position" value={view} onChange={(e) => move(e.target.value)}>
+            <option value="overview">Whole room</option>
+            <option value="entrance">Entrance</option>
+            {tables.map((p) => (
+              <option key={p.id} value={p.id}>
+                Table {p.tableNumber} · Guest view
+              </option>
+            ))}
+          </select>
         )}
       </div>
-      <button type="button" className="button secondary" onClick={onClose}>
+      <div className="room-walkthrough">
+        <div className="scene-host" ref={root} />
+        {status !== 'available' && <MiniPlan event={event} />}
+      </div>
+      {status === 'available' ? (
+        <>
+          <div className="view-controls">
+            {['left', 'right', 'near', 'far'].map((action, i) => (
+              <button
+                type="button"
+                key={action}
+                className="button secondary"
+                onClick={() => room.current?.adjust(action)}
+              >
+                {['Turn left', 'Turn right', 'Zoom in', 'Zoom out'][i]}
+              </button>
+            ))}
+            <button type="button" className="button secondary" onClick={() => move('overview')}>
+              Reset view
+            </button>
+            {!reduced && (
+              <button
+                type="button"
+                className="button dark"
+                onClick={() => {
+                  select('entrance');
+                  room.current?.viewpoint('tour');
+                }}
+              >
+                Take a tour
+              </button>
+            )}
+          </div>
+          <p className="walk-instruction">
+            Drag to look around. The furniture follows your plan. The room finishes, decorations and
+            table settings are illustrative.
+          </p>
+        </>
+      ) : (
+        <p role="status">
+          {status === 'loading'
+            ? 'Preparing the 3D view…'
+            : '3D is unavailable on this device. The measured plan shows your layout.'}
+        </p>
+      )}
+      <button type="button" className="button primary" onClick={onClose}>
         Return to editing
       </button>
     </Modal>
