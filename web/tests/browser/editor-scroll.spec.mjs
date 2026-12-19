@@ -3,7 +3,7 @@ test.setTimeout(30000);
 
 async function room(page) {
   await page.goto('./#studio');
-  await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+  await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
   const canvas = page.locator('.room-canvas').first();
   await canvas.scrollIntoViewIfNeeded();
   const point = await canvas.evaluate(host => {

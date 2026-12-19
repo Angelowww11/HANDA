@@ -17,7 +17,7 @@ test('the short studio exit completes its heading animation within the incoming 
     });
   });
   await page.goto('./#studio');
-  await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+  await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name: 'My events 3', exact: true })

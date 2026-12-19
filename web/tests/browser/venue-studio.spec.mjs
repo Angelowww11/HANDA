@@ -32,10 +32,7 @@ for (const width of [390, 1440]) {
       await action('Continue to style');
       await action('Continue to venue');
       await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
-      await expect(page.locator('.brief-embedded-planner .room-arrival')).toHaveAttribute(
-        'data-arrival-state',
-        'ready',
-      );
+      await expect(page.locator('.brief-embedded-planner .room-arrival')).toHaveCount(0);
       await page.evaluate(() => {
         window.reviewPhotos = [];
         const watch = () => {

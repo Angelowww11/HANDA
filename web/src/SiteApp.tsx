@@ -214,7 +214,7 @@ function Site() {
       else
         void slideChange(apply, {
           target: '#site-stage',
-          carry: nextMode !== 'public',
+          carry: mode === 'public' && nextMode === 'signin',
           kind: 'page',
           direction: navigationDirection(),
           effect:

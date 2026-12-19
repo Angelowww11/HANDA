@@ -39,7 +39,7 @@ test('duplicate numbers offer an atomic swap; spatial renumbering is one undo st
 });
 test('double-clicking a table number opens its number field', async ({page}) => {
   await page.goto('./#studio');
-  await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state','ready');
+  await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
   const canvas = page.locator('.room-canvas');
   await canvas.scrollIntoViewIfNeeded();
   const b = await canvas.locator('.konvajs-content').boundingBox();

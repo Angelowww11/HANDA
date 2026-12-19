@@ -9,7 +9,7 @@ for (const width of [1366, 390]) {
       if (m.type() === 'error') errors.push(m.text());
     });
     await page.goto('./#studio');
-    await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+    await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
     const open = page.getByRole('button', { name: 'Find seats', exact: true });
     await open.click();
     const preview = page.getByRole('dialog', { name: 'Seating options' });

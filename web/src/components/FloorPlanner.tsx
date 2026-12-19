@@ -1,6 +1,5 @@
 import { ReviewChecks } from './ReviewChecks';
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import type { RoomArrivalHandle } from '../transitions/roomDeparture';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Plus,
   Minus,
@@ -66,7 +65,6 @@ type Props = {
   onQuote: () => void;
   notify: (s: string) => void;
   active?: boolean;
-  arrivalController?: RefObject<RoomArrivalHandle | null>;
   onEditBrief?: (step: number) => void;
   onDraft?: (placements: Placement[]) => void;
 };
@@ -117,7 +115,6 @@ export default function FloorPlanner({
   onQuote,
   notify,
   active = true,
-  arrivalController,
   onEditBrief,
   onDraft,
 }: Props) {
@@ -144,7 +141,6 @@ export default function FloorPlanner({
   function toggleWorkspace() {
     if (!expanded) returnY.current = window.scrollY;
     setExpanded(!expanded);
-    arrivalController?.current?.finish();
     setZoom(1);
     setFitKey((k) => k + 1);
     requestAnimationFrame(() => {
@@ -1014,8 +1010,6 @@ export default function FloorPlanner({
             )}
             <RoomCanvas
               expanded={expanded}
-              active={active}
-              arrivalController={arrivalController}
               event={event}
               placements={placements}
               selected={selected}

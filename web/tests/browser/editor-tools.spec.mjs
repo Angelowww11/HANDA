@@ -2,7 +2,7 @@ import { test, expect } from './auth.fixture.mjs';
 test.setTimeout(30000);
 async function open(page) {
   await page.goto('./#studio');
-  await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state','ready');
+  await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
   await page.locator('.work-details summary').filter({hasText:'Placed items & layers'}).click();
 }
 const row = (page,n) => page.locator('.placement-rows button').filter({hasText:`Table ${n} ·`});

@@ -4,7 +4,7 @@ test('the desktop editor places independently scrolling tools and properties bes
   page,
 }) => {
   await page.goto('./#studio');
-  await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+  await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
   const shelf = await page.locator('.design-shelf').boundingBox();
   const canvas = await page.locator('.room-canvas-frame').boundingBox();
   const inspector = await page.locator('.planner-inspector').boundingBox();
@@ -31,7 +31,7 @@ for (const width of [768, 390])
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('./#studio');
-    await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+    await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
     const canvas = page.locator('.room-canvas');
     await canvas
       .locator('canvas')
@@ -65,7 +65,7 @@ test('an empty plan offers three guest-based layouts and keeps its entrance clea
   page,
 }) => {
   await page.goto('./#studio');
-  await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+  await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
   await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('handa.prototype.v1'));
     s.events[0].placements = [];

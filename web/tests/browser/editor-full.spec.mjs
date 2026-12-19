@@ -13,7 +13,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     if (width < 400) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./#studio');
-    await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+    await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
     const canvas = page.locator('.room-canvas');
     const snapshot = await canvas.boundingBox();
     await canvas

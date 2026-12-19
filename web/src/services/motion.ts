@@ -49,9 +49,10 @@ export async function slideChange(change: () => void, options: SlideOptions = {}
   const marked = new Set<HTMLElement>([before]);
   const names = new Map<HTMLElement, string>();
   const headingTimes = new Map<HTMLElement, string>();
+  const selected = kind === 'page' || selector === '.hero' ? takeCarriedImage() : undefined;
   const photograph =
-    options.carry !== false && !reduced && (kind === 'page' || selector === '.hero')
-      ? (takeCarriedImage() ?? (selector === '.hero' ? incomingImage(before) : undefined))
+    options.carry !== false && !reduced
+      ? (selected ?? (selector === '.hero' ? incomingImage(before) : undefined))
       : undefined;
   let snapshot: ViewTransition | undefined;
   let carried: ReturnType<typeof fallbackCarry> | undefined;

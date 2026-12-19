@@ -8,7 +8,7 @@ for (const width of [390, 1440])
       await page.setViewportSize({ width, height: 844 });
       if (width === 390) await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('./#studio');
-      await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+      await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
       const editor = await page.locator('.room-canvas canvas').first().elementHandle();
       const open = page.getByRole('button', { name: 'Preview room', exact: true });
       await open.click();

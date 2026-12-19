@@ -7,7 +7,7 @@ for (const width of [320, 850, 1366]) {
       await page.setViewportSize({ width, height: 800 });
       await page.emulateMedia({ reducedMotion: width === 320 ? 'reduce' : 'no-preference' });
       await page.goto('./#studio');
-      await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+      await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
       await page.evaluate(() => {
         const key = 'handa.prototype.v1';
         const s = JSON.parse(localStorage.getItem(key));
@@ -16,7 +16,7 @@ for (const width of [320, 850, 1366]) {
         localStorage.setItem(key, JSON.stringify(s));
       });
       await page.reload();
-      await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+      await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
       const floor = page.getByRole('tab', { name: 'Floor plan' });
       await floor.press('ArrowRight');
       await expect(page.getByRole('tab', { name: 'Design board' })).toHaveAttribute(
@@ -50,7 +50,7 @@ test('floor plan shortcuts focus this brief without changing the next event', as
     ['Contact', '[data-step="4"] h2'],
     ['Review', '.create-actions [type="submit"]'],
   ]) {
-    await expect(page.locator('.room-arrival')).toHaveAttribute('data-arrival-state', 'ready');
+    await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
     await page.locator('.planner-jump summary').click();
     await page
       .locator('.planner-jump')

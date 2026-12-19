@@ -43,7 +43,6 @@ import { localRepository } from './services/repository';
 import { clearReferencePhotos } from './services/referencePhotos';
 import { slideChange } from './services/motion';
 import { navigationDirection, restorePagePosition } from './services/routeHistory';
-import { exitRoom, finishRoomArrival } from './transitions/roomDeparture';
 import { useWorkspaceMotion } from './components/useWorkspaceMotion';
 import { demoAuth, sessionSnapshot, currentSession, type DemoSession } from './services/auth';
 import { createEvent } from './domain/seed';
@@ -238,7 +237,6 @@ function Workspace() {
     if (realAccount && next === 'create' && !id && push) removeFormDraft();
     if (currentView.current === 'studio' && next === 'studio' && !id && !role) {
       requestedView.current = next;
-      finishRoomArrival();
       if (push && location.hash !== '#studio') history.pushState(null, '', '#studio');
       return;
     }
@@ -256,7 +254,6 @@ function Workspace() {
               ? 'dissolve'
               : 'gallery';
     const leavingRoom = currentView.current === 'studio' && next !== 'studio';
-    if (currentView.current === 'studio' && next === 'studio') finishRoomArrival();
     requestedView.current = next;
     if (id) pendingNavigation.current.id = id;
     else if (next === 'create') pendingNavigation.current.id = undefined;
@@ -281,9 +278,8 @@ function Workspace() {
         direction: push ? direction : navigationDirection(),
         effect,
         duration: leavingRoom ? 240 : undefined,
-        carry: !leavingRoom,
+        carry: !leavingRoom && next !== 'studio',
         ready: Promise.all([
-          leavingRoom ? exitRoom() : undefined,
           next === 'studio'
             ? preloadFloorPlanner()
             : next === 'analytics'

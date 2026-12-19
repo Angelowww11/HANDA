@@ -6,7 +6,6 @@ import { EventPhoto } from './EventPhoto';
 import { DesignBoard } from './DesignBoard';
 import { PageHeading } from './ui';
 import { slideChange } from '../services/motion';
-import type { RoomArrivalHandle } from '../transitions/roomDeparture';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
 let floorPlannerPromise: Promise<typeof import('./FloorPlanner')> | undefined;
 let floorPlannerModule: typeof import('./FloorPlanner') | undefined;
@@ -44,7 +43,6 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [tab]);
-  const arrivalController = useRef<RoomArrivalHandle | null>(null);
   const [request, setRequest] = useState<{
     id: string;
     serial: number;
@@ -56,22 +54,12 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
   function changeTab(next: typeof tab, prepare?: () => void) {
     const previousRequest = requestedTab.current;
     if (next === previousRequest) {
-      if (next === 'floor') arrivalController.current?.finish();
       prepare?.();
       return;
     }
     requestedTab.current = next;
     if (next === 'floor' && tab === 'floor') {
-      arrivalController.current?.finish();
       prepare?.();
-      return;
-    }
-    if (tab === 'floor' && next !== 'floor' && arrivalController.current) {
-      void arrivalController.current.exit().then(() => {
-        if (requestedTab.current !== next) return;
-        prepare?.();
-        setTab(next);
-      });
       return;
     }
     void slideChange(
@@ -176,7 +164,6 @@ export function Studio({ event, owner, guidance, onUpdate, onQuote, notify }: Pr
             <Suspense fallback={<p>Opening the floor plan…</p>}>
               <Planner
                 active={tab === 'floor'}
-                arrivalController={arrivalController}
                 event={event}
                 locked={locked}
                 owner={owner}

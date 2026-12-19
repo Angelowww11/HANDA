@@ -28,7 +28,7 @@ export function takeCarriedImage() {
 export function incomingImage(host: Element, source?: string) {
   const images = [
     ...host.querySelectorAll<HTMLImageElement>(
-      '.venue-auth-image img, .create-photo-strip [aria-pressed="true"] img, .room-arrival-photo img, .hero-photo img, .venue-hero-image img, .venue-lightbox-image img, .venue-slide img, .celebration img',
+      '.venue-auth-image img, .create-photo-strip [aria-pressed="true"] img, .hero-photo img, .venue-hero-image img, .venue-lightbox-image img, .venue-slide img, .celebration img',
     ),
   ];
   const matching = source
@@ -49,12 +49,16 @@ export function installCarryFrame() {
   };
   const choose = (event: Event) => {
     const target = event.target as Element;
+    if (target.closest('.venue-auth')) {
+      selected = undefined;
+      return;
+    }
     const control = target.closest('a, button');
     if (!control) return;
     prepareCarry(
       control.querySelector('img')
         ? control
-        : control.closest('.venue-slide, .event-row, .celebration, .venue-auth, .venue-lightbox'),
+        : control.closest('.venue-slide, .event-row, .celebration, .venue-lightbox'),
     );
   };
   const preload = (event: Event) => {
