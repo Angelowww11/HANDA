@@ -78,13 +78,68 @@ for (const width of [390, 1440])
     expect(errors).toEqual([]);
   });
 
-for(const width of [390,1440]) test('the new chapter reveals its photograph at '+width,async({page})=>{
-  await page.setViewportSize({width,height:900});await page.goto('./#venue');
-  await page.locator('.guide-chapter button').nth(1).click()
-  await expect(page.locator('.guide-photo .event-photo')).toHaveCSS('animation-name','guide-reveal');
-  await page.emulateMedia({reducedMotion:'reduce'})
-  await expect(page.locator('.guide-photo .event-photo')).toHaveCSS('animation-name','none')
-})
+for (const width of [390, 1440])
+  test(`the process keeps unreached numbers hidden and gives the full sequence reading space at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto('./#venue');
+    await page.evaluate(() => document.fonts.ready);
+    const host = page.locator('.setting-process');
+    await expect(host).toHaveAttribute('data-process-ready', '');
+    const move = async (f) => {
+      await host.evaluate((e, f) => {
+        const pinned = e.classList.contains('has-process-pin');
+        const box = (pinned ? e.parentElement : e).getBoundingClientRect();
+        const start = scrollY + box.top - (pinned ? 0 : innerHeight * 0.72);
+        const end = pinned
+          ? start + innerHeight * 2.2
+          : scrollY + e.getBoundingClientRect().bottom - innerHeight * 0.68;
+        scrollTo({ top: start + (end - start) * f, behavior: 'instant' });
+      }, f);
+      await page.waitForTimeout(180);
+    };
+    await move(0);
+    expect(
+      await host
+        .locator('.process-number-ink')
+        .last()
+        .evaluate((e) => Number(getComputedStyle(e).opacity)),
+    ).toBe(0);
+    if (width === 1440) await expect(host).toHaveClass(/has-process-pin/);
+    await move(0.35);
+    const halfway = await host
+      .locator('.process-path path')
+      .first()
+      .evaluate((e) => parseFloat(getComputedStyle(e).strokeDashoffset));
+    expect(
+      await host
+        .locator('.process-number-ink')
+        .last()
+        .evaluate((e) => Number(getComputedStyle(e).opacity)),
+    ).toBe(0);
+    await page.screenshot({ path: `../qa/skill-process-${width}.png` });
+    await move(1.02);
+    await expect(host.locator('[data-reached="true"]')).toHaveCount(6);
+    const fits = await host.locator('.process-number-ink').evaluateAll((es) =>
+      es.map((e) => {
+        const a = e.getBoundingClientRect(),
+          b = e.parentElement.getBoundingClientRect();
+        return a.top >= b.top - 12 && a.bottom <= b.bottom + 12;
+      }),
+    );
+    expect(fits.every(Boolean)).toBe(true);
+    await move(0.15);
+    expect(
+      await host
+        .locator('.process-path path')
+        .first()
+        .evaluate((e) => parseFloat(getComputedStyle(e).strokeDashoffset)),
+    ).toBeGreaterThan(halfway);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(host).not.toHaveClass(/has-process-pin/);
+    await expect(host.locator('.process-number-ink').last()).toHaveCSS('opacity', '1');
+  });
 
 for (const width of [390, 1440])
   test(`the invitation has display-sized text with visible rising lines at ${width}px`, async ({

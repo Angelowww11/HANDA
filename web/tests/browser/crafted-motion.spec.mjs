@@ -12,17 +12,48 @@ const ready = async (page) => {
     .toBeLessThan(5);
 };
 
-for(const width of [390,1440]) test('each chapter frames the selected setting at '+width,async({page})=>{
-  await page.setViewportSize({width,height:900})
-  await ready(page)
-  const guide=page.locator('.brief-guide')
-  for(const button of await guide.locator('button').all()){
-    if(await button.getAttribute('aria-expanded')!=='true')await button.click()
-    await expect(guide.locator('a:visible')).toHaveCount(1)
-    await expect(guide.locator('.guide-photo img')).toBeVisible()
-    expect((await guide.locator('.guide-photo').boundingBox()).height).toBeGreaterThan(150)
-  }
-})
+for (const width of [390, 1440]) {
+  test(`the six process numerals follow scroll in both directions at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await ready(page);
+    await expect(page.locator('.process-icon')).toHaveCount(0);
+    await expect(page.locator('.process-path')).toHaveCount(1);
+    await expect(page.locator('.venue-large-number')).toHaveText([
+      '01',
+      '02',
+      '03',
+      '04',
+      '05',
+      '06',
+    ]);
+    const section = page.locator('.setting-process');
+    const range = await section.evaluate((el) => {
+      const pinned = el.parentElement.classList.contains('pin-spacer');
+      const top = scrollY + (pinned ? el.parentElement : el).getBoundingClientRect().top;
+      return pinned
+        ? { start: top, end: top + innerHeight * 2.2 }
+        : { start: top - innerHeight * 0.72, end: top + el.clientHeight - innerHeight * 0.68 };
+    });
+    for (const fraction of [0.2, 0.8, 0.2]) {
+      await page.evaluate(
+        (y) => scrollTo({ top: y, behavior: 'instant' }),
+        range.start + (range.end - range.start) * fraction,
+      );
+      await expect
+        .poll(async () =>
+          Math.abs(Number(await section.getAttribute('data-process-progress')) - fraction),
+        )
+        .toBeLessThan(0.035);
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('.pin-spacer')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
+      false,
+    );
+  });
+}
 
 for (const width of [390, 1440]) {
   test(`the plain line tracks scrolling immediately in both directions at ${width}px`, async ({

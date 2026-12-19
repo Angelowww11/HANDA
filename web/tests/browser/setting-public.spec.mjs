@@ -96,7 +96,7 @@ test('failed hero assets release the page and reduced motion has no public trave
   await page.reload();
   await expect(page.locator('.venue-intro')).toHaveCount(0);
   await expect(page.locator('.lenis')).toHaveCount(0);
-  await expect(page.locator('.brief-guide')).not.toHaveClass(/has-process-pin/);
+  await expect(page.locator('.setting-process')).not.toHaveClass(/has-process-pin/);
   expect(
     await page.evaluate(
       () =>

@@ -613,7 +613,7 @@ export function VenueWebsite({
           </div>
         </section>
 
-        <ProcessSteps />
+        <ProcessSteps ready={ready} />
 
         <ExperienceScene reduced={reduced} />
 
