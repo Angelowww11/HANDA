@@ -115,17 +115,14 @@ export function MoodboardGallery({
       const centre = host.querySelector('.constellation-centre');
       const squares = [...host.querySelectorAll<HTMLElement>('.orbit-square')];
       const timeline = gsap.timeline({
+        onUpdate() {
+          host.toggleAttribute('data-formed', this.progress() >= 0.999);
+        },
         scrollTrigger: {
           trigger: host,
-          start: 'top 80%',
-          end: 'top 9%',
-          scrub: true,
-          onUpdate(self) {
-            host.toggleAttribute('data-formed', self.progress >= 0.999);
-          },
-          onRefresh(self) {
-            host.toggleAttribute('data-formed', self.progress >= 0.999);
-          },
+          start: 'top 96%',
+          end: 'top 2%',
+          scrub: 0.45,
           invalidateOnRefresh: true,
         },
       });
@@ -134,29 +131,30 @@ export function MoodboardGallery({
       const elements = [...cards, ...squares];
       timeline.fromTo(
         elements,
-        { '--orbit-scroll': '-34deg' },
-        { '--orbit-scroll': '0deg', duration: 1.15, ease: 'sine.inOut' },
+        { '--orbit-scroll': '-56deg' },
+        { '--orbit-scroll': '0deg', duration: 1.18, ease: 'none' },
         0,
       );
       const arrive = (items: HTMLElement[], radius: number, start: number) => {
-        const stagger = (i: number) => (i % (items.length / 2)) * 0.05;
+        const stagger = (i: number) => (i % (items.length / 2)) * 0.028;
         timeline
           .fromTo(
             items,
             { '--spread': radius },
-            { '--spread': 1, duration: 1, stagger, ease: 'sine.inOut' },
+            { '--spread': 1, duration: 1.06, stagger, ease: 'sine.inOut' },
             start,
           )
-          .fromTo(items, { opacity: 0 }, { opacity: 1, duration: 0.52, stagger, ease: 'sine.out' }, start);
+          .fromTo(items, { opacity: 0 }, { opacity: 1, duration: 0.66, stagger, ease: 'sine.inOut' }, start);
       };
       arrive(cards, 1.85, 0);
-      arrive(squares, 2.1, 0.05);
+      arrive(squares, 2.1, 0.04);
       timeline.fromTo(
         centre,
         { opacity: 0, y: 20 },
         { opacity: 1, y: 0, duration: 0.56, ease: 'power2.out' },
-        0.38,
+        0.45,
       );
+      return () => host.removeAttribute('data-formed');
     },
     { scope: root, dependencies: [reduced, ready], revertOnUpdate: true },
   );
