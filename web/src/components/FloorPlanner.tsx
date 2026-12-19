@@ -1416,4 +1416,3 @@ export default function FloorPlanner({
     </div>
   );
 }
-
