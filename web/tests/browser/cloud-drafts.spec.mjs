@@ -59,8 +59,22 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
       .getByRole('button', { name: 'Open HANDA QA cloud celebration', exact: true })
       .click();
     await expect(another.getByLabel('Estimated guests', { exact: true })).toHaveValue('72');
+    const editGuestCount = another.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/handa') &&
+        response.request().postDataJSON()?.brief?.guestCount === 88,
+      { timeout: 12000 },
+    );
     await another.getByLabel('Estimated guests', { exact: true }).fill('88');
+    await expect(another.getByLabel('Estimated guests', { exact: true })).toHaveValue('88');
+    await expect(another.locator('.brief-sync-status')).toContainText('Saving');
+    expect((await editGuestCount).ok()).toBe(true);
     await expect(another.locator('.brief-sync-status')).toHaveText(/^Saved ·/, { timeout: 45000 });
+    const changed = await request.post('/api/handa', {
+      headers: { Authorization: 'Bearer ' + token },
+      data: { op: 'drafts.list' },
+    });
+    expect((await changed.json()).briefs[0].brief.guestCount).toBe(88);
     await page.getByRole('button', { name: 'My events', exact: true }).click();
     await page.getByRole('button', { name: 'Refresh saved briefs', exact: true }).click();
     await expect(
@@ -178,13 +192,16 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
     await expect(page.locator('.staff-message')).toContainText(
       'This account does not have staff access.',
     );
-    await expect(page.locator('.staff-list')).toHaveCount(0);
+    await expect(page.locator('.brief-dashboard, .request-index')).toHaveCount(0);
     execFileSync('python', ['scripts/grant-qa-staff.py', uid], {
       cwd: webRoot,
       timeout: 60000,
       stdio: 'pipe',
     });
     await page.getByRole('button', { name: 'Check staff access', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Submission analytics' })).toBeVisible();
+    await page.getByLabel('Find a request').fill('HANDA QA cloud offline celebration');
+    await expect(page.locator('.request-index')).toContainText(savedBrief.brief.contact.name);
     await page.getByRole('button', { name: /HANDA QA cloud offline celebration/ }).click();
     await expect(
       page.getByRole('article', { name: 'Read-only event brief', exact: true }),
@@ -197,6 +214,11 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
     await expect(page.locator('.staff-message')).toHaveText('Status saved: Contacted.');
     await page.getByLabel('Review status', { exact: true }).selectOption('Confirmed');
     await expect(page.locator('.staff-message')).toHaveText('Status saved: Confirmed.');
+    await page.getByLabel('Filter by status').selectOption('Confirmed');
+    await expect(page.locator('.request-index')).toContainText(
+      'HANDA QA cloud offline celebration',
+    );
+    await expect(page.locator('.brief-dashboard')).not.toContainText('₱970,500');
     const reviewed = await request.post('/api/handa', {
       headers: { Authorization: `Bearer ${token}` },
       data: { op: 'drafts.list' },
@@ -206,12 +228,18 @@ test('private cloud drafts synchronize between two browser contexts and reopen w
       false,
     );
     execFileSync('python', ['scripts/grant-qa-staff.py', uid, '--revoke'], {
-      cwd: webRoot, timeout: 60000, stdio: 'pipe',
+      cwd: webRoot,
+      timeout: 60000,
+      stdio: 'pipe',
     });
     await page.getByRole('button', { name: 'Refresh submitted briefs', exact: true }).click();
-    await expect(page.locator('.staff-message')).toContainText('This account does not have staff access.');
-    await expect(page.locator('.staff-list')).toHaveCount(0);
-    await expect(page.getByRole('article', { name: 'Read-only event brief', exact: true })).toHaveCount(0);
+    await expect(page.locator('.staff-message')).toContainText(
+      'This account does not have staff access.',
+    );
+    await expect(page.locator('.brief-dashboard, .request-index')).toHaveCount(0);
+    await expect(
+      page.getByRole('article', { name: 'Read-only event brief', exact: true }),
+    ).toHaveCount(0);
     await expect(page.getByAltText('Reference: staff-reference.png')).toHaveCount(0);
   } finally {
     await second?.close().catch(() => undefined);

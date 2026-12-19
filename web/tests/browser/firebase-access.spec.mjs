@@ -4,7 +4,7 @@ const env = loadEnv('development', process.cwd(), 'VITE_');
 test.setTimeout(45000);
 test('a failed account module leaves an actionable error and active controls',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
-  await page.route('**/assets/firebaseClient-*.js',route=>route.abort());
+  await page.route(/\/(?:assets\/firebaseClient-[^/]+\.js|src\/services\/firebaseClient\.ts)(?:\?.*)?$/,route=>route.abort());
   await page.goto('./#signin?next=overview');
   await page.getByLabel('Email address',{exact:true}).fill('qa@example.com');
   await page.getByRole('button',{name:'Reset password',exact:true}).click();

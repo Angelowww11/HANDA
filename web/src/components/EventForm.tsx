@@ -23,7 +23,7 @@ import {
   Trash2,
   UserRound,
 } from 'lucide-react';
-import { briefSchema, dateLabel, money } from '../domain/engine';
+import { briefSchema, dateLabel, money, quoteLines, totalLines } from '../domain/engine';
 import { itemById, hasFabric, hasChairs } from '../domain/catalog';
 import { packageTemplate, packageTemplates, type PackageTemplate } from '../domain/packages';
 import { EventPhoto } from './EventPhoto';
@@ -118,15 +118,15 @@ export function EventForm({
     event?.submissionReference ? event : null,
   );
   const [website, setWebsite] = useState('');
-  const [autoPackage,setAutoPackage]=useState(false);
-  const [packageNote,setPackageNote]=useState('');
+  const [autoPackage, setAutoPackage] = useState(false);
+  const [packageNote, setPackageNote] = useState('');
   const [plannerOpened, setPlannerOpened] = useState(draft.placements.length > 0);
   const plannerRef = useRef<HTMLDivElement>(null);
   const [editingReview, setEditingReview] = useState(false);
-  const updatePlan = useCallback(
-    (placements: Placement[]) => {setAutoPackage(false);setDraft((current) => ({ ...current, placements }))},
-    [],
-  );
+  const updatePlan = useCallback((placements: Placement[]) => {
+    setAutoPackage(false);
+    setDraft((current) => ({ ...current, placements }));
+  }, []);
   const updatePlanner = useCallback((next: EventRecord) => setDraft(next), []);
   const [error, setError] = useState('');
   const [invalidField, setInvalidField] = useState('');
@@ -147,7 +147,16 @@ export function EventForm({
   useEffect(() => {
     if (!completed.current) draftChanged.current?.(draft);
   }, [draft]);
-  const cloudStatus = cloud?.status[draft.id];
+  let cloudStatus = cloud?.status[draft.id];
+  // Never announce the preceding save while React queues the latest edit.
+  if (cloud && cloudStatus === 'Saved') {
+    try {
+      if (cloud.client.acknowledged(draft.id)?.hash !== JSON.stringify(toEventBrief(draft)))
+        cloudStatus = 'Saving';
+    } catch {
+      cloudStatus = 'Saved on this device';
+    }
+  }
   useEffect(() => {
     if (cloudStatus !== 'Saved' || !cloud) return;
     const acknowledged = cloud.client.acknowledged(draft.id);
@@ -177,6 +186,10 @@ export function EventForm({
   useEffect(() => {
     if (wizard) document.title = `Step ${step + 1} of 6: ${steps[step]} · Alberto’s event planner`;
   }, [wizard, step]);
+  const estimate =
+    wizard && step === 5 && draft.placements.length
+      ? totalLines(quoteLines(draft.placements))
+      : null;
   const selectedPackage = packageTemplate(draft.packageName);
   const set = (key: keyof EventRecord, value: unknown) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -241,20 +254,39 @@ export function EventForm({
     }));
   }
   // Only regenerate an untouched new draft. The studio handles replacements through Undo.
-  useEffect(()=>{
-    if(!wizard||!autoPackage)return
-    const proposal=composeLayout(draft,undefined,'',true)
-    setPackageNote(proposal.reason.join(' '))
-    setDraft(current=>({...current,placements:proposal.plan,designVersion:current.designVersion+1}))
-    setPlannerOpened(!!proposal.plan.length)
-  },[autoPackage,wizard,draft.guests,draft.width,draft.height,draft.zones,draft.budget,draft.packageName])
+  useEffect(() => {
+    if (!wizard || !autoPackage) return;
+    const proposal = composeLayout(draft, undefined, '', true);
+    setPackageNote(proposal.reason.join(' '));
+    setDraft((current) => ({
+      ...current,
+      placements: proposal.plan,
+      designVersion: current.designVersion + 1,
+    }));
+    setPlannerOpened(!!proposal.plan.length);
+  }, [
+    autoPackage,
+    wizard,
+    draft.guests,
+    draft.width,
+    draft.height,
+    draft.zones,
+    draft.budget,
+    draft.packageName,
+  ]);
   function choosePackage(next: PackageTemplate) {
-    if(wizard){
-      setPackageNote('')
-      if(autoPackage||(!draft.placements.length&&!plannerOpened)){
-        setAutoPackage(next.name!=='Custom')
-        if(next.name==='Custom'){setPlannerOpened(false);setDraft(current=>({...current,placements:[]}))}
-      }else setPackageNote('Your current layout stays in place. Use Design a layout in the editor to preview a replacement.')
+    if (wizard) {
+      setPackageNote('');
+      if (autoPackage || (!draft.placements.length && !plannerOpened)) {
+        setAutoPackage(next.name !== 'Custom');
+        if (next.name === 'Custom') {
+          setPlannerOpened(false);
+          setDraft((current) => ({ ...current, placements: [] }));
+        }
+      } else
+        setPackageNote(
+          'Your current layout stays in place. Use Design a layout in the editor to preview a replacement.',
+        );
     }
     setDraft((current) => {
       const previousRequest = packageTemplate(current.packageName).request;
@@ -488,8 +520,7 @@ export function EventForm({
       )}
       {cloud && (
         <p className="notice brief-sync-status" role="status">
-          {cloud.status[draft.id] ?? 'Saved on this device'} · Your draft stays private until you
-          submit it.
+          {cloudStatus ?? 'Saved on this device'} · Your draft stays private until you submit it.
           {cloud.client.conflict(draft.id) ? (
             <button type="button" className="text-button" onClick={() => setRecovering(true)}>
               Recover draft
@@ -534,24 +565,26 @@ export function EventForm({
       )}
       {wizard && (
         <nav className="wizard-progress" aria-label="Event creation steps">
-          <div className="brief-meter"><div className="wizard-progress-caption">
-            <strong>Event brief</strong>
-            <span aria-live="polite">
-              Step {step + 1} of 6 · {steps[step]}
-            </span>
+          <div className="brief-meter">
+            <div className="wizard-progress-caption">
+              <strong>Event brief</strong>
+              <span aria-live="polite">
+                Step {step + 1} of 6 · {steps[step]}
+              </span>
+            </div>
+            <div
+              className="wizard-track"
+              role="progressbar"
+              aria-label="Event creation progress"
+              aria-valuemin={1}
+              aria-valuemax={6}
+              aria-valuenow={step + 1}
+              aria-valuetext={`Step ${step + 1} of 6: ${steps[step]}`}
+            >
+              <span style={{ transform: `scaleX(${(step + 1) / 6})` }} />
+            </div>
           </div>
-          <div
-            className="wizard-track"
-            role="progressbar"
-            aria-label="Event creation progress"
-            aria-valuemin={1}
-            aria-valuemax={6}
-            aria-valuenow={step + 1}
-            aria-valuetext={`Step ${step + 1} of 6: ${steps[step]}`}
-          >
-            <span style={{ transform: `scaleX(${(step + 1) / 6})` }} />
-          </div>
-          </div><ol>
+          <ol>
             {steps.map((label, index) => (
               <li key={label}>
                 <button
@@ -715,8 +748,15 @@ export function EventForm({
                         ))}
                       </ul>
                     ) : null}
-                    {autoPackage&&draft.placements.length>0&&<div><MiniPlan event={draft}/><small>{draft.placements.length} items · {seatCount(draft.placements)} seats</small></div>}
-                    {packageNote&&<p role="status">{packageNote}</p>}
+                    {autoPackage && draft.placements.length > 0 && (
+                      <div>
+                        <MiniPlan event={draft} />
+                        <small>
+                          {draft.placements.length} items · {seatCount(draft.placements)} seats
+                        </small>
+                      </div>
+                    )}
+                    {packageNote && <p role="status">{packageNote}</p>}
                     <small>The owner checks the room, stock, and prices before an offer.</small>
                   </div>
                 </div>
@@ -925,7 +965,10 @@ export function EventForm({
                             : 'Dinner';
                       setDraft((current) => ({
                         ...current,
-                        placements: (selectedPackage.name==='Custom'?starterLayout(current, kind):composeLayout(current,undefined,'',true).plan).map((p) => ({
+                        placements: (selectedPackage.name === 'Custom'
+                          ? starterLayout(current, kind)
+                          : composeLayout(current, undefined, '', true).plan
+                        ).map((p) => ({
                           ...p,
                           customColor: current.palette?.[0],
                           cushionColor: current.palette?.[1],
@@ -1405,14 +1448,36 @@ export function EventForm({
             {step !== 5 && draft.placements.length > 0 && (
               <MiniPlan event={draft} className="brief-live-plan" />
             )}
-            <div className="event-preview-photo" key={previewPicture ?? draft.type}>
-              {previewPicture ? (
-                <img src={previewPicture} alt="Your chosen event inspiration" />
-              ) : (
-                <EventPhoto type={draft.type} />
-              )}
-              <span>{previewPicture ? 'Your inspiration' : 'Illustrative event photo'}</span>
-            </div>
+            {step === 5 ? (
+              <section className="review-estimate" aria-label="Planning estimate">
+                <span className="eyebrow">
+                  {estimate === null ? 'Room plan pending' : 'Estimated setup price'}
+                </span>
+                <strong>{estimate === null ? 'Request a layout' : money(estimate)}</strong>
+                {estimate !== null && (
+                  <p>
+                    {estimate === draft.budget
+                      ? 'Matches your budget'
+                      : money(Math.abs(draft.budget - estimate)) +
+                        (estimate > draft.budget ? ' above your budget' : ' under your budget')}
+                  </p>
+                )}
+                <small>
+                  {estimate === null
+                    ? 'The team can help you plan the room after submission.'
+                    : 'Includes sample venue, setup and item rates. The owner confirms the final quotation.'}
+                </small>
+              </section>
+            ) : (
+              <div className="event-preview-photo" key={previewPicture ?? draft.type}>
+                {previewPicture ? (
+                  <img src={previewPicture} alt="Your chosen event inspiration" />
+                ) : (
+                  <EventPhoto type={draft.type} />
+                )}
+                <span>{previewPicture ? 'Your inspiration' : 'Illustrative event photo'}</span>
+              </div>
+            )}
             <div className="event-preview-details">
               <span className="preview-occasion">{draft.type}</span>
               <h2>{draft.name || 'Your next celebration'}</h2>
