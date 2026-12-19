@@ -17,6 +17,19 @@ for (const width of [390, 1440]) {
       await expect(page.locator('.package-detail')).toContainText('64 seats');
       await action('Continue to style');
       await action('Forest & gold');
+      await action('Back');
+      const guests = page.getByLabel('Estimated guests', { exact: true });
+      await guests.fill('76');
+      await expect(page.locator('.package-detail')).toContainText('76 seats');
+      await guests.fill('64');
+      await expect(page.locator('.package-detail')).toContainText('64 seats');
+      const colors = await page.evaluate(() => {
+        const { draft } = JSON.parse(localStorage.getItem('handa.brief-form.v2.demo.new'));
+        const table = draft.placements.find((p) => p.itemId === 'round-set');
+        return [table.customColor, table.cushionColor];
+      });
+      expect(colors).toEqual(['#355744', '#bb934e']);
+      await action('Continue to style');
       await action('Continue to venue');
       await expect(page.locator('.room-canvas canvas').first()).toBeVisible();
       await expect(page.locator('.brief-embedded-planner .room-arrival')).toHaveAttribute(
@@ -113,3 +126,31 @@ for (const width of [390, 1440]) {
     await expect(sources.locator('li').first()).toContainText('branch');
   });
 }
+
+test('a custom table number survives a package change and a guest correction', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#create');
+  const action = (name) => page.getByRole('button', { name, exact: true }).click();
+  await page.getByLabel('Event name', { exact: true }).fill('Edited package');
+  await page.getByLabel('Event date', { exact: true }).fill('2027-08-01');
+  await action('Choose Signature package');
+  await action('Continue to style');
+  await action('Forest & gold');
+  await action('Continue to venue');
+  await page.locator('.work-details summary').filter({ hasText: 'Placed items & layers' }).click();
+  await page.locator('.placement-rows button').filter({ hasText: 'Table 1 ·' }).click();
+  const number = page.locator('.selection-sheet').getByLabel('Table number', { exact: true });
+  await number.fill('42');
+  await number.press('Enter');
+  const saved = () =>
+    page.evaluate(
+      () => JSON.parse(localStorage.getItem('handa.brief-form.v2.demo.new')).draft.placements,
+    );
+  await expect.poll(async () => (await saved()).some((p) => p.tableNumber === 42)).toBe(true);
+  const before = await saved();
+  await action('01 Occasion');
+  await action('Choose Celebration package');
+  await page.getByLabel('Estimated guests', { exact: true }).fill('55');
+  await expect(page.locator('.package-detail')).toContainText('Your current layout stays in place');
+  expect(await saved()).toEqual(before);
+});

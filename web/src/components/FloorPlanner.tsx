@@ -199,9 +199,16 @@ export default function FloorPlanner({
     if (catalogRequest && !locked)
       setKiosk({ id: catalogRequest.id, finish: catalogRequest.finish });
   }, [catalogRequest, locked]);
-  const dirty = event.designVersion === priorVersion.current && !locked && JSON.stringify(placements) !== JSON.stringify(event.placements);
   const paletteKey = JSON.stringify(event.palette ?? []);
   const priorPalette = useRef(paletteKey);
+  // The brief and the canvas apply a new palette in successive renders.
+  // Do not send the previous colours back as a manual layout change.
+  const applyingPalette = !!onDraft && priorPalette.current !== paletteKey && !!event.palette?.length;
+  const dirty =
+    event.designVersion === priorVersion.current &&
+    !applyingPalette &&
+    !locked &&
+    JSON.stringify(placements) !== JSON.stringify(event.placements);
   useEffect(() => {
     if (priorPalette.current === paletteKey) return;
     priorPalette.current = paletteKey;
