@@ -94,3 +94,11 @@
     transition: none;
   }
 }
+
+.venue-site .venue-experience .venue-experience-list > a .experience-label {
+  transition: color 250ms ease, opacity 250ms ease;
+}
+.venue-site .venue-experience .venue-experience-list > a:is(:hover, :focus-visible, .is-current) .experience-label {
+  color: #f6dfae;
+  opacity: 1;
+}

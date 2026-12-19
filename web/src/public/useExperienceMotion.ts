@@ -201,49 +201,11 @@ export function useExperienceMotion(
           node.style.opacity = '1';
         });
     }
-    rows.forEach((row, rowIndex) => {
-      const letters = [...row.querySelectorAll<HTMLElement>('.experience-caption-char')];
-      letters.forEach((node, index) => {
-        const style = getComputedStyle(node);
-        if (reduced || !changed) {
-          node.style.transform = 'none';
-          node.style.opacity = '1';
-          return;
-        }
-        const selected = rowIndex === active;
-        // One printed face stays inside one fixed row. Interruption preserves
-        // the current letter pose; there is no duplicate word underneath it.
-        const from = { transform: style.transform, opacity: Number(style.opacity) };
-        const animation = node.animate(
-          selected
-            ? [
-                from,
-                {
-                  transform: 'translateY(-100%)',
-                  opacity: 0,
-                  offset: 0.28,
-                },
-                { transform: 'translateY(100%)', opacity: 0, offset: 0.29 },
-                { transform: 'none', opacity: 1 },
-              ]
-            : [from, { transform: 'none', opacity: 1 }],
-          {
-            duration: selected ? 1200 : 350,
-            delay: 0,
-            easing: 'cubic-bezier(.22,.7,.2,1)',
-            fill: 'both',
-          },
-        );
-        animations.push({ node, animation });
-        void animation.finished.then(
-          () => {
-            if (!alive) return;
-            node.style.transform = 'none';
-            node.style.opacity = '1';
-            animation.cancel();
-          },
-          () => undefined,
-        );
+    rows.forEach((row) => {
+      row.querySelectorAll<HTMLElement>('.experience-caption-char').forEach((node) => {
+        node.getAnimations().forEach((animation) => animation.cancel());
+        node.style.transform = 'none';
+        node.style.opacity = '1';
       });
     });
     return () => {
