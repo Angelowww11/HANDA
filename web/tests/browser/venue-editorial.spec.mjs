@@ -31,13 +31,13 @@ test('the business counter measures elapsed operation and ignores old customer d
   await expect(counter.getByRole('status')).toHaveText(
     '15 years, 1 month, 1 day of business operation.',
   );
-  await expect(page.locator('.venue-detail-columns h3')).toHaveText([
-    'YOUR OCCASION',
-    'YOUR STYLE',
-    'YOUR VENUE',
-    'YOUR INSPIRATION',
-    'YOUR CONTACT',
-    'YOUR REVIEW',
+  await expect(page.locator('.brief-bands h3')).toHaveText([
+    'Your occasion',
+    'Your style',
+    'Your venue',
+    'Your inspiration',
+    'Your contact',
+    'Your review',
   ]);
 });
 

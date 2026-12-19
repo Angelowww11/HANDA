@@ -1,4 +1,15 @@
-import { test, expect } from './auth.fixture.mjs';
+import { test, expect } from '@playwright/test';
+
+async function move(scene, fraction) {
+  await scene.evaluate((element, fraction) => {
+    const pin = element.parentElement;
+    const top = scrollY + pin.getBoundingClientRect().top;
+    scrollTo({
+      top: top + (pin.offsetHeight - element.offsetHeight) * fraction,
+      behavior: 'instant',
+    });
+  }, fraction);
+}
 
 for (const [width, height] of [
   [1440, 1000],
@@ -7,94 +18,75 @@ for (const [width, height] of [
   [1024, 640],
   [768, 1000],
   [390, 844],
+  [320, 568],
 ]) {
-  test(`process numbers retain 24px clearance and draw in sequence at ${width}px`, async ({
+  test(`the six bands and photos follow scroll in both directions at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    const pinned = width >= 768;
     await page.goto('./#venue');
-    const section = page.locator('.setting-process');
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-    });
-    if (pinned) await expect(section).toHaveClass(/has-process-pin/);
-    else await expect(section).not.toHaveClass(/has-process-pin/);
-    await page.waitForTimeout(900);
-    await section.evaluate((el) =>
-      scrollTo({ top: el.getBoundingClientRect().top + scrollY - 180, behavior: 'instant' }),
-    );
-    await page.waitForTimeout(100);
-    await expect(section.locator('.process-icon')).toHaveCount(0);
-    const values = await section.locator('.process-stage').evaluateAll((cards) =>
-      cards.map((card) => {
-        const number = card.querySelector('.process-number-ink');
-        return {
-          gap:
-            card.querySelector('h3').getBoundingClientRect().top -
-            card.querySelector('.venue-large-number').getBoundingClientRect().bottom,
-          figures: getComputedStyle(number).fontVariantNumeric,
-        };
-      }),
-    );
-    for (const value of values) {
-      expect(value.gap).toBeGreaterThanOrEqual(24);
-      expect(value.figures).toContain('lining-nums');
-    }
-    if (pinned) await expect(section).toHaveClass(/has-process-pin/);
-    else await expect(section).not.toHaveClass(/has-process-pin/);
-    const before = await section
-      .locator('.process-path path')
-      .evaluateAll((paths) =>
-        paths.map((path) => getComputedStyle(path).strokeDashoffset).join(','),
-      );
-    await page.evaluate(
-      (distance) => scrollBy({ top: distance, behavior: 'instant' }),
-      pinned ? 650 : 350,
-    );
+    const scene = page.locator('.setting-process .pin-spacer > .brief-scene');
+    await expect(scene).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
     await expect
       .poll(() =>
-        section
-          .locator('.process-path path')
-          .evaluateAll((paths) =>
-            paths.map((path) => getComputedStyle(path).strokeDashoffset).join(','),
-          ),
+        page
+          .locator('[data-section="venue"]')
+          .evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
       )
-      .not.toBe(before);
-    if (pinned) {
-      await section.evaluate((el) => {
-        const top = scrollY + el.parentElement.getBoundingClientRect().top;
-        scrollTo({ top: top + innerHeight * 2.2 * 0.94, behavior: 'instant' });
-      });
-      await expect(section.locator('[data-reached="true"]')).toHaveCount(6);
-      const layout = await section.evaluate((el) => {
-        const links = [...el.querySelectorAll('.process-start')];
+      .toBeLessThan(5);
+    const rows = scene.locator('.process-stage');
+    await expect(rows).toHaveCount(6);
+    await expect(scene.locator('a, button')).toHaveCount(0);
+    await expect(rows.first()).toHaveCSS('border-top-width', '0px');
+    await expect(rows.first()).toHaveCSS('border-bottom-color', 'rgb(137, 155, 135)');
+    await expect(rows.locator('.venue-large-number')).toHaveText([
+      '01',
+      '02',
+      '03',
+      '04',
+      '05',
+      '06',
+    ]);
+
+    await move(scene, 0);
+    const stack = scene.locator('.brief-stack');
+    await expect
+      .poll(async () => (await stack.boundingBox()).height)
+      .toBeGreaterThan(height * 0.81);
+    const stops = [0.19, 0.34, 0.49, 0.64, 0.79, 0.96];
+    for (const index of [0, 1, 2, 3, 4, 5, 4, 2, 0]) {
+      await move(scene, stops[index]);
+      await expect(rows.nth(index).locator('p')).toHaveCSS('opacity', '1');
+      await expect
+        .poll(() =>
+          scene.evaluate((el) => {
+            const stack = el.querySelector('.brief-stack').getBoundingClientRect();
+            const photos = [...el.querySelectorAll('.brief-print')];
+            return photos.findLastIndex(
+              (photo) => photo.getBoundingClientRect().top <= stack.top + 1,
+            );
+          }),
+        )
+        .toBe(index);
+      const bounds = await rows.nth(index).evaluate((row) => {
+        const text = row.querySelector('p').getBoundingClientRect();
+        const clip = row.querySelector('.brief-description').getBoundingClientRect();
         return {
-          top: el.getBoundingClientRect().top,
-          bottom: Math.max(...links.map((link) => link.getBoundingClientRect().bottom)),
-          height: innerHeight,
+          visible: text.bottom <= clip.bottom + 1 && text.right <= innerWidth,
+          filled: new DOMMatrix(getComputedStyle(row, '::before').transform).a,
         };
       });
-      expect(Math.abs(layout.top)).toBeLessThan(2);
-      expect(layout.bottom).toBeLessThan(layout.height);
+      expect(bounds.visible).toBe(true);
+      expect(bounds.filled).toBeGreaterThan(0.97);
+      const last = await rows.last().boundingBox();
+      expect(last.y + last.height).toBeLessThanOrEqual(height + 1);
+      expect(Math.abs((await scene.boundingBox()).y)).toBeLessThan(2);
+      const print = await stack.boundingBox();
+      if (width >= 768) expect(print.width).toBeLessThan(width * 0.4);
+      else expect(print.height).toBeLessThan(height * 0.5);
     }
-    await page.screenshot({ path: `../qa/process-steps-${width}.png` });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
-      false,
-    );
+    await move(scene, 1.1);
+    await expect.poll(async () => (await scene.boundingBox()).y).toBeLessThan(-height * 0.25);
   });
 }
-
-test('reduced motion removes the process pin and direct links open their step', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./#venue');
-  await expect(page.locator('.setting-process')).not.toHaveClass(/has-process-pin/);
-  const start = page.getByRole('link', { name: 'Add inspiration' });
-  await start.focus();
-  await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Continue with demo account' }).click();
-  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '4');
-  await expect(page.getByRole('heading', { name: 'Your inspiration', exact: true })).toBeVisible();
-});

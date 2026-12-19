@@ -1,267 +1,197 @@
-.venue-site .setting-process {
-  position: relative;
-  background: #dce2d9;
-}
-.setting-process .process-top-rule {
-  display: block;
-  height: 1px;
-  background: #9aa57e48;
-  margin-top: 40px;
-}
-.venue-site .setting-process .venue-detail-columns {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 48px;
-  padding: 0 24px;
-  column-gap: 60px;
-  row-gap: 128px;
-  isolation: isolate;
-}
-.setting-process .venue-detail-columns::before {
-  content: none;
-}
-.setting-process .process-path {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-  opacity: 0.92;
-}
-.process-path path {
-  stroke: url(#process-ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  opacity: 0;
-}
-.process-spark {
-  fill: #fff2ce;
-  stroke: #9b6e35;
-  stroke-width: 1.5;
-  filter: drop-shadow(0 0 5px #b38640);
-  opacity: 0;
-}
-.venue-site .setting-process .process-stage {
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.setting-process .process-number-wrap {
-  display: flex;
-  width: max-content;
-  align-items: center;
-  min-height: 0;
-  padding: 0;
-  margin: 0;
-  background: transparent;
-}
-.venue-site .setting-process .venue-large-number {
-  font-size: clamp(80px, 7.2vw, 112px);
-  font-variant-numeric: lining-nums tabular-nums;
-  line-height: 1;
-  padding: 0;
-  margin: 0;
-}
-.setting-process .process-number-ink {
-  display: block;
-  line-height: 1;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.venue-site .setting-process h3 {
-  margin: 28px 0 12px;
-  font-size: 13px;
-  letter-spacing: 0.14em;
+/* One continuous strip. The row boundaries follow the venue's sage and pine inks. */
+.venue-site .venue-details.setting-process {
+  --brief-ink: #324333;
+  --brief-line: #899b87;
+  --brief-paper: #f4f1e8;
+  --brief-sage: #c3d1bd;
+  color: var(--brief-ink);
+  background: var(--brief-paper);
+  padding: clamp(40px, 6vw, 100px) 0 0;
   overflow: clip;
 }
-.venue-site .setting-process p {
-  font-size: 16px;
-  line-height: 1.7;
-  color: #444b40;
-  margin-bottom: 16px;
-  max-width: 38ch;
+.venue-site .setting-process .brief-ribbon {
+  font-size: clamp(48px, 7.5vw, 140px);
+  line-height: 1.14;
+  font-weight: 400;
+  white-space: nowrap;
+  margin: 0;
+  overflow: clip;
+  color: var(--brief-ink);
 }
-.setting-process .process-start {
-  display: inline-flex;
-  gap: 18px;
-  align-items: center;
-  min-height: 42px;
-  margin-top: auto;
-  font-weight: 500;
-  border-bottom: 1px solid #7d8c70;
-  font-size: 13px;
-  color: #232520;
-  text-decoration: none;
-}
-.setting-process .process-start svg {
-  transition: transform 240ms ease;
-}
-.setting-process .process-start:is(:hover, :focus-visible) svg {
-  transform: translate(3px, -3px);
-}
-/* The number leads the title, then the copy and action rise into place. */
-.setting-process .process-stage {
-  --reveal: 0;
-  --number: clamp(0, var(--reveal) * 2, 1);
-  --body: clamp(0, (var(--reveal) - 0.15) * 1.5, 1);
-  --action: clamp(0, (var(--reveal) - 0.5) * 2, 1);
-}
-.setting-process .process-stage:focus-within {
-  --reveal: 1 !important;
-}
-.venue-site .setting-process .process-number-ink {
-  opacity: var(--number);
-  transform: translateY(calc(100% * (1 - var(--number)))) rotate(calc(-12deg * (1 - var(--number))))
-    scale(calc(0.84 + 0.16 * var(--number)));
-  color: color-mix(in srgb, #9b6e35, #232520 calc(var(--body) * 100%));
-}
-.setting-process .process-body {
+.brief-ribbon-track {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  flex: 1;
-  opacity: var(--body);
+  width: max-content;
+  padding-block: 0.08em;
 }
-.setting-process .process-title-ink {
-  clip-path: inset(0 calc(100% * (1 - var(--body))) 0 0);
-  transform: translateX(calc(-12px * (1 - var(--body))));
+.brief-ribbon-track > span {
+  padding-right: 0.42em;
 }
-.setting-process .process-body p {
-  transform: translateY(calc(16px * (1 - var(--body))));
+.brief-ribbon-track em {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--brief-ink);
 }
-.setting-process .process-start {
-  opacity: var(--action);
-  transform: translateY(calc(10px * (1 - var(--action))));
+.brief-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: 6svh 0 9svh;
 }
-.setting-process .process-stage:not([data-action-visible], :focus-within) .process-start {
+.has-process-pin .brief-scene {
+  display: grid;
+  align-items: center;
+  height: 100svh;
+  padding: 6svh 0 0;
+}
+.brief-stack {
+  position: absolute;
+  z-index: 1;
+  top: 15%;
+  left: 8%;
+  width: 37%;
+  height: 76%;
   pointer-events: none;
 }
-@media (max-height: 930px) {
-  .venue-site section.setting-process.has-process-pin {
-    padding-block: 52px 24px;
-  }
-  .venue-site section.setting-process.has-process-pin .venue-detail-columns {
-    row-gap: 48px;
-  }
+.brief-print {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: clamp(12px, 1.5vw, 30px);
+  background: var(--brief-sage);
 }
-@media (max-height: 820px) {
-  .venue-site section.setting-process.has-process-pin {
-    padding-block: 84px 22px;
-  }
-  .venue-site section.setting-process.has-process-pin .process-top-rule {
-    margin-top: 12px;
-  }
-  .venue-site section.setting-process.has-process-pin .venue-detail-columns {
-    margin-top: 14px;
-    row-gap: 24px;
-  }
-  .venue-site .setting-process.has-process-pin .venue-large-number {
-    font-size: clamp(46px, 9svh, 72px);
-  }
-  .venue-site .setting-process.has-process-pin h3 {
-    margin-block: 30px 6px;
-  }
-  .venue-site .setting-process.has-process-pin .process-body p {
-    font-size: 14px;
-    line-height: 1.4;
-    margin-bottom: 6px;
-  }
-  .venue-site .setting-process.has-process-pin .process-start {
-    min-height: 36px;
-  }
+.brief-print .event-photo,
+.brief-print .event-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-@media (max-width: 1023px) and (min-width: 768px) {
-  .venue-site .setting-process .venue-detail-columns {
-    column-gap: 30px;
-    padding-inline: 18px;
-  }
-  .venue-site .setting-process p {
-    font-size: 15px;
-  }
+.brief-print:last-child img {
+  transform: scale(1.65);
+  transform-origin: right bottom;
 }
-@media (max-width: 767px) {
-  .venue-site .setting-process .venue-detail-columns {
-    grid-template-columns: 1fr;
-    margin-top: 36px;
-    row-gap: 48px;
-    padding: 0 0 48px;
-  }
-  .venue-site .setting-process .process-stage {
-    padding: 0 8px 0 44px;
-  }
-  .setting-process .process-number-wrap {
-    margin-left: 0;
-    padding: 0;
-  }
-  .venue-site .setting-process .venue-large-number {
-    font-size: 82px;
-  }
-  .venue-site .setting-process h3 {
-    margin-top: 28px;
-  }
-  .venue-site .setting-process p {
-    max-width: 32ch;
-  }
+.brief-bands {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .setting-process .process-stage {
-    --reveal: 1 !important;
-  }
-  .setting-process .process-start svg {
-    transition: none;
-  }
-  .setting-process .process-path path {
-    stroke-dashoffset: 0 !important;
-    opacity: 1 !important;
-  }
-}
-
-/* Each stage has its own line and enters as the visitor scrolls. */
-.venue-site .setting-process .venue-detail-columns {
-  gap: clamp(28px, 4vh, 50px) clamp(30px, 4vw, 70px);
-  padding-inline: 0;
-}
-.venue-site .setting-process .process-stage {
-  --reveal: 0;
-  border-top: 1px solid #9aa58e;
-  padding-top: 16px;
+.setting-process .process-stage {
+  --open: 0;
+  --wash: 0;
   position: relative;
+  isolation: isolate;
+  border-bottom: 1px solid var(--brief-line);
+  background: var(--brief-paper);
 }
-.venue-site .setting-process .process-stage::before {
+.process-stage:first-child {
+  --open: 1;
+}
+.process-stage::before {
   content: '';
   position: absolute;
-  inset: -1px 0 auto;
-  height: 2px;
-  background: #a67d43;
-  transform: scaleX(var(--reveal));
-  transform-origin: left;
+  inset: 0;
+  background: var(--brief-sage);
+  transform-origin: right;
+  transform: scaleX(var(--wash));
+  z-index: -1;
 }
-.venue-site .setting-process .process-number-ink {
-  opacity: var(--reveal);
-  transform: translateY(calc(22px * (1 - var(--reveal))));
-  color: #46563c;
+.brief-step-copy {
+  margin: 0 5% 0 51%;
+  display: grid;
+  grid-template-columns: 0.92em 1fr;
+  column-gap: 0.25em;
+  font-size: min(4.65vw, 6.7svh);
+  align-items: baseline;
+  padding: 0.13em 0 0.17em;
 }
-.venue-site .setting-process .process-body {
-  opacity: var(--reveal);
-  transform: translateY(calc(16px * (1 - var(--reveal))));
+.venue-site .brief-step-copy h3 {
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1.04;
+  color: inherit;
+  margin: 0;
 }
-.venue-site .setting-process .process-title-ink,
-.venue-site .setting-process .process-body p {
-  clip-path: none;
-  transform: none;
+.venue-site .brief-step-copy .venue-large-number {
+  font:
+    500 max(12px, 0.34em)/1 'DM Sans',
+    sans-serif;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  align-self: baseline;
 }
-.venue-site .setting-process h3 {
-  margin-top: 16px;
+.brief-description {
+  grid-column: 2;
+  overflow: hidden;
+  height: calc(var(--open) * clamp(94px, 13svh, 144px));
 }
-.venue-site .setting-process .process-body p {
-  margin-bottom: 0;
+.venue-site .brief-description p {
+  margin: 0;
+  padding-top: clamp(8px, 1.5svh, 20px);
+  font:
+    400 clamp(15px, 1.2vw, 21px)/1.5 'DM Sans',
+    sans-serif;
+  max-width: 39ch;
+  text-wrap: balance;
+  color: #364336;
+  opacity: var(--open);
+  transform: translateY(calc((1 - var(--open)) * 16px));
 }
 @media (max-width: 767px) {
-  .venue-site .setting-process .venue-detail-columns { gap: 28px; }
-  .venue-site .setting-process .process-stage { padding: 16px 0 0; }
+  .brief-stack {
+    left: 5%;
+    top: 9%;
+    width: 90%;
+    height: calc(var(--photo-end) - 7svh);
+    clip-path: inset(-8% -10% 0);
+    z-index: 0;
+  }
+  .has-process-pin .brief-scene {
+    align-items: start;
+    --photo-end: clamp(39svh, 100svh - 76vw - 140px, 49svh);
+    padding-top: var(--photo-end);
+  }
+  .brief-bands {
+    position: relative;
+    background: var(--brief-paper);
+    align-self: start;
+    min-height: calc(100svh - var(--photo-end));
+  }
+  .brief-step-copy {
+    margin: 0 6%;
+    font-size: min(9vw, 5svh);
+    padding-block: 0.18em;
+  }
+  .brief-description {
+    height: calc(var(--open) * clamp(80px, 11svh, 100px));
+  }
+  .venue-site .brief-description p {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .process-stage:first-child {
+    border-radius: 14px 14px 0 0;
+    overflow: hidden;
+  }
+}
+.setting-process:not(.has-process-pin) .brief-stack {
+  display: none;
+}
+.setting-process:not(.has-process-pin) .process-stage {
+  --open: 1;
+}
+.setting-process:not(.has-process-pin) .brief-step-copy {
+  margin-inline: var(--venue-gutter);
+  font-size: clamp(30px, 4vw, 60px);
+}
+.setting-process:not(.has-process-pin) .brief-description {
+  height: auto;
+  padding-bottom: 20px;
+}
+.setting-process:not(.has-process-pin) .brief-ribbon-track {
+  display: block;
+  width: auto;
+  white-space: normal;
+  text-align: center;
+}
+.setting-process:not(.has-process-pin) .brief-ribbon-track > span:not(:first-child) {
+  display: none;
 }

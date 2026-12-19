@@ -37,29 +37,6 @@
   letter-spacing: 0.18em;
   margin-bottom: 30px;
 }
-.venue-site .setting-process .venue-large-number {
-  overflow: clip;
-  padding: 0.08em 0;
-  margin: -0.08em 0;
-}
-.setting-process .process-number-ink {
-  opacity: 0;
-  transform: translateY(105%);
-}
-.venue-site .setting-process.has-process-pin {
-  padding-block: 56px;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.venue-site .setting-process.has-process-pin .venue-detail-columns {
-  row-gap: 76px;
-  margin-top: 26px;
-}
-.venue-site .setting-process.has-process-pin .process-top-rule {
-  margin-top: 28px;
-}
 .venue-site .venue-experience-list .experience-caption-ink {
   font-size: inherit;
 }
@@ -193,10 +170,6 @@ html[data-slide-kind='page'][data-slide-effect='unfold']
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .setting-process .process-number-ink {
-    opacity: 1 !important;
-    transform: none !important;
-  }
   .venue-intro-door {
     display: none;
   }
@@ -263,13 +236,4 @@ html[data-slide-kind='page'][data-slide-effect='unfold']
     opacity: 1;
     translate: 0 0;
   }
-}
-
-.venue-site .setting-process h3 {
-  margin-top: 38px;
-}
-
-.setting-process .process-stage:focus-within .process-number-ink {
-  transform: none !important;
-  opacity: 1 !important;
 }
