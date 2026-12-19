@@ -93,10 +93,10 @@
   cursor: pointer;
   scroll-margin-block: 112px;
   color: var(--setting-ink);
-  transform: translate(-50%, -50%) rotate(calc(var(--orbit-angle) + var(--orbit-scroll, 0deg)))
+  transform: translate(-50%, -50%) rotate(calc(var(--orbit-angle) + var(--orbit-scroll, 0deg) + var(--orbit-turn, 0deg)))
     translateX(calc(var(--orbit-radius) * var(--spread,1)))
-    rotate(calc(0deg - var(--orbit-angle) - var(--orbit-scroll, 0deg)));
-  animation: moodboard-orbit 160s linear infinite paused;
+    rotate(calc(0deg - var(--orbit-angle) - var(--orbit-scroll, 0deg) - var(--orbit-turn, 0deg)));
+
 }
 .constellation-squares {
   position: absolute;
@@ -111,10 +111,10 @@
   width: clamp(4px, var(--square-size, 2cqw), 26px);
   aspect-ratio: 1;
   background: #a8ae92;
-  transform: translate(-50%, -50%) rotate(calc(var(--orbit-angle) + var(--orbit-scroll, 0deg)))
+  transform: translate(-50%, -50%) rotate(calc(var(--orbit-angle) + var(--orbit-scroll, 0deg) + var(--orbit-turn, 0deg)))
     translateX(calc(var(--orbit-radius) * var(--spread,1)))
-    rotate(calc(0deg - var(--orbit-angle) - var(--orbit-scroll, 0deg)));
-  animation: moodboard-orbit 160s linear infinite paused;
+    rotate(calc(0deg - var(--orbit-angle) - var(--orbit-scroll, 0deg) - var(--orbit-turn, 0deg)));
+
 }
 .orbit-square-3 {
   background: #a8a491;
@@ -126,14 +126,14 @@
   background: #789193;
 }
 .photo-constellation[data-orbit-active][data-formed] :is(.constellation-card, .orbit-square) {
-  animation-play-state: running;
+  animation: moodboard-orbit 160s linear infinite;
 }
 @keyframes moodboard-orbit {
   to {
     transform: translate(-50%, -50%)
-      rotate(calc(var(--orbit-angle) + var(--orbit-scroll, 0deg) + 360deg))
+      rotate(calc(var(--orbit-angle) + var(--orbit-scroll, 0deg) + var(--orbit-turn, 0deg) + 360deg))
       translateX(calc(var(--orbit-radius) * var(--spread,1)))
-      rotate(calc(0deg - var(--orbit-angle) - var(--orbit-scroll, 0deg) - 360deg));
+      rotate(calc(0deg - var(--orbit-angle) - var(--orbit-scroll, 0deg) - var(--orbit-turn, 0deg) - 360deg));
   }
 }
 @container moodboard-orbit (max-width:740px) {

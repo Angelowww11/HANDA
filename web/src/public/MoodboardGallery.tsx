@@ -154,7 +154,17 @@ export function MoodboardGallery({
         { opacity: 1, y: 0, duration: 0.56, ease: 'power2.out' },
         0.45,
       );
-      return () => host.removeAttribute('data-formed');
+      const scrollTurn = gsap.fromTo(
+        elements,
+        { '--orbit-turn': '0deg' },
+        { '--orbit-turn': '42deg', ease: 'none', scrollTrigger: {
+          trigger: host, start: 'top 5%', end: 'bottom bottom', scrub: true,
+        } },
+      );
+      return () => {
+        scrollTurn.scrollTrigger?.kill();
+        host.removeAttribute('data-formed');
+      };
     },
     { scope: root, dependencies: [reduced, ready], revertOnUpdate: true },
   );
