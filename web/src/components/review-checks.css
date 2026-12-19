@@ -1,0 +1,86 @@
+.review-checks {
+  container-type: inline-size;
+  margin: 20px 0;
+  min-width: 0;
+  text-align: left;
+  color: #29372c;
+}
+.check-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+.check-progress {
+  height: 5px;
+  background: #dcddd0;
+  margin: 12px 0;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.check-progress > i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: #547257;
+}
+.review-checks > p {
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.review-checks ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+}
+.review-checks ul li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px;
+  background: #e6ecdf;
+  color: #2e4935;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.review-checks ul li.unmet {
+  background: #f7e5d9;
+  color: #793b27;
+}
+.review-checks li svg {
+  flex: none;
+  margin-top: 2px;
+}
+.review-checks li small {
+  display: block;
+  font-size: 13px;
+  margin-top: 5px;
+  color: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-checks li {
+    animation: check-intro 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .review-checks li:nth-child(n + 3) {
+    animation-delay: 0.055s;
+  }
+  .review-checks li:nth-child(n + 5) {
+    animation-delay: 0.11s;
+  }
+  @keyframes check-intro {
+    from {
+      clip-path: inset(0 80% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}

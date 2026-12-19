@@ -1,3 +1,4 @@
+import { catalogTopics } from './catalogTopics';
 import { catalog, hasChairs, hasFabric, itemById, isDiningTable } from './catalog';
 import { layoutIssues, findSpace } from './geometry';
 import { stockShortages } from './inventory';
@@ -8,18 +9,6 @@ import type { EventRecord, Placement } from './types';
 
 export const preferences = ['Central aisle', 'Banquet rows', 'Round tables'] as const;
 export type Arrangement = (typeof preferences)[number];
-const themes: Record<string, RegExp> = {
-  arch: /\b(arches?|arch|floral|flowers?|bulaklak)\b/i,
-  cake: /\b(cake|desserts?)\b/i,
-  buffet: /\b(buffet|service table)\b/i,
-  stage: /\b(stage|entablado)\b/i,
-  lectern: /\b(podium|lectern|speeches)\b/i,
-  drape: /\b(curtains?|drapes?|kurtina)\b/i,
-  screen: /\b(screen|fabric backdrop)\b/i,
-};
-export function catalogTopics(text: string) {
-  return Object.keys(themes).filter((id) => themes[id].test(text));
-}
 export function proposedArrangement(event: EventRecord): Arrangement {
   const text = [event.designRequest, event.referenceTags, event.venueUse].join(' ');
   return /banquet table|long table|rows/i.test(text)
@@ -158,10 +147,12 @@ export function composeLayout(
   const front = plan.some((p) => p.itemId === 'stage') ? 5.4 : plan.length ? 3.65 : 1.8;
   const y0 = Math.max(front, (h - (rows - 1) * gap) / 2);
   for (let row = 0; row < rows; row++) {
-    const n = Math.min(across, tables - row * across);
+    const n = Math.floor(tables / rows) + Number(row < tables % rows);
     for (let i = 0; i < n; i++) {
-      const dx = i - (n - 1) / 2;
-      const offset = arrangement === 'Central aisle' && n % 2 === 0 ? Math.sign(dx) * 0.72 : 0;
+      // Keep the aisle open even if a row has an odd number of tables.
+      const aisle = arrangement === 'Central aisle';
+      const dx = i - (n - 1) / 2 + (aisle && n % 2 ? (row % 2 ? 0.5 : -0.5) : 0);
+      const offset = aisle ? Math.sign(dx) * 0.72 : 0;
       points.push([centre + dx * 3.14 + offset, y0 + row * gap]);
     }
   }

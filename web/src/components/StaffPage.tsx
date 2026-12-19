@@ -2,19 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { briefApi, BriefApiError, type CloudBrief } from '../services/briefApi';
 import { currentSession } from '../services/auth';
 import { fromEventBrief } from '../domain/brief';
-import { dateLabel, seatCount } from '../domain/engine';
+import { dateLabel, money, seatCount } from '../domain/engine';
 import { downloadPhoto } from '../services/cloudPhotos';
+import { itemById } from '../domain/catalog';
 import { MiniPlan } from './MiniPlan';
 import './staff-page.css';
-type Summary = {
-  id: string;
-  reference: string;
-  status: string;
-  name: string;
-  occasion: string;
-  date: string;
-  guestCount: number;
-};
+import type { Submission as Summary } from '../domain/briefMetrics';
+import { BriefDashboard } from './BriefDashboard';
 const accessFailure = (error: unknown) =>
   (error instanceof BriefApiError && [401, 403].includes(error.status)) ||
   ['auth/user-disabled', 'auth/user-token-expired', 'auth/invalid-user-token'].includes(
@@ -114,7 +108,7 @@ export default function StaffPage() {
           const current = result.briefs.find((record) => record.id === previous?.brief.id);
           return previous && current
             ? { ...previous, status: current.status as CloudBrief['status'] }
-            : previous;
+            : null;
         });
       setCursor(result.cursor);
       setMessage(result.briefs.length ? '' : 'No submitted briefs are waiting for review.');
@@ -228,55 +222,36 @@ export default function StaffPage() {
             Send email verification
           </button>
         )}
-        {allowed && (
-          <label>
-            Filter by status
-            <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-              {['All', 'New', 'Contacted', 'Confirmed'].map((status) => (
-                <option key={status}>{status}</option>
-              ))}
-            </select>
-          </label>
-        )}
       </div>
       {verification && <p role="status">{verification}</p>}
       {allowed && (
-        <div className="staff-layout">
-          <section className="staff-list" aria-label="Submitted briefs">
-            {records
-              .filter((record) => filter === 'All' || record.status === filter)
-              .map((record) => (
-                <button
-                  type="button"
-                  key={record.id}
-                  disabled={busy}
-                  aria-pressed={selected?.brief.id === record.id}
-                  onClick={() => void open(record.id)}
-                >
-                  <span>
-                    {record.status} · {record.reference}
-                  </span>
-                  <strong>{record.name}</strong>
-                  <span>
-                    {dateLabel(record.date)} · {record.guestCount} guests · {record.occasion}
-                  </span>
-                </button>
-              ))}
-            {cursor && (
-              <button
-                type="button"
-                className="button secondary"
-                disabled={busy}
-                onClick={() => void load(cursor)}
-              >
-                Load more briefs
-              </button>
-            )}
-          </section>
+        <div className="staff-reports">
+          <BriefDashboard
+            records={records}
+            filter={filter}
+            setFilter={setFilter}
+            busy={busy}
+            incomplete={!!cursor}
+            onOpen={(id) => void open(id)}
+          />
+          {cursor && (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy}
+              onClick={() => void load(cursor)}
+            >
+              Load more briefs
+            </button>
+          )}
           {event && selected ? (
             <article className="staff-detail" aria-label="Read-only event brief">
               <span className="eyebrow">{selected.reference}</span>
               <h2 tabIndex={-1}>{event.name}</h2>
+              <p>
+                {event.contactName} · {dateLabel(event.date)} · {event.branch || 'Unassigned'} ·{' '}
+                {event.externalVenue || event.venue}
+              </p>
               <label>
                 Review status
                 <select
@@ -296,19 +271,32 @@ export default function StaffPage() {
               </p>
               <MiniPlan event={event} />
               <p>
+                {event.placements.length
+                  ? [...new Set(event.placements.map((p) => p.itemId))]
+                      .map(
+                        (id) =>
+                          event.placements.filter((p) => p.itemId === id).length +
+                          ' × ' +
+                          itemById(id).name,
+                      )
+                      .join(' · ')
+                  : 'No layout supplied.'}
+              </p>
+              <p>
                 {seatCount(event.placements)} seats · {event.guests} guests
               </p>
               <p>
                 {event.placements
                   .filter((p) => p.tableNumber !== undefined)
                   .map((p) => `Table ${p.tableNumber}: ${p.chairCount ?? 'catalog'} chairs`)
-                  .join(' · ') || 'No floor items submitted.'}
+                  .join(' · ') || 'No numbered tables.'}
               </p>
               <dl>
                 {Object.entries({
                   Occasion: event.type,
                   Date: dateLabel(event.date),
                   Guests: event.guests,
+                  Budget: money(event.budget),
                   Package: event.packageName,
                   Theme: event.motif,
                   Venue: event.externalVenue || event.venue,

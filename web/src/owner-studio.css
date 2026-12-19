@@ -1,0 +1,279 @@
+.app-shell nav.insight-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  border: 0;
+  overflow: visible;
+  white-space: normal;
+}
+.app-shell nav.insight-tabs button {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  white-space: normal;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 24px;
+  color: #384b3e;
+  background: #e4e7de;
+}
+.app-shell nav.insight-tabs button[aria-current='page'] {
+  background: #31493a;
+  color: white;
+}
+.app-shell nav.insight-tabs button:after {
+  content: none;
+}
+.app-shell .analytics-panels .owner-start {
+  padding: clamp(20px, 2.5vw, 36px);
+  border: 0;
+  align-items: center;
+  background: #294339;
+  color: #f9f8ee;
+}
+.app-shell .analytics-panels .owner-start :is(h2, .eyebrow, p) {
+  color: inherit;
+}
+.app-shell .analytics-panels .owner-start h2 {
+  font: 400 clamp(32px, 3vw, 54px)/1 var(--serif);
+  margin-block: 12px;
+  max-width: 21ch;
+}
+.owner-start .owner-start-actions button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.owner-start-actions .event-photo {
+  width: 62px;
+  height: 62px;
+  flex-shrink: 0;
+}
+.owner-start-actions button span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.owner-start-actions {
+  max-height: 255px;
+  overflow: auto;
+}
+.owner-start-actions button small {
+  display: block;
+}
+.app-shell .analytics-panels .report-metrics {
+  gap: 14px;
+  background: none;
+  border: 0;
+}
+.app-shell .analytics-panels .report-metrics article {
+  border: 0;
+  background: #fffdf7;
+  padding: clamp(15px, 1.6vw, 26px);
+  overflow-wrap: anywhere;
+}
+.app-shell .analytics-panels .report-metrics strong {
+  font-variant-numeric: lining-nums;
+  font-size: clamp(28px, 2.65vw, 52px);
+  line-height: 1.18;
+  color: #264234;
+}
+.app-shell .analytics-panels .report-panel {
+  border: 0;
+  background: #fffdf7;
+}
+.app-shell .analytics-panels :is(.report-panel, .owner-start, .report-metrics article) {
+  border-radius: 10px;
+}
+.scenario-identity,
+.report-event {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.scenario-identity {
+  margin: 20px 0;
+  padding: 16px;
+  background: #e2e8dd;
+  flex-wrap: wrap;
+}
+.scenario-identity .event-photo {
+  width: 116px;
+  height: 96px;
+  flex: none;
+}
+.scenario-identity > div:not(.event-photo) {
+  flex: 1;
+  min-width: min(180px, 100%);
+}
+.scenario-identity strong {
+  display: block;
+  font: 500 29px/1.1 var(--serif);
+  margin-bottom: 6px;
+}
+.scenario-identity p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.scenario-identity .furniture-preview {
+  width: 90px;
+  height: 64px;
+  object-fit: contain;
+}
+.scenario-identity .scenario-addition {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.report-event .event-photo {
+  width: 54px;
+  height: 56px;
+  flex: none;
+}
+.report-event small {
+  display: block;
+  font-size: 13px;
+  margin-top: 5px;
+}
+.rule-sources {
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+.rule-sources summary {
+  cursor: pointer;
+}
+.app-shell .create-event-page .review-mini-plan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px;
+  background: #e8ede4;
+}
+.review-mini-plan canvas {
+  grid-row: span 3;
+  width: 100%;
+  height: auto;
+}
+.review-mini-plan p {
+  overflow-wrap: anywhere;
+}
+.app-shell .create-event-page .review-group {
+  background: #fffdf7;
+  border: 0;
+  padding: 20px;
+  margin: 12px 0;
+}
+@media (max-width: 780px) {
+  .app-shell nav.insight-tabs button {
+    padding: 8px 12px;
+    font-size: 13px;
+    flex: 1 0 auto;
+  }
+  .app-shell .analytics-panels .report-metrics {
+    gap: 8px;
+  }
+  .app-shell .analytics-panels .report-metrics article {
+    padding: 13px;
+  }
+  .app-shell .analytics-panels .report-metrics strong {
+    font-size: clamp(22px, 6.1vw, 32px);
+  }
+  .app-shell .analytics-panels .owner-start {
+    display: block;
+  }
+  .owner-start-actions {
+    margin-top: 15px;
+  }
+  .app-shell .create-event-page .review-mini-plan {
+    grid-template-columns: 1fr;
+  }
+  .app-shell .analytics-panels .report-panel {
+    padding: 16px;
+  }
+  .app-shell .analytics-panels .scenario-inputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-shell .analytics-panels .scenario-inputs label {
+    min-width: 0;
+  }
+  .scenario-inputs label:nth-child(-n + 2) {
+    grid-column: 1/-1;
+  }
+  .scenario-identity .event-photo {
+    width: 100%;
+    height: 130px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scenario-identity .event-photo,
+  .owner-start-actions .event-photo,
+  .report-metrics article,
+  .review-mini-plan canvas {
+    animation: read-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes read-in {
+    from {
+      clip-path: inset(0 0 50% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+.owner-start a {
+  color: inherit;
+  display: inline-block;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding-block: 12px;
+}
+
+.app-shell .owner-start-actions button strong {
+  color: #243c31;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.app-shell .owner-start-actions button small {
+  color: #485448;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.app-shell .event-preview .review-estimate {
+  padding: clamp(20px, 2.5vw, 38px);
+  background: #294339;
+  color: #fffaf1;
+}
+.app-shell .event-preview .review-estimate :is(span, strong, p, small) {
+  color: inherit;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.app-shell .review-estimate strong {
+  font: 500 clamp(32px, 3.7vw, 66px)/1 var(--serif);
+  margin-top: 14px;
+}
+.app-shell .review-estimate p {
+  font-size: 17px;
+  margin: 10px 0;
+}
+.app-shell .review-estimate small {
+  font-size: 14px;
+  line-height: 1.5;
+  margin-top: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-checks .check-progress > i {
+    animation: check-count 0.42s ease-out;
+  }
+  @keyframes check-count {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}

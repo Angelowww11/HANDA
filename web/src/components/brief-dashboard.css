@@ -1,0 +1,207 @@
+.staff-page .staff-reports {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.brief-dashboard {
+  color: #263329;
+  min-width: 0;
+}
+.brief-scope,
+.brief-plots,
+.brief-totals,
+.request-index {
+  display: grid;
+  gap: 18px;
+}
+.brief-scope {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.brief-scope h2 {
+  font: 500 clamp(38px, 4vw, 64px)/1 var(--serif);
+  margin: 6px 0 0;
+}
+.brief-scope > div {
+  margin-right: auto;
+}
+.brief-scope label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+}
+.brief-scope :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.brief-totals {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #304439;
+  color: #f4f1e8;
+  padding: 26px;
+}
+.brief-totals > div {
+  font-size: 14px;
+}
+.brief-totals strong {
+  display: block;
+  font: 500 clamp(28px, 3vw, 48px)/1.1 var(--serif);
+  margin: 10px 0;
+  color: #fffcf7;
+  font-variant-numeric: lining-nums;
+  overflow-wrap: anywhere;
+}
+.brief-dashboard p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #475445;
+  margin: 14px 0;
+}
+.brief-plots {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  margin: 20px 0;
+}
+.brief-plot {
+  background: #fffdf7;
+  padding: 22px;
+  min-width: 0;
+  max-height: 370px;
+  overflow: auto;
+}
+.brief-plot h3 {
+  font: 500 30px/1.1 var(--serif);
+  margin: 0;
+}
+.brief-plot button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  gap: 7px;
+  background: transparent;
+  border: 0;
+  min-height: 48px;
+  width: 100%;
+  font:
+    500 14px 'DM Sans',
+    sans-serif;
+  padding: 7px;
+  color: inherit;
+  cursor: pointer;
+}
+.brief-plot button i {
+  grid-column: 1/-1;
+  background: #dfe5da;
+  height: 8px;
+}
+.brief-plot button b {
+  display: block;
+  height: 100%;
+  background: #60795b;
+  transform-origin: left;
+}
+.brief-plot button:is(:hover, [aria-pressed='true']),
+.brief-scope button[aria-pressed='true'] {
+  background: #dce2d9;
+}
+.brief-preferences summary {
+  cursor: pointer;
+  font-size: 16px;
+  padding: 12px 0;
+}
+.request-index {
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+}
+.request-index button {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 15px;
+  align-items: center;
+  background: #fffdf7;
+  color: inherit;
+  padding: 12px;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.request-index button:hover {
+  background: #dce2d9;
+}
+.request-index button .event-photo {
+  height: 92px;
+  width: 100%;
+  border-radius: 3px;
+}
+.request-index button strong {
+  display: block;
+  font: 500 24px/1.12 var(--serif);
+  margin-bottom: 7px;
+}
+.request-index small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.staff-reports .staff-detail {
+  overflow-wrap: anywhere;
+}
+.staff-reports .staff-detail .mini-plan {
+  max-width: 660px;
+}
+@media (max-width: 800px) {
+  .brief-totals {
+    grid-template-columns: 1fr 1fr;
+    padding: 16px;
+    gap: 18px 12px;
+  }
+  .brief-plots {
+    grid-template-columns: 1fr;
+  }
+  .brief-scope {
+    gap: 10px;
+  }
+  .brief-scope label {
+    flex: 1 1 130px;
+  }
+  .brief-scope > div {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brief-plot button b {
+    animation: measure-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes measure-in {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+
+.brief-dashboard .report-source {
+  font-size: 13px;
+  color: #47614d;
+  font-weight: 600;
+}
+.brief-dashboard .brief-scope label:has(input[type='search']) {
+  flex: 1 1 260px;
+  max-width: 460px;
+}
+.brief-dashboard .brief-scope :is(input, select) {
+  font-size: 16px;
+}
+.brief-dashboard .brief-plot button:focus-visible,
+.brief-dashboard .request-index button:focus-visible {
+  outline: 3px solid #324333;
+  outline-offset: 1px;
+}
+.brief-dashboard .brief-scope button {
+  min-height: 44px;
+}

@@ -1,3 +1,4 @@
+import { ReviewChecks } from './ReviewChecks';
 import { useState } from 'react';
 import { planChecks, costScenario } from '../domain/planning';
 import { materialList } from '../domain/catalog';
@@ -216,14 +217,7 @@ export function Quotes({
             </div>
             {role === 'owner' && !q.ownerApproved && !q.reply && (
               <>
-                <details>
-                  <summary>Feasibility checks</summary>
-                  {checks.map((c) => (
-                    <p key={c.label}>
-                      {c.pass ? 'Pass' : 'Review'} · {c.label}
-                    </p>
-                  ))}
-                </details>
+                <ReviewChecks event={event} checks={checks} />
                 <label className="checkbox-label">
                   <input
                     type="checkbox"

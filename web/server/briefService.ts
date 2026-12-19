@@ -1,3 +1,4 @@
+import { briefMetrics } from '../src/domain/briefMetrics.js';
 import { randomUUID } from 'node:crypto';
 import {
   briefRequestSchema,
@@ -29,6 +30,7 @@ const summary = (record: Data, brief: EventBrief) => ({
   date: brief.date,
   guestCount: brief.guestCount,
   updatedAt: record.updatedAt,
+  metrics: briefMetrics(brief),
 });
 async function checkPhotos(tx: Transaction, brief: EventBrief) {
   const ids = brief.inspiration.photos;
@@ -62,7 +64,16 @@ export async function briefService(
     if (!actor.staff) throw new ApiError(403, 'Staff sign-in is required.');
     const records = await store.list('submissions', request.cursor);
     return {
-      briefs: records.map((record) => record.data),
+      // Older indexes contain only the event header. Read the original without rewriting it.
+      briefs: await Promise.all(
+        records.map(async (record) => {
+          if (record.data.metrics) return record.data;
+          const source = await store.get(briefPath(record.id));
+          const parsed = eventBriefSchema.safeParse(source?.brief);
+          if (!source || source.status === 'Draft' || !parsed.success) return record.data;
+          return summary(source, parsed.data);
+        }),
+      ),
       cursor: records.length === 25 ? records.at(-1)!.id : null,
     };
   }

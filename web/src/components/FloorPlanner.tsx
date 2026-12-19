@@ -1,3 +1,4 @@
+import { ReviewChecks } from './ReviewChecks';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { RoomArrivalHandle } from '../transitions/roomDeparture';
 import {
@@ -1368,14 +1369,11 @@ export default function FloorPlanner({
             {preview.items.map((id) => itemById(id).name).join(' and ')}.{' '}
             {preview.finish && 'Fabric color · ' + preview.finish + '.'}
           </p>
-          <ul>
-            {planChecks(event, preview.plan).map((c) => (
-              <li key={c.label}>
-                {c.label.includes('margin') ? 'Owner pricing rule' : c.label} ·{' '}
-                {c.pass ? 'Passed' : 'Needs review'}
-              </li>
-            ))}
-          </ul>
+          <ReviewChecks
+            event={{ ...event, placements: preview.plan }}
+            checks={planChecks(event, preview.plan)}
+            customer
+          />
           <div className="plan-actions">
             <button
               type="button"

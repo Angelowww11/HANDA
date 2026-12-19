@@ -1,8 +1,12 @@
+import { ReviewChecks } from './ReviewChecks';
 import { useState, type ReactNode } from 'react';
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { ArrowRight, Download } from 'lucide-react';
 import { offerDesign } from '../domain/options';
-import { money, quoteLines, eventLines, totalLines } from '../domain/engine';
+import { EventPhoto } from './EventPhoto';
+import { FurniturePreview } from './FurniturePreview';
+import { venueName } from '../domain/venue';
+import { dateLabel, money, quoteLines, eventLines, totalLines } from '../domain/engine';
 import { catalog, itemById, finishes, hasFabric } from '../domain/catalog';
 import { addToPlan, costScenario, planChecks } from '../domain/planning';
 import type { EventRecord, Guidance, Placement } from '../domain/types';
@@ -165,7 +169,15 @@ export function CsvButton({
   );
 }
 export const names = (ids: string[]) => ids.map((i) => itemById(i).name).join(' + ');
-export function RuleCard({ rule, onReview }: { rule: Rule; onReview: () => void }) {
+export function RuleCard({
+  rule,
+  sources,
+  onReview,
+}: {
+  rule: Rule;
+  sources: string[];
+  onReview: () => void;
+}) {
   return (
     <article className="rule-card">
       <div>
@@ -200,6 +212,14 @@ export function RuleCard({ rule, onReview }: { rule: Rule; onReview: () => void 
             ? 'The second choice occurred less often in this group.'
             : 'The second choice occurred at its usual rate.'}
       </small>
+      <details className="rule-sources">
+        <summary>View matching events ({sources.length})</summary>
+        <ul>
+          {sources.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+      </details>
       <button className="text-button" onClick={onReview}>
         Review this option <ArrowRight size={14} />
       </button>
@@ -322,7 +342,26 @@ export function Scenario({
       title="Compare a proposed setup"
       description="Choose an event and test an addition. These estimates leave the saved layout and quotation unchanged."
     >
-      <div className="report-filters scenario-inputs">
+      <div className="scenario-identity">
+        <EventPhoto key={event.id} type={event.type} />
+        <div>
+          <strong>{event.name}</strong>
+          <p>
+            {event.contactName || 'Contact pending'} ·{' '}
+            {event.date ? dateLabel(event.date) : 'Date pending'} · {event.guests} guests
+          </p>
+          <p>
+            {venueName(event)} · {event.branch || 'Unassigned'}
+          </p>
+        </div>
+        <div className="scenario-addition">
+          <FurniturePreview itemId={item} />
+          <p>
+            Add {qty || 0} × {itemById(item).name}
+          </p>
+        </div>
+      </div>
+      <div className="report-filters scenario-inputs" onChangeCapture={() => setFeedback('')}>
         <label>
           Planning event
           <select value={event.id} onChange={(e) => setId(e.target.value)}>
@@ -384,8 +423,10 @@ export function Scenario({
                 : 'Review the failed checks before offering this setup.'}
             </b>{' '}
             The proposed setup changes estimated contribution by{' '}
-            {money(result.contribution - base.contribution)}.
+            {money(result.contribution - base.contribution)}. Estimated margin after direct costs is{' '}
+            {pct(result.margin)}.
           </p>
+          <ReviewChecks event={{ ...event, placements: plan }} checks={checks} />
           <button
             className="button dark"
             disabled={
@@ -408,13 +449,6 @@ export function Scenario({
             Offer this setup to the customer
           </button>
           {feedback && <p role="status">{feedback}</p>}
-          <ul className="check-results">
-            {checks.map((c) => (
-              <li key={c.label}>
-                {c.pass ? 'Pass' : 'Review'} · {c.label}
-              </li>
-            ))}
-          </ul>
         </>
       )}
     </Panel>

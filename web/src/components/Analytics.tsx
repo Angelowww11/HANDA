@@ -15,7 +15,8 @@ import {
   names,
 } from './ReportParts';
 import { venueName, venueCategory } from '../domain/venue';
-import { money } from '../domain/engine';
+import { EventPhoto } from './EventPhoto';
+import { money, dateLabel } from '../domain/engine';
 import { apriori } from '../domain/associations';
 import {
   all,
@@ -241,6 +242,9 @@ export default function Analytics({
       },
     );
   }
+  const nextEvent = state.events
+    .filter((e) => !e.closeout)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
   const queue = state.events.flatMap((e) => {
     const items: { view: View; message: string }[] = [];
     if (e.designRequest && e.designRequest !== e.requestReviewed)
@@ -282,7 +286,7 @@ export default function Analytics({
         eyebrow="ALBERTO’S BANQUET HALL"
         title="Owner dashboard"
         description="Review booking decisions, event earnings and the setup your team delivered."
-        action={<Badge tone="neutral">Prototype records</Badge>}
+        action={<Badge tone="neutral">Demo · Sample records</Badge>}
       />
       <nav className="insight-tabs" aria-label="Owner reports">
         {tabs.map((t) => (
@@ -312,25 +316,44 @@ export default function Analytics({
                   ? `${queue.length} active review ${queue.length === 1 ? 'task' : 'tasks'}`
                   : 'Your event reviews are up to date'}
               </h2>
-              <p>Open a task to review the customer’s event. The reports continue below.</p>
+              <p>
+                {queue.length
+                  ? 'Choose an event to review the customer’s request.'
+                  : 'Explore sample bookings and costs below.'}
+              </p>
+              <a href="#staff">Open Firebase requests · Staff sign-in</a>
             </div>
             <div className="owner-start-actions">
-              {queue.length ? (
-                queue.slice(0, 4).map((task) => (
-                  <button
-                    key={task.event.id + task.message}
-                    onClick={() => onNavigate(task.view, task.event.id)}
-                  >
-                    <span>
-                      <strong>{task.event.name}</strong>
-                      <small>{task.message}</small>
-                    </span>
-                    <ArrowRight size={16} />
-                  </button>
-                ))
-              ) : (
-                <p>No tasks await owner review.</p>
-              )}
+              {queue.length
+                ? queue.map((task) => (
+                    <button
+                      key={task.event.id + task.message}
+                      onClick={() => onNavigate(task.view, task.event.id)}
+                    >
+                      <EventPhoto type={task.event.type} />
+                      <span>
+                        <strong>{task.event.name}</strong>
+                        <small>
+                          {task.event.contactName || task.event.type} · {dateLabel(task.event.date)}
+                        </small>
+                        <small>{task.message}</small>
+                      </span>
+                      <ArrowRight size={16} />
+                    </button>
+                  ))
+                : nextEvent && (
+                    <button onClick={() => onNavigate('studio', nextEvent.id)}>
+                      <EventPhoto type={nextEvent.type} />
+                      <span>
+                        <strong>{nextEvent.name}</strong>
+                        <small>
+                          {nextEvent.contactName || nextEvent.type} · {dateLabel(nextEvent.date)}
+                        </small>
+                        <small>Open layout</small>
+                      </span>
+                      <ArrowRight size={16} />
+                    </button>
+                  )}
               <button onClick={() => onNavigate('events')}>
                 <span>
                   <strong>All events</strong>
@@ -624,7 +647,17 @@ export default function Analytics({
               <GridTable
                 headers={['Inquiry', 'Team / venue', 'Package', 'Current outcome']}
                 rows={leads.map((l) => [
-                  l.id,
+                  <div className="report-event">
+                    <EventPhoto type={l.type} />
+                    <span>
+                      {state.events.find((e) => e.id === l.id)?.name ||
+                        ledger.find((e) => e.id === l.id)?.name ||
+                        l.type}
+                      <small>
+                        {dateLabel(l.date)} · {l.id}
+                      </small>
+                    </span>
+                  </div>,
                   l.branch + ' / ' + l.venue,
                   l.package,
                   l.signed ? 'Signed' : l.offer,
@@ -769,7 +802,15 @@ export default function Analytics({
               <GridTable
                 headers={['Event', 'Evidence', 'Accepted price change', 'Compare']}
                 rows={rows.map((r) => [
-                  r.name,
+                  <div className="report-event">
+                    <EventPhoto type={r.type} />
+                    <span>
+                      {r.name}
+                      <small>
+                        {dateLabel(r.date)} · {r.branch} · {r.id}
+                      </small>
+                    </span>
+                  </div>,
                   r.delivery.status,
                   money(r.addenda),
                   <button className="text-button" onClick={() => setDetail(r)}>
@@ -851,6 +892,12 @@ export default function Analytics({
                   <RuleCard
                     key={JSON.stringify([r.from, r.to])}
                     rule={r}
+                    sources={r.sources.map((id) => {
+                      const source = ledger.find((e) => e.id === id);
+                      return source
+                        ? [source.name, dateLabel(source.date), source.branch, id].join(' · ')
+                        : id;
+                    })}
                     onReview={() =>
                       review(
                         [...r.from, ...r.to],

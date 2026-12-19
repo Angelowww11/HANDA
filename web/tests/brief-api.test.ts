@@ -194,7 +194,7 @@ test('submission validates contact and consent, rejects the honeypot, and is ide
   );
 });
 test('only staff can list submitted briefs and set their review status', async () => {
-  const { store } = memory(),
+  const { store, records } = memory(),
     brief = valid();
   await call(store, owner, { op: 'draft.save', brief, expectedVersion: 0 });
   await call(store, owner, { op: 'brief.submit', id: brief.id, expectedVersion: 1, website: '' });
@@ -203,7 +203,18 @@ test('only staff can list submitted briefs and set their review status', async (
     call(store, owner, { op: 'brief.status', id: brief.id, status: 'Confirmed' }),
     /Staff sign-in/,
   );
-  assert.equal((await call(store, staff, { op: 'briefs.list' })).briefs instanceof Array, true);
+  const list = (await call(store, staff, { op: 'briefs.list' })).briefs;
+  assert.ok(Array.isArray(list));
+  assert.equal(list[0].metrics.customer, brief.contact.name);
+  assert.equal(list[0].metrics.budget, brief.budget);
+  assert.equal(list[0].metrics.email, undefined);
+  const oldIndex = structuredClone(records.get('submissions/' + brief.id)!);
+  delete oldIndex.metrics;
+  records.set('submissions/' + brief.id, oldIndex);
+  const oldList = (await call(store, staff, { op: 'briefs.list' })).briefs;
+  assert.ok(Array.isArray(oldList));
+  assert.deepEqual(oldList[0].metrics, list[0].metrics);
+  assert.equal(oldIndex.metrics, undefined);
   assert.equal((await call(store, staff, { op: 'brief.get', id: brief.id })).status, 'New');
   await call(store, staff, { op: 'brief.status', id: brief.id, status: 'Contacted' });
   assert.equal((await call(store, staff, { op: 'brief.get', id: brief.id })).status, 'Contacted');
@@ -358,7 +369,11 @@ test('uploads reject oversized files, MIME forgery, incomplete parts, and more t
   );
   await call(store, owner, { op: 'upload.delete', briefId: brief.id, id: upload.id });
   const unchanged = await call(store, owner, { op: 'draft.get', id: brief.id });
-  assert.equal(unchanged.version, 1, 'Deleting a detached upload must not invalidate a draft save.');
+  assert.equal(
+    unchanged.version,
+    1,
+    'Deleting a detached upload must not invalidate a draft save.',
+  );
   const next = await call(store, owner, {
     op: 'upload.start',
     briefId: brief.id,

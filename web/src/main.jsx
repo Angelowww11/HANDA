@@ -27,6 +27,7 @@ import './skill-motion.css';
 import './public/setting-table.css';
 import './components/studio-fit.css';
 import './venue-studio.css';
+import './owner-studio.css';
 
 const bootRail = document.querySelector('.site-boot i');
 if (bootRail) {
