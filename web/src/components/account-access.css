@@ -30,3 +30,40 @@
 #site-stage h2[tabindex='-1']:focus {
   outline: none;
 }
+
+.venue-auth form.account-access {
+  margin-top: 22px;
+  display: grid;
+  gap: 14px;
+}
+.venue-auth form.account-access label {
+  gap: 3px;
+}
+.venue-auth form.account-access input {
+  margin: 0;
+  min-height: 42px;
+  padding: 6px 0;
+}
+.venue-auth form.account-access .text-button {
+  justify-self: start;
+}
+.venue-auth .account-alternatives {
+  margin-top: 16px;
+  gap: 12px;
+}
+
+.venue-auth .venue-auth-panel {
+  padding-block: 24px 32px;
+}
+.venue-auth .venue-back {
+  margin-bottom: 18px;
+}
+.venue-auth .venue-auth-logo {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+}
+.venue-auth h1 {
+  font-size: clamp(44px, 4.2vw, 68px);
+  margin: 10px 0 14px;
+}
