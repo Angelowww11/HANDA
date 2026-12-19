@@ -7,8 +7,8 @@ The starting revision is 8d0b009. The audit used Chromium at 390 × 844 and 1440
 | Area | Finding | Decision |
 | --- | --- | --- |
 | Entrance, navigation, home | The action touches the photo credit. Returning to the site starts the entrance again. | Keep the entrance for the first visit. Put the action with the headline. |
-| Venue, occasions, experience | The photos have little movement. The line crosses the business clock. A timed underline looks like a loading bar. | Reveal photographs through opposing crops. Keep the short pen stroke away from the clock. Use text colour for selection. |
-| Guide, mood board, viewer | Six identical links compete. The squares start in orbit. Moving the pointer stops the orbit. | Open one chapter at a time. Assemble the whole circle. Keep the separate viewer and keyboard navigation. |
+| Venue, occasions, experience | The photos have little movement. The line crosses the business clock. A timed underline looks like a loading bar. | Reveal photographs through opposing crops. Draw the original loop across the clock as the visitor scrolls. Use text colour for selection. |
+| Guide, mood board, viewer | Six identical links compete. The squares start in orbit. Moving the pointer stops the orbit. | Reveal six numbered steps with distinct links. Move the photos and squares inward in pairs. Keep the separate viewer and keyboard navigation. |
 | Contact, sign-in, registration, missing page | The forms work. Shared photographs expand on the return trip. | Keep the forward transfer. Remove return transfers. |
 | Events, overview, creation | The steps scroll away. A package changes only the request. | Keep a visible meter and prepare an editable arrangement. |
 | Studio, quotation, agreement, payment | Exit replays the room photo. Review also creates a floating plan image. The checks repeat status text. | Remove both extra images. Group checks and show corrections first. Keep the approval sequence. |
@@ -63,7 +63,10 @@ The checks show the failed conditions first. The owner can inspect the selected 
 
 The first visit retains the opening doors. Return navigation skips both the doors and the expanding photo.
 The header logo changes colour when the pointer passes over it. At the top of the page, clicking it keeps the page still.
-The venue photographs use opposing crops. The gallery photos and squares assemble together before the slow orbit starts.
+The venue photographs use opposing crops. The original loop draws as visitors scroll down and retracts as they scroll up.
+The planning line reaches each number before its heading, description and link appear.
+Wide screens show two rows of three steps. Phones show a single column.
+The eight gallery photos and six squares move inward in pairs before the slow orbit starts.
 Keyboard focus and pointer movement keep the orbit moving. The system motion preference gives a static gallery.
 
 ## Staff report and demo reports
@@ -118,7 +121,11 @@ These images use sample records and illustrative photographs. The staff report s
 | Starting screens | [Before](../design/venue-studio/before390.jpg) | [Before](../design/venue-studio/before1440.jpg) |
 | Updated screens | [After](../design/venue-studio/after390.jpg) | [After](../design/venue-studio/after1440.jpg) |
 | Home | [Phone](../design/venue-studio/after390home.webp) | [Laptop](../design/venue-studio/after1440home.webp) |
-| Guide | [Phone](../design/venue-studio/check390guide.webp) | [Laptop](../design/venue-studio/check1440guide.webp) |
+| Heritage loop | [Phone](../design/venue-studio/heritage-390.webp) | [Laptop](../design/venue-studio/heritage-1440.webp) |
+| Six steps | [Phone](../design/venue-studio/steps-390.webp) | [Laptop](../design/venue-studio/steps-1440.webp) |
+| Mood board entrance | [Phone](../design/venue-studio/arrival-390.webp) | [Laptop](../design/venue-studio/arrival-1440.webp) |
+| Mood board orbit | [Phone](../design/venue-studio/orbit-390.webp) | [Laptop](../design/venue-studio/orbit-1440.webp) |
+| Previous guide | [Phone](../design/venue-studio/check390guide.webp) | [Laptop](../design/venue-studio/check1440guide.webp) |
 | Review | [Phone](../design/venue-studio/review-390.webp) | [Laptop](../design/venue-studio/review-1440.webp) |
 | Staff requests | [Phone](../design/venue-studio/report-sample-390.webp) | [Laptop](../design/venue-studio/report-sample-1440.webp) |
 | Owner demo | [Phone](../design/venue-studio/owner-390.webp) | [Laptop](../design/venue-studio/owner-1440.webp) |
