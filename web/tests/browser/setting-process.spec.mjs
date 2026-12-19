@@ -12,6 +12,7 @@ async function move(scene, fraction) {
 }
 
 for (const [width, height] of [
+  [1866, 878],
   [1440, 1000],
   [1366, 768],
   [1280, 600],
@@ -39,14 +40,21 @@ for (const [width, height] of [
     await expect(rows).toHaveCount(6);
     await expect(scene.locator('a, button')).toHaveCount(0);
     await expect(rows.first()).toHaveCSS('border-top-width', '0px');
-    await expect(rows.first()).toHaveCSS('border-bottom-color', 'rgb(137, 155, 135)');
-    await expect(rows.locator('.venue-large-number')).toHaveText([
-      '01',
-      '02',
-      '03',
-      '04',
-      '05',
-      '06',
+    const line = await rows.nth(1).evaluate((row) => {
+      const rule = getComputedStyle(row, '::after');
+      return {
+        color: rule.backgroundColor,
+        thickness: parseFloat(rule.height) * new DOMMatrix(rule.transform).d,
+      };
+    });
+    expect(line).toEqual({ color: 'rgb(137, 155, 135)', thickness: 0.5 });
+    await expect(rows.locator('h3')).toHaveText([
+      'Occasion',
+      'Style',
+      'Venue',
+      'Inspiration',
+      'Contact',
+      'Review',
     ]);
 
     await move(scene, 0);
@@ -57,7 +65,9 @@ for (const [width, height] of [
     const stops = [0.19, 0.34, 0.49, 0.64, 0.79, 0.96];
     for (const index of [0, 1, 2, 3, 4, 5, 4, 2, 0]) {
       await move(scene, stops[index]);
-      await expect(rows.nth(index).locator('p')).toHaveCSS('opacity', '1');
+      await expect(rows.nth(index)).toHaveCSS('--arrive', '1');
+      await expect(rows.nth(index)).toHaveCSS('--wash', '1');
+      if (index < 5) await expect(rows.nth(index + 1)).toHaveCSS('--arrive', '0');
       await expect
         .poll(() =>
           scene.evaluate((el) => {
@@ -69,18 +79,35 @@ for (const [width, height] of [
           }),
         )
         .toBe(index);
-      const bounds = await rows.nth(index).evaluate((row) => {
-        const text = row.querySelector('p').getBoundingClientRect();
-        const clip = row.querySelector('.brief-description').getBoundingClientRect();
-        return {
-          visible: text.bottom <= clip.bottom + 1 && text.right <= innerWidth,
-          filled: new DOMMatrix(getComputedStyle(row, '::before').transform).a,
-        };
-      });
-      expect(bounds.visible).toBe(true);
-      expect(bounds.filled).toBeGreaterThan(0.97);
-      const last = await rows.last().boundingBox();
-      expect(last.y + last.height).toBeLessThanOrEqual(height + 1);
+      const visibleHeadings = await rows.evaluateAll((items) =>
+        items.flatMap((item) => {
+          const heading = item.querySelector('h3');
+          const rect = heading.getBoundingClientRect();
+          return document.elementFromPoint(rect.left + 10, rect.top + rect.height / 2) === heading
+            ? [heading.textContent]
+            : [];
+        }),
+      );
+      const titles = await rows.locator('h3').allTextContents();
+      expect(visibleHeadings).toEqual(titles.slice(Math.max(0, index - 2), index + 1));
+      const text = await rows.nth(index).locator('p').boundingBox();
+      expect(text.y + text.height).toBeLessThan(height);
+      expect(text.x + text.width).toBeLessThan(width);
+      if (width >= 768) expect(text.x).toBeCloseTo((await scene.boundingBox()).width / 2, 0);
+      if (index === 2 && width === 1866) {
+        const first = rows.first().locator('h3');
+        await first.hover();
+        const highlight = first.locator('..');
+        await expect
+          .poll(() =>
+            highlight.evaluate((el) => new DOMMatrix(getComputedStyle(el, '::before').transform).a),
+          )
+          .toEqual(1);
+        expect(
+          await highlight.evaluate((el) => parseFloat(getComputedStyle(el, '::before').height)),
+        ).toBeCloseTo((await first.boundingBox()).height, 0);
+        await page.mouse.move(1, 1);
+      }
       expect(Math.abs((await scene.boundingBox()).y)).toBeLessThan(2);
       const print = await stack.boundingBox();
       if (width >= 768) expect(print.width).toBeLessThan(width * 0.4);

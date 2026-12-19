@@ -50,5 +50,5 @@ test('the steps remain readable when a phone turns to landscape and back', async
   await expectReadableList(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(pin).toHaveCount(1);
-  await expect(pin.locator('li p').last()).toHaveCSS('opacity', '0');
+  await expect(pin.locator('li p').last()).not.toBeInViewport();
 });

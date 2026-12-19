@@ -23,6 +23,7 @@
     "test:cloud": "node --env-file=.env.local --import tsx scripts/check-firebase-cloud.mts"
   },
   "dependencies": {
+    "@fontsource/bowlby-one": "^5.3.1",
     "@fontsource/cormorant-garamond": "^5.3.0",
     "@fontsource/dm-sans": "^5.3.0",
     "@google-cloud/firestore": "^9.4.1",

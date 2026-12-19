@@ -4,20 +4,47 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { useMotionPreference } from '../services/motionPreference';
 import { EventPhoto } from '../components/EventPhoto';
+import '@fontsource/bowlby-one/latin.css';
 import './process-steps.css';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const stages = [
-  ['Occasion', 'Wedding', 'Choose your date, guest count, budget and starting package.'],
-  ['Style', 'Debut', 'Pick your colours and tell us how you want the room to feel.'],
-  ['Venue', 'Corporate', 'Arrange the tables and check the view from a guest’s seat.'],
-  ['Inspiration', 'Birthday', 'Share a photograph or describe a detail you want us to include.'],
-  ['Contact', 'Family gathering', 'Tell us who to contact about your event and how to reach them.'],
+  [
+    'Occasion',
+    'Wedding',
+    'Start with the day you have in mind. Choose a date, estimate how many guests will join you and set a budget. Compare the packages to see which one fits your celebration.',
+    'A rough guest count is enough to start.',
+  ],
+  [
+    'Style',
+    'Debut',
+    'Think about how you want the room to feel when your guests arrive. Choose a main colour and a few accents for the tables, flowers and backdrop.',
+    'Describe one detail you want your guests to remember.',
+  ],
+  [
+    'Venue',
+    'Corporate',
+    'Place the tables around the room and leave a clear path from the entrance to each seat. Check the view of the stage from the back of the room. Make room for guests to move between tables during dinner.',
+    'Try the view from a guest’s seat before you settle on a layout.',
+  ],
+  [
+    'Inspiration',
+    'Birthday',
+    'Share a photograph of a table setting, a bouquet or a room you love. Tell us which details caught your eye so we can use them in your plan.',
+    'A few words work just as well as a photograph.',
+  ],
+  [
+    'Contact',
+    'Family gathering',
+    'Choose the person who will answer questions about the celebration. Add their name and contact details so the venue team knows who to reach.',
+    'Check the spelling of the name and the contact details.',
+  ],
   [
     'Review',
     'Wedding',
-    'Check the room layout, event details and estimate before you send your brief.',
+    'Read through your event brief. Compare the date and guest count with your layout, then check the package and the estimate against your budget.',
+    'Send your brief when the details look right.',
   ],
 ] as const;
 
@@ -33,7 +60,8 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
         if (!conditions?.tall) return;
         const wide = conditions.wide;
         const scene = host.querySelector<HTMLElement>('.brief-scene')!;
-        const rows = [...host.querySelectorAll<HTMLElement>('.process-stage')];
+        const bands = host.querySelector<HTMLElement>('.brief-bands')!;
+        const rows = [...bands.querySelectorAll<HTMLElement>('.process-stage')];
         const prints = [...host.querySelectorAll<HTMLElement>('.brief-print')];
         host.classList.add('has-process-pin');
 
@@ -66,38 +94,33 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           },
           0,
         );
-        story.from(
-          '.brief-bands',
-          {
-            clipPath: wide ? 'inset(0 100% 0 0)' : 'inset(0 0 100% 0)',
-            duration: 0.75,
-            ease: 'power2.out',
-          },
-          0.45,
-        );
-        story.fromTo(rows[0], { '--wash': 0 }, { '--wash': 1, duration: 0.6 }, 0.8);
+        story.to(rows[0], { '--arrive': 1, duration: 0.85, ease: 'power3.inOut' }, 0.4);
+        story.to(rows[0], { '--wash': 1, duration: 0.52, ease: 'power2.out' }, 0.88);
+
+        // A new sheet covers the previous description and leaves its heading in place.
         rows.slice(1).forEach((row, i) => {
           const start = 1.65 + i * 1.12;
-          const previous = rows[i];
-          const picture = prints[i + 1];
+          const rise = { duration: 0.8, ease: 'power3.inOut' };
           story
-            .to(previous, { '--open': 0, '--wash': 0, duration: 0.7, ease: 'power2.inOut' }, start)
-            .to(row, { '--open': 1, duration: 0.7, ease: 'power2.inOut' }, start)
-            .to(row, { '--wash': 1, duration: 0.55, ease: 'power2.out' }, start + 0.18)
+            .to(rows[i], { '--wash': 0, duration: 0.48 }, start)
+            .to(row, { '--arrive': 1, ...rise }, start)
+            .to(row, { '--wash': 1, duration: 0.42, ease: 'power2.out' }, start + 0.45)
             .fromTo(
-              picture,
-              { yPercent: 170, rotation: i % 2 ? 5 : -5 },
-              { yPercent: 0, rotation: i % 2 ? 2 : -2, duration: 0.85, ease: 'power3.inOut' },
-              start - 0.08,
+              prints[i + 1],
+              { yPercent: 140, rotation: i % 2 ? 5 : -5 },
+              { yPercent: 0, rotation: i % 2 ? 1.5 : -2, ...rise },
+              start - 0.06,
             );
+          if (i >= 2) story.to(bands, { '--shift': i - 1, ...rise }, start);
         });
         // Leave a reading interval for the last step before the pin releases.
         story.to({}, { duration: 0.62 });
         return () => {
           host.classList.remove('has-process-pin');
+          bands.style.removeProperty('--shift');
           // Remove inline values so every description opens in the static list.
           for (const row of rows) {
-            row.style.removeProperty('--open');
+            row.style.removeProperty('--arrive');
             row.style.removeProperty('--wash');
           }
         };
@@ -127,15 +150,14 @@ export function ProcessSteps({ ready }: { ready: boolean }) {
           ))}
         </div>
         <ol className="brief-bands">
-          {stages.map(([name, , copy], i) => (
-            <li className="process-stage" key={name}>
+          {stages.map(([name, , copy, tip], i) => (
+            <li className="process-stage" key={name} style={{ '--step': i } as React.CSSProperties}>
               <div className="brief-step-copy">
-                <span className="venue-large-number" aria-hidden="true">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <h3>Your {name.toLowerCase()}</h3>
+                <h3>{name}</h3>
                 <div className="brief-description">
-                  <p>{copy}</p>
+                  <p>
+                    {copy} <strong>{tip}</strong>
+                  </p>
                 </div>
               </div>
             </li>

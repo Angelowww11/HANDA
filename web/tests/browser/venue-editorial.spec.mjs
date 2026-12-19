@@ -32,12 +32,12 @@ test('the business counter measures elapsed operation and ignores old customer d
     '15 years, 1 month, 1 day of business operation.',
   );
   await expect(page.locator('.brief-bands h3')).toHaveText([
-    'Your occasion',
-    'Your style',
-    'Your venue',
-    'Your inspiration',
-    'Your contact',
-    'Your review',
+    'Occasion',
+    'Style',
+    'Venue',
+    'Inspiration',
+    'Contact',
+    'Review',
   ]);
 });
 

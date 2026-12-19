@@ -1,9 +1,9 @@
 /* One continuous strip. The row boundaries follow the venue's sage and pine inks. */
 .venue-site .venue-details.setting-process {
-  --brief-ink: #324333;
+  --brief-ink: #252e25;
   --brief-line: #899b87;
-  --brief-paper: #f4f1e8;
-  --brief-sage: #c3d1bd;
+  --brief-paper: #f9f7f0;
+  --brief-sage: #d0dcc6;
   color: var(--brief-ink);
   background: var(--brief-paper);
   padding: clamp(40px, 6vw, 100px) 0 0;
@@ -37,25 +37,34 @@
   padding: 6svh 0 9svh;
 }
 .has-process-pin .brief-scene {
-  display: grid;
-  align-items: center;
+  --band: min(6.65vw, 14svh);
+  --start: 20.5svh;
   height: 100svh;
-  padding: 6svh 0 0;
+  padding: 0;
+}
+.brief-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/images/paper-grain.svg');
+  opacity: 0.16;
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
 .brief-stack {
   position: absolute;
   z-index: 1;
   top: 15%;
-  left: 8%;
-  width: 37%;
-  height: 76%;
+  left: 6.9%;
+  width: 38.5%;
+  height: 70%;
   pointer-events: none;
 }
 .brief-print {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: clamp(12px, 1.5vw, 30px);
+  border-radius: clamp(18px, 2.2vw, 46px);
   background: var(--brief-sage);
 }
 .brief-print .event-photo,
@@ -74,117 +83,133 @@
   padding: 0;
   list-style: none;
 }
+.has-process-pin .brief-bands {
+  --shift: 0;
+  position: absolute;
+  inset: var(--start) 0 0;
+  overflow: clip;
+}
 .setting-process .process-stage {
-  --open: 0;
+  --arrive: 0;
   --wash: 0;
-  position: relative;
   isolation: isolate;
-  border-bottom: 1px solid var(--brief-line);
+  position: relative;
   background: var(--brief-paper);
 }
-.process-stage:first-child {
-  --open: 1;
-}
-.process-stage::before {
-  content: '';
+.has-process-pin .process-stage {
   position: absolute;
   inset: 0;
+  transform: translateY(
+    calc((var(--step) - var(--shift)) * var(--band) + (1 - var(--arrive)) * 100svh)
+  );
+}
+.process-stage + .process-stage::after {
+  content: '';
+  position: absolute;
+  /* Place the divider just above the sheet so it clears the top of the stack. */
+  inset: -1px 0 auto;
+  height: 1px;
+  background: var(--brief-line);
+  transform: scaleY(0.5);
+  transform-origin: top;
+}
+.brief-step-copy::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--band);
   background: var(--brief-sage);
   transform-origin: right;
   transform: scaleX(var(--wash));
   z-index: -1;
 }
 .brief-step-copy {
-  margin: 0 5% 0 51%;
-  display: grid;
-  grid-template-columns: 0.92em 1fr;
-  column-gap: 0.25em;
-  font-size: min(4.65vw, 6.7svh);
-  align-items: baseline;
-  padding: 0.13em 0 0.17em;
+  position: relative;
+  padding: 0 4% min(3svh, 32px) 50%;
 }
 .venue-site .brief-step-copy h3 {
-  font-size: inherit;
-  font-weight: 400;
-  line-height: 1.04;
-  color: inherit;
-  margin: 0;
-}
-.venue-site .brief-step-copy .venue-large-number {
   font:
-    500 max(12px, 0.34em)/1 'DM Sans',
+    400 calc(var(--band) * 0.76)/var(--band) 'Bowlby One',
+    'Arial Black',
     sans-serif;
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
-  align-self: baseline;
+  letter-spacing: -0.01em;
+  color: inherit;
+  text-transform: uppercase;
+  margin: 0;
+  width: fit-content;
 }
-.brief-description {
-  grid-column: 2;
-  overflow: hidden;
-  height: calc(var(--open) * clamp(94px, 13svh, 144px));
+.venue-site .process-stage:nth-child(4) h3 {
+  font-size: calc(var(--band) * 0.68);
 }
 .venue-site .brief-description p {
   margin: 0;
-  padding-top: clamp(8px, 1.5svh, 20px);
   font:
-    400 clamp(15px, 1.2vw, 21px)/1.5 'DM Sans',
+    400 clamp(15px, min(1.1vw, 2.4svh), 23px)/1.46 'DM Sans',
     sans-serif;
-  max-width: 39ch;
-  text-wrap: balance;
-  color: #364336;
-  opacity: var(--open);
-  transform: translateY(calc((1 - var(--open)) * 16px));
+  padding-top: 0.48em;
+  max-width: min(51ch, 34vw);
+  text-wrap: pretty;
+  color: var(--brief-ink);
 }
-@media (max-width: 767px) {
-  .brief-stack {
-    left: 5%;
-    top: 9%;
-    width: 90%;
-    height: calc(var(--photo-end) - 7svh);
-    clip-path: inset(-8% -10% 0);
-    z-index: 0;
+.brief-description strong {
+  display: block;
+  margin-top: 1.1em;
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .has-process-pin .brief-step-copy:hover::before {
+    transform: scaleX(1);
+    transition: transform 0.35s ease-out;
   }
+  .has-process-pin .brief-bands:has(.brief-step-copy:hover) .brief-step-copy:not(:hover)::before {
+    transform: scaleX(0);
+    transition: transform 0.35s ease-out;
+  }
+}
+@media (min-width: 768px) and (max-aspect-ratio: 3/2) {
   .has-process-pin .brief-scene {
-    align-items: start;
-    --photo-end: clamp(39svh, 100svh - 76vw - 140px, 49svh);
-    padding-top: var(--photo-end);
-  }
-  .brief-bands {
-    position: relative;
-    background: var(--brief-paper);
-    align-self: start;
-    min-height: calc(100svh - var(--photo-end));
-  }
-  .brief-step-copy {
-    margin: 0 6%;
-    font-size: min(9vw, 5svh);
-    padding-block: 0.18em;
-  }
-  .brief-description {
-    height: calc(var(--open) * clamp(80px, 11svh, 100px));
+    --start: 24svh;
+    --band: 7vw;
   }
   .venue-site .brief-description p {
-    font-size: 15px;
-    line-height: 1.35;
+    font-size: clamp(15px, 1.78svh, 21px);
+    max-width: 43vw;
   }
-  .process-stage:first-child {
-    border-radius: 14px 14px 0 0;
-    overflow: hidden;
+}
+@media (max-width: 767px) {
+  .has-process-pin .brief-scene {
+    --band: min(12vw, 8svh);
+    --start: clamp(26svh, 100svh - 3 * var(--band) - 240px, 50svh);
+  }
+  .brief-stack {
+    left: 5%;
+    top: 8%;
+    width: 90%;
+    height: calc(var(--start) - 10svh);
+    clip-path: inset(-12% -10% -10%);
+    z-index: 0;
+  }
+  .brief-step-copy {
+    padding-inline: 6%;
+  }
+  .venue-site .brief-description p {
+    font-size: clamp(14px, 1.9svh, 16px);
+    line-height: 1.35;
+    max-width: 48ch;
+  }
+  .brief-description strong {
+    margin-top: 0.65em;
   }
 }
 .setting-process:not(.has-process-pin) .brief-stack {
   display: none;
 }
-.setting-process:not(.has-process-pin) .process-stage {
-  --open: 1;
-}
 .setting-process:not(.has-process-pin) .brief-step-copy {
-  margin-inline: var(--venue-gutter);
-  font-size: clamp(30px, 4vw, 60px);
+  --band: clamp(44px, 10vw, 84px);
+  padding: 16px var(--venue-gutter) 28px;
 }
-.setting-process:not(.has-process-pin) .brief-description {
-  height: auto;
-  padding-bottom: 20px;
+.setting-process:not(.has-process-pin) .brief-description p {
+  max-width: 56ch;
 }
 .setting-process:not(.has-process-pin) .brief-ribbon-track {
   display: block;
